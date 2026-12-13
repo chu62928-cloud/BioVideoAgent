@@ -32,21 +32,7 @@ python3.11 web_demo.py
 
 ## 智能体如何工作
 
-```mermaid
-flowchart LR
-    A[教学问题] --> B[教材检索与逐条核验]
-    B --> C[分镜规划与选型]
-    C --> D[程序动画]
-    C --> E[自然动作视频]
-    D --> F[逐镜与切点检查]
-    E --> F
-    F -->|退修| C
-    F -->|通过| G[遮去说明观察动作]
-    G --> H[结合字幕与教材复核]
-    H -->|通过| I[发布成片]
-    H -->|科学争议| J[教师复核]
-```
-
+![BioVideoAgent workflow. The researcher verifies textbook claims, the planner selects a renderer for each shot, and the producer combines generated footage with programmatic animation. The reviewer sends flagged shots back for revision and checks the full lesson with captions hidden and restored.](docs/assets/biovideo-pipeline.png)
 
 | 阶段 | 智能体要做的判断 | 可检查的记录 |
 | --- | --- | --- |
@@ -60,21 +46,27 @@ flowchart LR
 
 ## 评测概览
 
-**本轮离线核验。** 在 6 部历史成片中找到 3 类问题。代码现能识别缺少来源的整段分离、对动作主体的过度推断，以及与粒子计数冲突的字幕。浏览器逐片验证了播放、跳转和文件摘要，展示了 165 条轨迹。另对 7 部影片的 189 个采样位置核验了遮罩和对应帧。[查看反例与修订效果](docs/quality.md)
+[十题评测](docs/evaluation.md)覆盖 **10 个生物学主题、21 个计划镜头**。每题运行一次，目标时长 15 秒，文本模型调用上限为 75 次。
 
-**历史自动发布结果。** 一次固定预算试测覆盖 **10 个主题、21 个镜头**。每题目标时长 15 秒，文本模型调用上限为 75 次。
+| 评测阶段 | 通过数 | 通过率 | 判定标准 |
+| --- | ---: | ---: | --- |
+| 程序检查 | 18 / 21 镜 | 85.7% | 至少一个候选通过解码、布局和运动等检查 |
+| 视觉审核 | 13 / 21 镜 | 61.9% | 镜头通过程序检查并获视觉审核批准 |
+| 整片发布 | 5 / 10 题 | 50.0% | 成片通过该版本的全部自动发布检查 |
 
-| 评测层级 | 结果 | 统计口径 |
-| --- | ---: | --- |
-| 程序检查 | 18 / 21 镜 | 至少一个候选通过解码、布局和运动等检查 |
-| 视觉审核 | 13 / 21 镜 | 镜头取得视觉审核批准 |
-| 整片发布 | 5 / 10 题 | 通过该版本的完整自动发布流程 |
+**自动返修后，镜头获批率从 52.4% 提高到 61.9%。** 在同一批 21 个计划镜头中，首版有 11 个通过视觉审核。系统按审核意见局部重绘后，透析膜和眨眼两题各新增 1 个获批镜头。
 
-**为什么单镜通过还会失败？** 气孔开合示例的两个镜头各自通过了审核，但三次切点检查都要求修改。系统完成两次返修后停止，保留现场供复核。
+<details>
+<summary>回放与抽帧验证结果</summary>
 
-**如何评价学科准确性？** 两位教师独立标记事实、画面支持、先后顺序与误导程度，分歧交给第三人。已准备 8 部历史短片的盲标材料。另有 12 道新题的配对评测方案，等待在线运行和独立评分。[评测工具与统计口径](experiments/paired_review/)
+- **回放验证**覆盖 6 部短片，均通过播放、跳转和文件校验。工作台可查阅 165 条执行记录。
+- **抽帧验证**覆盖 7 部短片的 36 个时间窗和 8 个转场，189 组原帧与遮罩帧全部通过像素核验。
 
-[逐题结果与误判分析](docs/evaluation.md) · [原始题单](benchmarks/bio_10_suite.json) · [评测入口](scripts/run_benchmark.py)
+[查看验证方法与结果](docs/quality.md#验证范围)
+
+</details>
+
+[逐题结果](docs/evaluation.md) · [评测题单](benchmarks/bio_10_suite.json) · [运行评测](scripts/run_benchmark.py) · [学科准确性盲评方案](experiments/paired_review/)
 
 ## 离线示例
 
