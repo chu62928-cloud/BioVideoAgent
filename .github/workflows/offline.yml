@@ -32,10 +32,10 @@ jobs:
       - name: Run the CPU example and offline regression tests
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          sudo apt-get install -y ffmpeg fonts-dejavu-core redis-server
           python3 -m venv .venv
           . .venv/bin/activate
-          python -m pip install -r examples/requirements.txt -r requirements-review.txt pytest
+          python -m pip install -r examples/requirements.txt -r requirements-review.txt -r requirements-web.txt pytest
           python -m pip check
           python examples/diffusion.py
-          python -m pytest -q tests/test_science_review.py tests/test_blind_sampling.py tests/test_web_demo.py tests/test_paired_review.py tests/test_teacher_referral.py experiments/teacher_review/test_review_cli.py
+          python -m pytest -q tests/test_science_review.py tests/test_blind_sampling.py tests/test_web_demo.py tests/test_web_api.py tests/test_paired_review.py tests/test_teacher_referral.py experiments/teacher_review/test_review_cli.py

@@ -1,4 +1,4 @@
-"""Durable single-worker queue for the existing BioVideo command-line runner."""
+"""Durable job ledger and supervised execution shared by local and Redis workers."""
 import ctypes
 import fcntl
 import json
@@ -171,32 +171,27 @@ def execute(queue_path, job, parent_pid, command):
             finish(db, job, "finished" if complete else "failed", child.returncode, error)
 
 
-
-class Queue:
-    def __init__(self, root, command=production_command):
+class JobStore:
+    def __init__(self, root, *, shared=False):
         self.root = root.resolve()
         self.tasks = self.root / "tasks"
         self.tasks.mkdir(parents=True, exist_ok=True)
         self.path = self.root / "queue.sqlite"
-        self.command = command
-        self.wake = threading.Event()
-        self.stopping = threading.Event()
         self.owner = (self.root / "worker.lock").open("a")
         try:
-            fcntl.flock(self.owner, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            mode = fcntl.LOCK_SH if shared else fcntl.LOCK_EX
+            fcntl.flock(self.owner, mode | fcntl.LOCK_NB)
             with closing(connect(self.path)) as db, db:
                 db.execute(SCHEMA)
         except BaseException:
             self.owner.close()
             raise
-        self.worker = threading.Thread(target=self._run, name="biovideo-worker")
-        self.worker.start()
 
     def close(self):
-        self.stopping.set()
-        self.wake.set()
-        self.worker.join()
         self.owner.close()
+
+    def notify(self, job):
+        raise NotImplementedError
 
     def submit(self, payload, key):
         encoded = json.dumps(payload, ensure_ascii=False, sort_keys=True)
@@ -210,7 +205,7 @@ class Queue:
             job = uuid.uuid4().hex
             db.execute("INSERT INTO jobs (id,idempotency_key,payload,created_at) VALUES (?,?,?,?)",
                        (job, key, encoded, time.time()))
-        self.wake.set()
+        self.notify(job)
         return job, True
 
     def get(self, job):
@@ -223,13 +218,33 @@ class Queue:
 
     def cancel(self, job):
         with closing(connect(self.path)) as db, db:
-            db.execute(
+            changed = db.execute(
                 """UPDATE jobs SET state=CASE WHEN state='queued' THEN 'cancelled' ELSE 'cancelling' END,
                    finished_at=CASE WHEN state='queued' THEN ? ELSE NULL END
                    WHERE id=? AND state IN ('queued', 'running')""", (time.time(), job)
             )
-        self.wake.set()
+        if changed.rowcount:
+            self.notify(job)
         return self.get(job)
+
+
+class Queue(JobStore):
+    def __init__(self, root, command=production_command):
+        super().__init__(root)
+        self.wake = threading.Event()
+        self.stopping = threading.Event()
+        self.executor = Executor(self, command, self.stopping)
+        self.worker = threading.Thread(target=self._run, name="biovideo-worker")
+        self.worker.start()
+
+    def close(self):
+        self.stopping.set()
+        self.wake.set()
+        self.worker.join()
+        super().close()
+
+    def notify(self, job):
+        self.wake.set()
 
     def _run(self):
         while not self.stopping.is_set():
@@ -246,9 +261,26 @@ class Queue:
                 """SELECT * FROM jobs WHERE state IN ('running','cancelling','queued')
                    ORDER BY state='queued', created_at, rowid LIMIT 1"""
             ).fetchone()
-            if row is None:
+        if row is not None:
+            self.executor.run(row["id"])
+
+
+class Executor:
+    """One at a time per worker. Every delivery rechecks state under the job lock."""
+
+    def __init__(self, store, command, stopping):
+        self.path = store.path
+        self.tasks = store.tasks
+        self.command = command
+        self.stopping = stopping
+
+    def run(self, job, *, recovery_only=False):
+        # Treat a broker message only as an ID. Never run a command from Redis.
+        if len(job) != 32 or any(c not in "0123456789abcdef" for c in job):
+            return
+        with closing(connect(self.path)) as db:
+            if db.execute("SELECT 1 FROM jobs WHERE id=?", (job,)).fetchone() is None:
                 return
-            job = row["id"]
             root = self.tasks / job
             root.mkdir(exist_ok=True)
             with (root / "web-execution.lock").open("a") as lock:
@@ -256,8 +288,13 @@ class Queue:
                     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 except BlockingIOError:
                     return
+                row = db.execute("SELECT * FROM jobs WHERE id=?", (job,)).fetchone()
+                if row["state"] in TERMINAL or self.stopping.is_set():
+                    return
                 if row["state"] != "queued":
                     self._recover(db, row, root)
+                    return
+                if recovery_only:
                     return
                 with db:
                     changed = db.execute(

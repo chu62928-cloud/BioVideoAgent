@@ -1,0 +1,328 @@
+{
+  "2026-12-13": {
+    "parallel_clients": 8,
+    "tasks_per_batch": 16,
+    "simulated_sleep_s": 0.18,
+    "external_api_calls": 0,
+    "samples": {
+      "legacy": [
+        {
+          "batch_seconds": 7.97,
+          "peak": 1,
+          "completed_jobs": 16,
+          "queue_seconds": {
+            "count": 16,
+            "p50": 3.74,
+            "p95": 7.47
+          },
+          "total_seconds": {
+            "count": 16,
+            "p50": 4.085,
+            "p95": 7.811
+          }
+        },
+        {
+          "batch_seconds": 8.093,
+          "peak": 1,
+          "completed_jobs": 16,
+          "queue_seconds": {
+            "count": 16,
+            "p50": 3.786,
+            "p95": 7.603
+          },
+          "total_seconds": {
+            "count": 16,
+            "p50": 4.133,
+            "p95": 7.948
+          }
+        },
+        {
+          "batch_seconds": 8.788,
+          "peak": 1,
+          "completed_jobs": 16,
+          "queue_seconds": {
+            "count": 16,
+            "p50": 4.247,
+            "p95": 7.958
+          },
+          "total_seconds": {
+            "count": 16,
+            "p50": 4.583,
+            "p95": 8.3
+          }
+        }
+      ],
+      "redis_1": [
+        {
+          "batch_seconds": 6.771,
+          "peak": 1,
+          "completed_jobs": 16,
+          "queue_seconds": {
+            "count": 16,
+            "p50": 3.121,
+            "p95": 6.241
+          },
+          "total_seconds": {
+            "count": 16,
+            "p50": 3.466,
+            "p95": 6.585
+          }
+        },
+        {
+          "batch_seconds": 7.0,
+          "peak": 1,
+          "completed_jobs": 16,
+          "queue_seconds": {
+            "count": 16,
+            "p50": 3.152,
+            "p95": 6.506
+          },
+          "total_seconds": {
+            "count": 16,
+            "p50": 3.498,
+            "p95": 6.848
+          }
+        },
+        {
+          "batch_seconds": 7.295,
+          "peak": 1,
+          "completed_jobs": 16,
+          "queue_seconds": {
+            "count": 16,
+            "p50": 3.149,
+            "p95": 6.805
+          },
+          "total_seconds": {
+            "count": 16,
+            "p50": 3.496,
+            "p95": 7.132
+          }
+        }
+      ],
+      "redis_2": [
+        {
+          "batch_seconds": 3.315,
+          "peak": 2,
+          "completed_jobs": 16,
+          "queue_seconds": {
+            "count": 16,
+            "p50": 1.417,
+            "p95": 2.82
+          },
+          "total_seconds": {
+            "count": 16,
+            "p50": 1.763,
+            "p95": 3.165
+          }
+        },
+        {
+          "batch_seconds": 3.331,
+          "peak": 2,
+          "completed_jobs": 16,
+          "queue_seconds": {
+            "count": 16,
+            "p50": 1.44,
+            "p95": 2.818
+          },
+          "total_seconds": {
+            "count": 16,
+            "p50": 1.791,
+            "p95": 3.163
+          }
+        },
+        {
+          "batch_seconds": 3.372,
+          "peak": 2,
+          "completed_jobs": 16,
+          "queue_seconds": {
+            "count": 16,
+            "p50": 1.492,
+            "p95": 2.87
+          },
+          "total_seconds": {
+            "count": 16,
+            "p50": 1.839,
+            "p95": 3.215
+          }
+        }
+      ]
+    },
+    "median_batch_seconds": {
+      "legacy": 8.093,
+      "redis_1": 7.0,
+      "redis_2": 3.331
+    }
+  },
+  "2026-12-14": {
+    "parallel_clients": 8,
+    "tasks_per_batch": 16,
+    "simulated_sleep_s": 0.18,
+    "external_api_calls": 0,
+    "samples": {
+      "legacy": [
+        {
+          "batch_seconds": 14.043,
+          "peak": 1,
+          "completed_jobs": 16,
+          "queue_seconds": {
+            "count": 16,
+            "p50": 6.728,
+            "p95": 13.166
+          },
+          "total_seconds": {
+            "count": 16,
+            "p50": 7.441,
+            "p95": 13.907
+          }
+        },
+        {
+          "batch_seconds": 13.793,
+          "peak": 1,
+          "completed_jobs": 16,
+          "queue_seconds": {
+            "count": 16,
+            "p50": 6.477,
+            "p95": 12.972
+          },
+          "total_seconds": {
+            "count": 16,
+            "p50": 7.206,
+            "p95": 13.669
+          }
+        },
+        {
+          "batch_seconds": 13.897,
+          "peak": 1,
+          "completed_jobs": 16,
+          "queue_seconds": {
+            "count": 16,
+            "p50": 6.568,
+            "p95": 13.063
+          },
+          "total_seconds": {
+            "count": 16,
+            "p50": 7.3,
+            "p95": 13.759
+          }
+        }
+      ],
+      "redis_1": [
+        {
+          "batch_seconds": 12.431,
+          "peak": 1,
+          "completed_jobs": 16,
+          "queue_seconds": {
+            "count": 16,
+            "p50": 5.966,
+            "p95": 11.583
+          },
+          "total_seconds": {
+            "count": 16,
+            "p50": 6.665,
+            "p95": 12.275
+          },
+          "broker_available": true,
+          "queued_jobs": 0,
+          "running_jobs": 0
+        },
+        {
+          "batch_seconds": 12.592,
+          "peak": 1,
+          "completed_jobs": 16,
+          "queue_seconds": {
+            "count": 16,
+            "p50": 5.993,
+            "p95": 11.728
+          },
+          "total_seconds": {
+            "count": 16,
+            "p50": 6.689,
+            "p95": 12.422
+          },
+          "broker_available": true,
+          "queued_jobs": 0,
+          "running_jobs": 0
+        },
+        {
+          "batch_seconds": 12.55,
+          "peak": 1,
+          "completed_jobs": 16,
+          "queue_seconds": {
+            "count": 16,
+            "p50": 5.99,
+            "p95": 11.613
+          },
+          "total_seconds": {
+            "count": 16,
+            "p50": 6.696,
+            "p95": 12.307
+          },
+          "broker_available": true,
+          "queued_jobs": 0,
+          "running_jobs": 0
+        }
+      ],
+      "redis_2": [
+        {
+          "batch_seconds": 6.854,
+          "peak": 2,
+          "completed_jobs": 16,
+          "queue_seconds": {
+            "count": 16,
+            "p50": 3.234,
+            "p95": 5.98
+          },
+          "total_seconds": {
+            "count": 16,
+            "p50": 3.932,
+            "p95": 6.708
+          },
+          "broker_available": true,
+          "queued_jobs": 0,
+          "running_jobs": 0
+        },
+        {
+          "batch_seconds": 6.742,
+          "peak": 2,
+          "completed_jobs": 16,
+          "queue_seconds": {
+            "count": 16,
+            "p50": 3.027,
+            "p95": 5.647
+          },
+          "total_seconds": {
+            "count": 16,
+            "p50": 3.759,
+            "p95": 6.431
+          },
+          "broker_available": true,
+          "queued_jobs": 0,
+          "running_jobs": 0
+        },
+        {
+          "batch_seconds": 6.587,
+          "peak": 2,
+          "completed_jobs": 16,
+          "queue_seconds": {
+            "count": 16,
+            "p50": 2.905,
+            "p95": 5.543
+          },
+          "total_seconds": {
+            "count": 16,
+            "p50": 3.603,
+            "p95": 6.362
+          },
+          "broker_available": true,
+          "queued_jobs": 0,
+          "running_jobs": 0
+        }
+      ]
+    },
+    "median_batch_seconds": {
+      "legacy": 13.897,
+      "redis_1": 12.55,
+      "redis_2": 6.742
+    }
+  }
+}

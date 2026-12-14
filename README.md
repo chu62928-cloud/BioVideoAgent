@@ -2,7 +2,7 @@
 
 **从教材证据到生物教学短片。** 输入一个教学问题，BioVideoAgent 检索教材、核对事实、规划分镜，再按镜头选择程序绘图或生成式视频。系统会检查实际画面，记录退修原因，并在通过逐镜审核、转场检查和整片复核后发布视频。
 
-[浏览器演示](#浏览器演示) · [离线渲染](#离线示例) · [生成短课](#生成一节短课) · [评测结果](#评测概览) · [系统架构](docs/ARCHITECTURE_HARNESS.md) · [运行指南](docs/usage.md)
+[浏览器演示](#浏览器演示) · [离线渲染](#离线示例) · [生成短课](#生成一节短课) · [批量制片](#批量制片与任务恢复) · [评测结果](#评测概览) · [系统架构](docs/ARCHITECTURE_HARNESS.md) · [运行指南](docs/usage.md)
 
 ## 一部短片怎样解释植物萎蔫
 
@@ -21,12 +21,12 @@
 在 Linux 上克隆仓库后，用 Python 3.11 启动工作台。看示例无需模型密钥。
 
 ```bash
-git clone https://github.com/chu62928-cloud/biovideo.git
-cd biovideo
+git clone https://github.com/chu62928-cloud/BioVideoAgent.git
+cd BioVideoAgent
 python3.11 web_demo.py
 ```
 
-打开 [本机工作台](http://127.0.0.1:8765/) 就能看到上方动画和教学解读。下图是接入六部历史成片后的工作台，可展开查看教材来源、制作过程和审核记录。使用自己的任务目录或 Docker 时，见[工作台说明](docs/web.md)。
+打开 [本机工作台](http://127.0.0.1:8765/) 就能看到上方动画和教学解读。下图是接入六部历史成片后的工作台，可展开查看教材来源、制作过程和审核记录。[工作台说明](docs/web.md)介绍了历史任务回放和 Docker 部署。[批量制片](#批量制片与任务恢复)可用 FastAPI 和 Redis 并行处理多部短片。
 
 ![工作台中选择植物萎蔫的历史成片，右侧显示播放器、文件摘要和执行轨迹。](docs/assets/workbench.png)
 
@@ -42,7 +42,13 @@ python3.11 web_demo.py
 | [审核与返修](src/biology_expert/harness/runner.py) | 实际像素、标签和动作是否符合分镜？切换镜头时状态能否接上？ | 逐镜检查、返修记录、切点决定 |
 | [整片复核](src/biology_expert/harness/blind_fidelity.py) | 遮去说明还能看到关键动作吗？带回字幕后，时间和方向与教材相符吗？ | 时间戳、判定理由、视频 SHA-256 |
 
-主流程由 Python 编排，[SQLite 账本](src/biology_expert/harness/ledger.py)保存每个镜头的状态。退修时可以只重做有问题的镜头。发布后，教师可通过 [LangGraph 复核入口](review_lesson.py)对指定版本作出接受或退修决定。
+规划器为每个镜头选择渲染方式。[制作智能体](src/biology_expert/harness/producer_agent.py)依据审核反馈和剩余预算，从 [7 个工具](src/biology_expert/harness/tools.py)中选择下一步操作。执行框架先用 JSON Schema 校验参数，再调用工具。审核器给出判定和修改建议，制作智能体可以只重做被退回的镜头。发布后，教师可通过 [LangGraph 复核入口](review_lesson.py)接受指定版本或提出退修。
+
+### 智能体如何保留上下文与复用能力
+
+- **工作记忆**保留当前镜头最近 4 条工具反馈。相邻镜头复用同一程序绘图插件时，后一个镜头可以继承前镜获批的配色和运动终值，并按自己的时长重新安排动作。
+- **任务记忆**由 [SQLite 账本](src/biology_expert/harness/ledger.py)持久化。它记录分镜、候选视频、工具调用和审核结论，供中断恢复和局部返修使用。
+- **能力复用**依靠[渲染插件注册表](src/biology_expert/harness/archetypes.py)。制作时只引入当前插件的输入规范、视觉约定和参数示例。遇到现有插件无法表达的动作，可从失败记录启动[离线插件生成与验证](src/biology_expert/harness/evolution.py)。
 
 ## 评测概览
 
@@ -97,6 +103,25 @@ python generate_biology_video.py \
 按[运行指南](docs/usage.md)配置 Linux 渲染沙箱、DeepSeek、千问和万相后，去掉 `--dry-run` 开始制片。支持 15–40 秒，默认使用英文标题、标签和字幕。正式运行会调用计费服务。
 
 任务结束后查看 `result.json` 中的 `release_status` 和 `release_approved`。获批成片保存在任务目录的 `final_video.mp4`。中断恢复、教师复核、批量评测和测试命令都在[运行指南](docs/usage.md)中。
+
+## 批量制片与任务恢复
+
+同一台 Linux 主机可同时制作多部短片。[FastAPI](web_api.py) 接收任务并返回编号，[Redis 有序集合](web_redis.py)按提交时间分发编号，空闲工作进程从 [SQLite 任务表](web_queue.py)读取参数。每个进程一次制作一部短片，片内仍按分镜顺序审核。
+
+提交时可用 `Idempotency-Key` 防止重复创建任务。接口重启后，已启动的工作进程继续运行。Redis 重启后，工作进程从任务表重建队列。若模型调用缺少回执，系统暂停任务并提示核对，避免重复计费。
+
+**先在本机体验只读接口**，无需启动 Redis 或配置模型密钥。
+
+```bash
+python -m pip install -r requirements-web.txt
+python web_api.py --port 8765
+```
+
+打开[工作台](http://127.0.0.1:8765/)或查看 [OpenAPI 接口定义](http://127.0.0.1:8765/openapi.json)。要提交任务，按[多进程启动指南](docs/web.md#fastapi-与-redis-多进程模式)启动 Redis、接口和工作进程。[接口示例](docs/web.md#本机接口)覆盖提交、查询、取消和视频下载。
+
+**调度基准**使用真实 Redis 和模拟制片命令。8 个客户端并发提交 16 个任务，每种配置运行 3 轮。两次测试中，Redis 双进程相对单进程的整批耗时中位数分别缩短 **52.4%**（7.00 → 3.33 秒）和 **46.3%**（12.55 → 6.74 秒）。这组数据衡量调度与进程开销，实际制片速度还取决于模型服务和渲染资源。
+
+[三组对照与复现命令](docs/web.md#调度基准) · [逐轮数据](benchmarks/web_queue_results.json) · [故障恢复测试](tests/test_web_api.py)
 
 ## 进一步阅读
 

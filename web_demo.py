@@ -4,8 +4,10 @@ import io
 import json
 import re
 import signal
+import sqlite3
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import NamedTuple
 from urllib.parse import urlsplit
 
 from web_artifacts import read_json, read_result, sources, steps, task_info, verify_video
@@ -54,6 +56,70 @@ def byte_range(value, length):
     if start > end or start >= length:
         raise ValueError("Unsatisfiable range")
     return start, end
+
+
+def list_runs(queue, manifest):
+    demos = [{"id": name, "title": title, "job_state": "replay"} for name, (_, title) in manifest.items()]
+    jobs = [{"id": row["id"], "title": json.loads(row["payload"])["request"], "job_state": row["state"]}
+            for row in queue.list()] if queue else []
+    return {"runs": jobs + demos}
+
+
+class RunView(NamedTuple):
+    root: Path
+    title: str
+    row: sqlite3.Row | None
+    playable: bool
+    result: dict
+
+
+def lookup(queue, demos, job):
+    row = queue.get(job) if queue else None
+    if row is not None:
+        root = queue.tasks / job
+        title = json.loads(row["payload"])["request"]
+    elif job in demos:
+        root, title = demos[job]
+    else:
+        return None
+    playable = row is None or row["state"] == "finished"
+    result = read_result(root) if playable else {}
+    return RunView(root, title, row, playable, result)
+
+
+def describe(job, root, title, row, playable, result):
+    video_status, digest = verify_video(root, result) if playable else ("waiting", None)
+    trajectory, unrecognized = steps(root)
+    payload = task_info(result) | {
+        "id": job, "title": title, "job_state": row["state"] if row else "replay",
+        "done": row is None or row["state"] in TERMINAL,
+        "video_status": video_status, "video_available": video_status == "available",
+        "video_url": "/video/" + job if video_status == "available" else None,
+        "video_sha256": digest if video_status == "available" else None,
+        "steps": trajectory, "unrecognized_steps": unrecognized, "sources": sources(root),
+    }
+    if row:
+        payload.update(timing(row), attempts=row["attempts"], error=row["error"], exit_code=row["exit_code"])
+    return payload
+
+
+def video_content(root, result, range_header):
+    with io.BytesIO() as snapshot:
+        status, _ = verify_video(root, result, snapshot)
+        if status != "available":
+            return None
+        content = snapshot.getvalue()
+        headers = {"Accept-Ranges": "bytes"}
+        try:
+            part = byte_range(range_header, len(content))
+        except ValueError:
+            headers["Content-Range"] = f"bytes */{len(content)}"
+            return b"", 416, headers
+        if part is None:
+            return content, 200, headers
+        start, end = part
+        headers["Content-Range"] = f"bytes {start}-{end}/{len(content)}"
+        return content[start:end + 1], 206, headers
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -138,59 +204,23 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/config":
             return self.reply({"live": self.server.queue is not None, "demo_count": len(self.server.demos)})
         if path == "/runs":
-            demos = [{"id": name, "title": title, "job_state": "replay"} for name, (_, title) in self.server.demos.items()]
-            jobs = [{"id": row["id"], "title": json.loads(row["payload"])["request"], "job_state": row["state"]}
-                    for row in self.server.queue.list()] if self.server.queue else []
-            return self.reply({"runs": jobs + demos})
+            return self.reply(list_runs(self.server.queue, self.server.demos))
         if path == "/metrics":
             return self.reply(metrics(self.server.queue.list() if self.server.queue else []))
         match = re.fullmatch(r"/(status|video)/([a-z0-9-]{1,64})", path)
         if match is None:
             return self.reply({}, 404)
         kind, job = match.groups()
-        row = self.server.queue.get(job) if self.server.queue else None
-        if row is not None:
-            root = self.server.queue.tasks / job
-            title = json.loads(row["payload"])["request"]
-        elif job in self.server.demos:
-            root, title = self.server.demos[job]
-        else:
+        info = lookup(self.server.queue, self.server.demos, job)
+        if info is None:
             return self.reply({}, 404)
-        playable = row is None or row["state"] == "finished"
-        result = read_result(root) if playable else {}
-        if kind == "video":
-            return self.video(root, result) if playable else self.reply({}, 404)
-        video_status, digest = verify_video(root, result) if playable else ("waiting", None)
-        trajectory, unrecognized = steps(root)
-        payload = task_info(result) | {
-            "id": job, "title": title, "job_state": row["state"] if row else "replay",
-            "done": row is None or row["state"] in TERMINAL,
-            "video_status": video_status, "video_available": video_status == "available",
-            "video_url": "/video/" + job if video_status == "available" else None,
-            "video_sha256": digest if video_status == "available" else None,
-            "steps": trajectory, "unrecognized_steps": unrecognized, "sources": sources(root),
-        }
-        if row:
-            payload.update(timing(row), attempts=row["attempts"], error=row["error"], exit_code=row["exit_code"])
-        return self.reply(payload)
-
-    def video(self, root, result):
-        with io.BytesIO() as snapshot:
-            status, _ = verify_video(root, result, snapshot)
-            if status != "available":
-                return self.reply({}, 404)
-            content = snapshot.getvalue()
-            headers = {"Accept-Ranges": "bytes"}
-            try:
-                part = byte_range(self.headers.get("Range"), len(content))
-            except ValueError:
-                headers["Content-Range"] = f"bytes */{len(content)}"
-                return self.send_content(b"", "video/mp4", 416, headers)
-            if part is None:
-                return self.send_content(content, "video/mp4", headers=headers)
-            start, end = part
-            headers["Content-Range"] = f"bytes {start}-{end}/{len(content)}"
-            return self.send_content(content[start:end + 1], "video/mp4", 206, headers)
+        if kind == "status":
+            return self.reply(describe(job, *info))
+        video = video_content(info.root, info.result, self.headers.get("Range")) if info.playable else None
+        if video is None:
+            return self.reply({}, 404)
+        content, status, headers = video
+        return self.send_content(content, "video/mp4", status, headers)
 
 
 def create_server(host, port, data_dir=None, manifest=None, command=production_command):

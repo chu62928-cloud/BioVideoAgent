@@ -34,6 +34,74 @@ python web_demo.py 8765 --enable-live --data-dir outputs/web
 
 服务重启后继续未取消的排队任务，并尝试一次可安全续跑的中断任务。已有检查点时沿用原任务配置和目录。模型账本若存在未确认调用，镜头账本若有未完成工具调用，或万相缺少提交响应，任务转为等待人工恢复。核对原任务的供应商回执和检查点后，可按既有命令行流程续接。排队时长从提交到首次启动，总时长从提交到最终状态，包含等待和中断期间的时间。
 
+## FastAPI 与 Redis 多进程模式
+
+多个用户同时提交课程时，可将接口进程与制片进程分开。每个工作进程一次处理一部课程。同一台 Linux 主机上的进程共用本地数据目录。单个视频内部仍沿用原有的镜头顺序、模型预算与审核流程。
+
+### 安装与启动
+
+在已有制片环境中安装可选依赖。主机需要可执行的 Redis 服务端，建议使用 Redis 7 或更新的版本。旧的标准库工作台与只读 Docker 演示仍可独立使用。
+
+```bash
+python -m pip install -r requirements-web.txt
+python web_api.py --port 8765
+```
+
+上述命令启动只读 FastAPI 页面，可附加 `--demo-manifest replay.json`。默认不会提交任务。接口规范见 [OpenAPI](http://127.0.0.1:8765/openapi.json)。
+
+实时模式使用同一套制片环境和服务凭据。先停止占用同一端口或同一任务目录的旧版工作台。在各终端进入仓库根目录，确保数据目录和 Redis 地址相同。以下示例使用本机专用 Redis 实例。Redis 只保存可由任务表重建的调度信息。
+
+```bash
+export BIOVIDEO_REDIS_URL=redis://127.0.0.1:6381/0
+export JOBS="$PWD/../runs/web-live"
+mkdir -p "$JOBS/redis"
+```
+
+在不同终端分别启动 Redis、接口与工作进程。需要并行制作两部课程时，在第四个终端再执行一次第三条命令。每个终端均需先设置上述环境变量。评估同时在途的模型调用量与费用后再增加进程。
+
+```bash
+redis-server --bind 127.0.0.1 --port 6381 --dir "$JOBS/redis" --save "" --appendonly no
+python web_api.py --enable-live --data-dir "$JOBS" --port 8765
+python web_redis.py --enable-live --data-dir "$JOBS"
+```
+
+在 [工作台](http://127.0.0.1:8765/) 提交实时任务将按配置调用制片服务。停止工作进程前，宜先等活动任务结束。只重启接口不会中断独立工作进程。当前实现依赖同一主机的 SQLite、文件锁与子进程管理。
+
+### 调度与恢复
+
+1. 提交时先把任务写入 SQLite，使用唯一幂等键处理重试。Redis 有序集合保存任务编号与提交时间，由空闲进程阻塞领取。
+2. 执行前取得对应任务的文件锁并重新读取任务状态。取消、已完成和重复投递不会触发新的制片。制片监督进程继承锁，负责退出时清理其子进程。
+3. Redis 短时不可用时，接口仍可持久化任务。空闲工作进程每隔约两秒检查未完成任务并补发队列项，处理 Redis 数据丢失、提交后未通知、领取后进程中断等情况。
+4. 已存在审核结果的任务按原记录完成。首次中断且可恢复的任务只自动续跑一次。外部调用回执不明则标记为 `interrupted`，错误码为 `RECOVERY_REQUIRED`。先核对供应商回执再决定是否继续。
+
+实时 FastAPI 的 `GET /metrics` 额外返回 Redis 连通性 `broker_available`、排队数 `queued_jobs` 和执行数 `running_jobs`。连通性只表示当前可以访问 Redis。若排队持续增长，请检查工作进程和数据目录配置。
+
+### 调度基准
+
+测试使用独立目录、临时 Redis、本机 HTTP 和模拟制片命令。无需配置模型密钥。在 Linux 上将 `redis-server` 加入 PATH，随后从仓库根目录执行以下命令。
+
+```bash
+python -m pip install -r examples/requirements.txt -r requirements-web.txt -r requirements-review.txt pytest
+python -m pytest -q tests/test_web_demo.py tests/test_web_api.py
+mkdir -p outputs
+BIOVIDEO_QUEUE_REPORT="$PWD/outputs/queue-benchmark.json" python -m pytest -s tests/benchmark_web.py
+```
+
+基准测试由 8 个客户端提交 16 条任务，每条模拟命令等待 0.18 秒。轮换顺序测试原队列、Redis 单进程和 Redis 双进程，每组各运行三轮。报告包含整批耗时、峰值并行数和排队时间。合成任务体现调度与进程开销，真实制片耗时还受供应商限额与渲染资源影响。
+
+[基准脚本](../tests/benchmark_web.py)逐条核对每个任务只启动一次。两次测试各执行 144 个模拟任务，合计 288 个任务全部完成。[逐轮记录](../benchmarks/web_queue_results.json)按测试日期保存，每个日期下的结构与脚本输出一致。
+
+| 日期 | 调度方式 | 第 1 轮（秒） | 第 2 轮（秒） | 第 3 轮（秒） | 整批耗时中位数（秒） | 并发峰值 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 2026-12-13 | 原单进程队列 | 7.970 | 8.093 | 8.788 | 8.093 | 1 |
+| 2026-12-13 | Redis 单进程 | 6.771 | 7.000 | 7.295 | 7.000 | 1 |
+| 2026-12-13 | Redis 双进程 | 3.315 | 3.331 | 3.372 | 3.331 | 2 |
+| 2026-12-14 | 原单进程队列 | 14.043 | 13.793 | 13.897 | 13.897 | 1 |
+| 2026-12-14 | Redis 单进程 | 12.431 | 12.592 | 12.550 | 12.550 | 1 |
+| 2026-12-14 | Redis 双进程 | 6.854 | 6.742 | 6.587 | 6.742 | 2 |
+
+同一批次内，Redis 双进程相对单进程的整批耗时中位数分别缩短 **52.4%** 和 **46.3%**。两次测试的绝对耗时有所不同。复现时，可用 `outputs/queue-benchmark.json` 中的 `median_batch_seconds` 比较同一次测试的三种配置。
+
 ## 本机接口
 
 | 方法与路径 | 用途 |
@@ -46,7 +114,7 @@ python web_demo.py 8765 --enable-live --data-dir outputs/web
 | `GET /video/<id>` | 读取经校验的 MP4，支持字节范围和 `HEAD` |
 | `GET /metrics` | 读取终态任务的计数、时延中位数和第 95 百分位 |
 
-本机写操作要求同源 `Origin`。提交时可传入 `Idempotency-Key`，相同标识和参数重复提交会返回原任务，同一标识用于其他参数会返回 409。
+本机写操作要求同源 `Origin`。下方提交示例需要开启实时模式，会按制片服务配置计费。提交时可传入 `Idempotency-Key`，相同标识和参数重复提交会返回原任务，同一标识用于其他参数会返回 409。
 
 ```bash
 curl http://127.0.0.1:8765/runs \
@@ -54,6 +122,23 @@ curl http://127.0.0.1:8765/runs \
   -H 'Content-Type: application/json' \
   -H 'Idempotency-Key: lesson-2026-01' \
   -d '{"request":"讲解扩散如何达到动态平衡","duration":20,"backend":"manim"}'
+```
+
+将提交响应中的 `id` 填入 `JOB`，用同一编号查看进度。任务结束后，只有状态响应中 `video_available` 为 `true` 的成片可供下载。
+
+```bash
+BASE=http://127.0.0.1:8765
+JOB=替换为提交返回的任务编号
+curl -fsS "$BASE/status/$JOB"
+curl -fsS "$BASE/metrics"
+# 成片可用后下载
+curl -fS "$BASE/video/$JOB" -o "$JOB.mp4"
+```
+
+要取消排队或运行中的任务，在设置上述变量后执行以下命令。
+
+```bash
+curl -fsS -X POST -H "Origin: $BASE" "$BASE/runs/$JOB/cancel"
 ```
 
 ## 离线测试
