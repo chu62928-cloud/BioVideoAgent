@@ -2,7 +2,7 @@
 from pathlib import Path
 import ast,json,uuid,shutil
 from ..state import write,digest
-from ..schemas import validate
+from ..science.schemas import validate
 def plan_repair(review_result,context):
  issues=[i for i in review_result['issues'] if i['severity'] in ['blocker','major']]
  if not issues:return {'decision':'NEEDS_HUMAN_REVIEW','reason':'No located actionable scientific issue'}
@@ -55,7 +55,7 @@ Task:\n"""+json.dumps(task,ensure_ascii=False)+'\nCURRENT VERIFIED MODULE:\n'+co
   return self.gateway.request('deepseek','scientific_event5_repair',prompt)
 
 def plan_model_repairs(issues,model):
- from ..contracts import digest
+ from ..science.contracts import digest
  tasks=[]
  ids={x.get('semantic_id',x.get('process_semantic_id')) for x in model['entities']+model['relations']+model['processes']}
  ids.add('scope')

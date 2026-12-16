@@ -23,7 +23,7 @@
 ```bash
 git clone https://github.com/chu62928-cloud/BioVideoAgent.git
 cd BioVideoAgent
-python3.11 web_demo.py
+python3.11 -m web
 ```
 
 打开 [本机工作台](http://127.0.0.1:8765/) 就能看到上方动画和教学解读。下图是接入六部历史成片后的工作台，可展开查看教材来源、制作过程和审核记录。[工作台说明](docs/web.md)介绍了历史任务回放和 Docker 部署。[批量制片](#批量制片与任务恢复)可用 FastAPI 和 Redis 并行处理多部短片。
@@ -34,15 +34,16 @@ python3.11 web_demo.py
 
 ![BioVideoAgent workflow. The researcher verifies textbook claims, the planner selects a renderer for each shot, and the producer combines generated footage with programmatic animation. The reviewer sends flagged shots back for revision and checks the full lesson with captions hidden and restored.](docs/assets/biovideo-pipeline.png)
 
-| 阶段 | 智能体要做的判断 | 可检查的记录 |
+| 角色 | 负责的决策 | 可检查的记录 |
 | --- | --- | --- |
-| [查证](src/biology_expert/scene_evidence.py) | 教材原文支持哪些事实？证据不足时需要补查什么？ | 来源、原文摘录、事实编号 |
-| [规划](src/biology_expert/visual_intent.py) | 学生必须看到哪些变化？哪些细节允许简化？ | 必须展示的事件、分镜和能力缺口 |
-| [制作](src/biology_expert/harness/archetypes.py) | 关系图、孔径变化和粒子移动适合程序绘制，生物体的自然动作可交给视频模型 | 绘图参数、对象位置、视频候选 |
-| [审核与返修](src/biology_expert/harness/runner.py) | 实际像素、标签和动作是否符合分镜？切换镜头时状态能否接上？ | 逐镜检查、返修记录、切点决定 |
-| [整片复核](src/biology_expert/harness/blind_fidelity.py) | 遮去说明还能看到关键动作吗？带回字幕后，时间和方向与教材相符吗？ | 时间戳、判定理由、视频 SHA-256 |
+| [研究员](src/biology_expert/agents/researcher.py) | 教材支持哪些事实？还需要补查什么？ | 引用原文、事实编号和核验结果 |
+| [规划器](src/biology_expert/agents/planner.py) | 学生必须看到哪些变化？每个镜头用程序绘制还是视频生成？ | 分镜、渲染方式和证据关联 |
+| [制作智能体](src/biology_expert/agents/producer.py) | 根据前镜末态、工具反馈和剩余预算，下一步是制作、送审还是返修？ | 工具调用、候选视频和返修记录 |
+| [审核器](src/biology_expert/agents/reviewer.py) | 实际画面中的主体、动作方向和时序是否符合分镜？ | 采样画面、运动测量和逐镜审核意见 |
 
-规划器为每个镜头选择渲染方式。[制作智能体](src/biology_expert/harness/producer_agent.py)依据审核反馈和剩余预算，从 [7 个工具](src/biology_expert/harness/tools.py)中选择下一步操作。执行框架先用 JSON Schema 校验参数，再调用工具。审核器给出判定和修改建议，制作智能体可以只重做被退回的镜头。发布后，教师可通过 [LangGraph 复核入口](review_lesson.py)接受指定版本或提出退修。
+[课程工作流](src/biology_expert/workflows/lesson.py)组织查证、规划和整片交付。[镜头工作流](src/biology_expert/workflows/scenes.py)按顺序推进分镜，校验制作智能体从 [7 个工具](src/biology_expert/harness/tools.py)中选出的操作，记录审核意见并安排局部返修。全部镜头通过后，系统检查跨镜衔接，再对[整片](src/biology_expert/review/blind_fidelity.py)进行遮挡字幕和恢复字幕两轮复核。教师可通过 [LangGraph 复核入口](scripts/review_lesson.py)接受指定版本或提出退修。
+
+从代码入手可先看[目录与调用关系](docs/ARCHITECTURE_HARNESS.md#从哪里开始读代码)。网页演示、制片接口和队列工作进程都在 [web/](web/)，评测和复核命令在 [scripts/](scripts/)。
 
 ### 智能体如何保留上下文与复用能力
 
@@ -106,7 +107,7 @@ python generate_biology_video.py \
 
 ## 批量制片与任务恢复
 
-同一台 Linux 主机可同时制作多部短片。[FastAPI](web_api.py) 接收任务并返回编号，[Redis 有序集合](web_redis.py)按提交时间分发编号，空闲工作进程从 [SQLite 任务表](web_queue.py)读取参数。每个进程一次制作一部短片，片内仍按分镜顺序审核。
+同一台 Linux 主机可同时制作多部短片。[FastAPI](web/api.py) 接收任务并返回编号，[Redis 有序集合](web/worker.py)按提交时间分发编号，空闲工作进程从 [SQLite 任务表](web/jobs.py)读取参数。每个进程一次制作一部短片，片内仍按分镜顺序审核。
 
 提交时可用 `Idempotency-Key` 防止重复创建任务。接口重启后，已启动的工作进程继续运行。Redis 重启后，工作进程从任务表重建队列。若模型调用缺少回执，系统暂停任务并提示核对，避免重复计费。
 
@@ -114,14 +115,14 @@ python generate_biology_video.py \
 
 ```bash
 python -m pip install -r requirements-web.txt
-python web_api.py --port 8765
+python -m web.api --port 8765
 ```
 
 打开[工作台](http://127.0.0.1:8765/)或查看 [OpenAPI 接口定义](http://127.0.0.1:8765/openapi.json)。要提交任务，按[多进程启动指南](docs/web.md#fastapi-与-redis-多进程模式)启动 Redis、接口和工作进程。[接口示例](docs/web.md#本机接口)覆盖提交、查询、取消和视频下载。
 
 **调度基准**使用真实 Redis 和模拟制片命令。8 个客户端并发提交 16 个任务，每种配置运行 3 轮。两次测试中，Redis 双进程相对单进程的整批耗时中位数分别缩短 **52.4%**（7.00 → 3.33 秒）和 **46.3%**（12.55 → 6.74 秒）。这组数据衡量调度与进程开销，实际制片速度还取决于模型服务和渲染资源。
 
-[三组对照与复现命令](docs/web.md#调度基准) · [逐轮数据](benchmarks/web_queue_results.json) · [故障恢复测试](tests/test_web_api.py)
+[三组对照与复现命令](docs/web.md#调度基准) · [逐轮数据](benchmarks/web_queue_results.json) · [故障恢复测试](tests/web/test_web_api.py)
 
 ## 进一步阅读
 

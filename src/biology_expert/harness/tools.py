@@ -5,8 +5,8 @@ import re
 from pathlib import Path
 from jsonschema import validate
 
-from ..flow_chain import LayoutConflict
-from ..scene_plan import locked_layer_palette
+from ..renderers.flow_chain import LayoutConflict
+from ..agents.planner import locked_layer_palette
 from ..state import digest
 
 

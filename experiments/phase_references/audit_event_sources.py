@@ -2,9 +2,9 @@
 import argparse
 from pathlib import Path
 
-from biology_expert.passage_media import cited_media
-from biology_expert.v6_models import PhaseModels
-from biology_expert.v6_state import load, save
+from biology_expert.retrieval.passage_media import cited_media
+from biology_expert.models.gateway import PhaseModels
+from biology_expert.workflows.artifacts import load, save
 
 PROMPT = """For every input ID examine the quoted source and the proposed visual question.
 Return rows:[{id,decision,excerpt,reason,query}]. Use keep if the specific direction or ordered

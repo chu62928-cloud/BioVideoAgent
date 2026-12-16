@@ -2,10 +2,10 @@
 from manim import *
 from pathlib import Path
 import json,copy,math
-from biology_runtime import BiologyScene
-from ..models import Assembly
-from ..state_machine import TransitionEngine
-from ..path_geometry import PathGeometry,PathMorph
+from scientific_scene.runtime import BiologyScene
+from scientific_scene.models import Assembly
+from scientific_scene.state_machine import TransitionEngine
+from scientific_scene.path_geometry import PathGeometry,PathMorph
 def visible_opacity(mob):
  values=[]
  for part in mob.get_family():

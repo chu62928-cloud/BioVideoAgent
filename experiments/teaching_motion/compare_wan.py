@@ -4,11 +4,11 @@ from PIL import Image
 import subprocess
 from pathlib import Path
 
-from biology_expert.scene_critic import sample_sheet
+from biology_expert.agents.reviewer import sample_sheet
 from biology_expert.state import digest
-from biology_expert.v6_models import PhaseModels
-from biology_expert.v6_state import load, save
-from biology_expert.wan_visual_engine import WanVisualEngine
+from biology_expert.models.gateway import PhaseModels
+from biology_expert.workflows.artifacts import load, save
+from biology_expert.renderers.wan_visual_engine import WanVisualEngine
 
 def run(topic, audit, output, *, source_opening=False, cases=None):
     case = load(cases or Path(__file__).with_name("cases.json"))[topic]

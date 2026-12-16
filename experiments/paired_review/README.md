@@ -9,7 +9,7 @@
 在服务器仓库根目录执行。冻结题单个条目包含 `id`、`category`、`title`、`request`、`request_zh`、`pair`、`condition`、`reference` 和 `check`。英文题干走制片入口，中文题干和资料用于教师标注。
 
 ~~~bash
-EVAL=/root/autodl-tmp/code2biovideo/runs/本次评测
+EVAL="${BIOVIDEO_EVAL_DIR:?请指定独立的评测目录}"
 TOOL="$PWD/experiments/paired_review"
 export PYTHONDONTWRITEBYTECODE=1
 export TMPDIR="$EVAL/tmp" XDG_CACHE_HOME="$EVAL/tmp/cache"
@@ -69,5 +69,5 @@ python "$TOOL/report.py" dashboard --records "$EVAL/records.json" \
 教师盲标衡量学科准确性与画面表达。学习成效需单独用能区分常见误解的问题评价。离线回归入口如下。
 
 ~~~bash
-python -m pytest -q -p no:cacheprovider tests/test_paired_review.py
+python -m pytest -q -p no:cacheprovider tests/review/test_paired_review.py
 ~~~

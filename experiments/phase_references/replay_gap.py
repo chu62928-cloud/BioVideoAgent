@@ -4,8 +4,8 @@ import json
 import shutil
 from pathlib import Path
 
-from biology_expert.textbook_figures import select_scene_figures, source_figures
-from biology_expert.v6_state import save
+from biology_expert.retrieval.textbook_figures import select_scene_figures, source_figures
+from biology_expert.workflows.artifacts import save
 
 
 def run(task, previous, output):

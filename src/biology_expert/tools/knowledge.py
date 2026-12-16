@@ -1,8 +1,8 @@
 """Same evidence-grounded builder for any topic; no topic facts in code."""
 import re
 from ..state import write
-from ..providers import parse_json
-from ..schemas import validate
+from ..models.providers import parse_json
+from ..science.schemas import validate
 def normalize(text):
  import unicodedata
  text=unicodedata.normalize('NFKC',text).replace('′',"'").replace('’',"'").lower()

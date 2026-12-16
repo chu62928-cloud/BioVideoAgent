@@ -25,7 +25,7 @@ WORDS = {
 def verdict(mark):
     if mark["severity"] == "major":
         return "severe"
-    if mark["severity"] in {"none", "minor"} and all(mark[key] == "sound" for key in ("fact", "picture")) \
+    if mark["severity"] in {"none", "minor"} and all(mark[key] == "sound" for key in ("fact", "picture"))\
             and mark["sequence"] in {"sound", "na"}:
         return "qualified"
     return "gray"

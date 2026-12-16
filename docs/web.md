@@ -3,8 +3,20 @@
 Python 3.11 可直接启动离线演示。打开 [本机工作台](http://127.0.0.1:8765/) 查看仓库中的动画样例。
 
 ```bash
-python web_demo.py
+python -m web
 ```
+
+## 从旧入口迁移
+
+在仓库根目录执行下列命令。已有启动脚本可保留端口、数据目录、清单和 Redis 配置，替换入口即可。
+
+| 旧命令 | 新命令 | 用途 |
+| --- | --- | --- |
+| `python web_demo.py` | `python -m web` | 只读演示和历史任务回放 |
+| `python web_api.py` | `python -m web.api` | FastAPI 接口 |
+| `python web_redis.py` | `python -m web.worker` | Redis 工作进程 |
+
+[网页模板](../web/static/index.html)、[任务队列](../web/jobs.py)和[产物校验](../web/artifacts.py)由上述入口加载。升级已有服务时，先让旧工作进程完成手上的任务，再在新目录中使用原数据目录启动。
 
 ## 回放既有任务
 
@@ -17,7 +29,7 @@ python web_demo.py
 ```
 
 ```bash
-python web_demo.py 8765 --demo-manifest replay.json
+python -m web 8765 --demo-manifest replay.json
 ```
 
 任务页显示轨迹、教材来源和发布状态。轨迹沿用历史文件中的时间、镜头、动作和审核结果，并计入暂时无法识别的记录。旧账本中没有写入时间的事件只显示已有字段。视频路径可为任务内的相对路径或绝对路径。服务在每次状态查询和视频请求时核对发布标志、目录归属、文件 SHA-256 和同一哈希的教师复核记录。教师退修、复核库读取失败或文件校验失败时，页面暂停播放和下载。已存在教师复核库的运行环境需安装 `requirements-review.txt`，服务以只读方式查询。
@@ -25,7 +37,7 @@ python web_demo.py 8765 --demo-manifest replay.json
 ## 启用实时生成
 
 ```bash
-python web_demo.py 8765 --enable-live --data-dir outputs/web
+python -m web 8765 --enable-live --data-dir outputs/web
 ```
 
 实时模式使用 Linux，与项目生成命令共用环境、服务配置和发布流程。支持 15–40 秒的课程，页面表单提交即进入生成队列，并按已配置模型服务计费。实时服务绑定本机回环地址。离线容器可绑定 `0.0.0.0`，将相同端口映射到本机回环地址。远程服务器也可用 SSH 转发同端口访问。
@@ -44,7 +56,7 @@ python web_demo.py 8765 --enable-live --data-dir outputs/web
 
 ```bash
 python -m pip install -r requirements-web.txt
-python web_api.py --port 8765
+python -m web.api --port 8765
 ```
 
 上述命令启动只读 FastAPI 页面，可附加 `--demo-manifest replay.json`。默认不会提交任务。接口规范见 [OpenAPI](http://127.0.0.1:8765/openapi.json)。
@@ -61,8 +73,8 @@ mkdir -p "$JOBS/redis"
 
 ```bash
 redis-server --bind 127.0.0.1 --port 6381 --dir "$JOBS/redis" --save "" --appendonly no
-python web_api.py --enable-live --data-dir "$JOBS" --port 8765
-python web_redis.py --enable-live --data-dir "$JOBS"
+python -m web.api --enable-live --data-dir "$JOBS" --port 8765
+python -m web.worker --enable-live --data-dir "$JOBS"
 ```
 
 在 [工作台](http://127.0.0.1:8765/) 提交实时任务将按配置调用制片服务。停止工作进程前，宜先等活动任务结束。只重启接口不会中断独立工作进程。当前实现依赖同一主机的 SQLite、文件锁与子进程管理。
@@ -82,14 +94,14 @@ python web_redis.py --enable-live --data-dir "$JOBS"
 
 ```bash
 python -m pip install -r examples/requirements.txt -r requirements-web.txt -r requirements-review.txt pytest
-python -m pytest -q tests/test_web_demo.py tests/test_web_api.py
+python -m pytest -q tests/web/test_web_demo.py tests/web/test_web_api.py
 mkdir -p outputs
-BIOVIDEO_QUEUE_REPORT="$PWD/outputs/queue-benchmark.json" python -m pytest -s tests/benchmark_web.py
+BIOVIDEO_QUEUE_REPORT="$PWD/outputs/queue-benchmark.json" python -m pytest -s tests/web/benchmark_web.py
 ```
 
 基准测试由 8 个客户端提交 16 条任务，每条模拟命令等待 0.18 秒。轮换顺序测试原队列、Redis 单进程和 Redis 双进程，每组各运行三轮。报告包含整批耗时、峰值并行数和排队时间。合成任务体现调度与进程开销，真实制片耗时还受供应商限额与渲染资源影响。
 
-[基准脚本](../tests/benchmark_web.py)逐条核对每个任务只启动一次。两次测试各执行 144 个模拟任务，合计 288 个任务全部完成。[逐轮记录](../benchmarks/web_queue_results.json)按测试日期保存，每个日期下的结构与脚本输出一致。
+[基准脚本](../tests/web/benchmark_web.py)逐条核对每个任务只启动一次。两次测试各执行 144 个模拟任务，合计 288 个任务全部完成。[逐轮记录](../benchmarks/web_queue_results.json)按测试日期保存，每个日期下的结构与脚本输出一致。
 
 | 日期 | 调度方式 | 第 1 轮（秒） | 第 2 轮（秒） | 第 3 轮（秒） | 整批耗时中位数（秒） | 并发峰值 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -144,7 +156,7 @@ curl -fsS -X POST -H "Origin: $BASE" "$BASE/runs/$JOB/cancel"
 ## 离线测试
 
 ```bash
-python -m pytest tests/test_web_demo.py
+python -m pytest tests/web/test_web_demo.py
 ```
 
 回归使用独立任务目录、实际 HTTP 请求和 SQLite 队列。教师拒绝和重启分别用真实教师检查点与受控子进程验证。后端计时以真实排队和进程事件计算，使用替代生成命令，生成耗时不能外推至模型服务。

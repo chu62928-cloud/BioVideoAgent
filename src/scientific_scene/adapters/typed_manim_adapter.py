@@ -2,7 +2,7 @@
 from manim import *
 from pathlib import Path
 import json,copy
-from biology_runtime import BiologyScene
+from scientific_scene.runtime import BiologyScene
 class TypedScientificScene(BiologyScene):
  def setup(self):
   super().setup();self.typed_observations=[];self.typed_markers=[];self.active_typed_events=set();self.typed_relations=[];self.typed_state={}
@@ -11,7 +11,7 @@ class TypedScientificScene(BiologyScene):
   for obj in self.typed_graph['objects']:
    geom=obj['visual_representation']
    if geom.get('format')=='path':
-    from ..path_geometry import PathGeometry
+    from scientific_scene.path_geometry import PathGeometry
     mob=PathGeometry(geom['points'],color=geom['color'],stroke_width=geom.get('stroke_width',10))
    elif geom.get('format')=='ellipse':mob=Ellipse(width=geom.get('width',.5),height=geom.get('height',1),color=geom['color'],fill_opacity=.6).move_to(geom['center'])
    else:mob=Circle(radius=geom.get('radius',.15),color=geom['color'],fill_opacity=.6).move_to(geom['center'])
@@ -36,7 +36,7 @@ class TypedScientificScene(BiologyScene):
     dynamic=action.get('dynamic_path')
     if dynamic and time>=action['start_time']:
      mob=self.objects[action['object_id']]
-     from ..path_geometry import PathGeometry
+     from scientific_scene.path_geometry import PathGeometry
      if isinstance(mob,PathGeometry):mob.set_path([self.objects[dynamic['source_object']].get_center(),self.objects[dynamic['target_object']].get_center()])
    for relation in self.typed_graph['relations']:
     name='relation_'+relation['semantic_id']+'_'+relation['source']+'_'+relation['target']

@@ -20,13 +20,13 @@ class Assembly:
   link=self.spec['anchor_points'][name]
   return anchor(self.objects[link['object_id']],link['anchor'])
  def set_state(self,next_state):
-  from .validation import conditions
+  from scientific_scene.validation import conditions
   candidate=copy.deepcopy(self);candidate.state.update(next_state)
   errors=conditions(candidate,self.spec['invariants'])
   if errors:raise ValueError(str(errors))
   self.state=candidate.state
  def validate(self):
-  from .validation import conditions
+  from scientific_scene.validation import conditions
   return conditions(self,self.spec['invariants'])
  def snapshot(self):return {'objects':copy.deepcopy(self.objects),'state':copy.deepcopy(self.state),'relations':copy.deepcopy(self.relations),'assembly_id':self.spec['assembly_id']}
 def anchor(obj,name):

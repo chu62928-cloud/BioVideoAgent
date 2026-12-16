@@ -2,8 +2,8 @@
 from pathlib import Path
 import json,uuid,ast
 from ..state import write,digest
-from ..providers import parse_json
-from ..schemas import validate
+from ..models.providers import parse_json
+from ..science.schemas import validate
 def review_result(stage,decision,issues,artifacts,checks=None,**extra):
  result={'review_id':'REV-'+uuid.uuid4().hex[:12],'stage':stage,'decision':decision,'issues':issues,'next_action':{'PASS':'NONE','REVISE':'CREATE_REPAIR_TASK','NEEDS_HUMAN_REVIEW':'HUMAN_REVIEW','ERROR':'STOP'}[decision],'artifact_versions':{k:digest(v) for k,v in artifacts.items() if k not in ['video']},'checks':checks or [],**extra}
  if 'video' in artifacts:result['artifact_versions']['video']=digest(Path(artifacts['video']))

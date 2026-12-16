@@ -3,8 +3,8 @@ import argparse
 from pathlib import Path
 
 from biology_expert.state import digest
-from biology_expert.textbook_figures import select_scene_figures
-from biology_expert.v6_state import save
+from biology_expert.retrieval.textbook_figures import select_scene_figures
+from biology_expert.workflows.artifacts import save
 
 
 CASES = [

@@ -4,8 +4,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from biology_expert.v6_models import PhaseModels
-from biology_expert.v6_state import save
+from biology_expert.models.gateway import PhaseModels
+from biology_expert.workflows.artifacts import save
 from localize_event import REVIEW_PROMPT, review_frames
 
 

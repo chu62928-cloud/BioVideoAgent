@@ -10,9 +10,9 @@ from .visual_limits import HOST_VISUAL_METADATA, legacy_visual_limits, validate_
 from .evolved_runtime import DEFAULT_PRIMITIVES, bind_primitive
 from typing import Callable
 
-from ..flow_chain import ALLOWED_FIELDS as FLOW_FIELDS, FLOW_PROMPT, compile_flow, validate_flow
-from ..flow_audit import audit_flow
-from .. import hinge_valve_aperture, spatial_gradient, natural_motion
+from ..renderers.flow_chain import ALLOWED_FIELDS as FLOW_FIELDS, FLOW_PROMPT, compile_flow, validate_flow
+from ..review.flow_audit import audit_flow
+from ..renderers import hinge_valve_aperture, spatial_gradient, natural_motion
 
 
 VISUAL_CAPABILITIES = frozenset({

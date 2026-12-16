@@ -23,7 +23,7 @@
 在 Code2Video 目录运行，联网任务使用新的输出目录。
 
 ~~~sh
-PYTHONPATH=src:. python -m pytest -q experiments/phase_references
+PYTHONPATH=src:. python -m pytest -q tests/experiments
 PYTHONPATH=src python experiments/phase_references/compare_types.py
 PYTHONPATH=src python experiments/phase_references/live_stage_cases.py /tmp/biovideo-live-stages-new
 ~~~

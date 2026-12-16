@@ -8,8 +8,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 from specimen_tracking import ANCHOR_PROMPT, track
 from biology_expert.state import digest
-from biology_expert.v6_models import PhaseModels
-from biology_expert.v6_state import save
+from biology_expert.models.gateway import PhaseModels
+from biology_expert.workflows.artifacts import save
 
 
 REVIEW_PROMPT = ("Inspect the numbered images in supplied order. Track one identifiable individual using "

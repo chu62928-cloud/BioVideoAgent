@@ -3,9 +3,9 @@ from copy import deepcopy
 from time import monotonic
 from traceback import format_exc
 
-from ..overlay_composer import FPS, STAGE_HEIGHT, TITLE_HEIGHT, WIDTH, OverlayComposer, encode_args, ffmpeg
+from ..rendering.overlay_composer import FPS, STAGE_HEIGHT, TITLE_HEIGHT, WIDTH, OverlayComposer, encode_args, ffmpeg
 from ..parametric_scene import RasterScene, Samples
-from ..scene_critic import l0_check
+from ..agents.reviewer import l0_check
 from .sdk_reference import sdk_error_hint
 from .behavior_profiles import SEPARATION_CHECKS, SEPARATION_PROBES, behavior_profile, profile_checks
 from .separation_checks import (

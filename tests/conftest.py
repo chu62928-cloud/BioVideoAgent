@@ -9,7 +9,7 @@ import pytest
 
 @pytest.fixture(autouse=True)
 def sandbox_process_quota(monkeypatch):
-    from biology_expert import diagram_renderer
+    from biology_expert.rendering import diagram_renderer
     original = diagram_renderer.subprocess.run
     def guarded(args=None, *rest, **kwargs):
         if not isinstance(args,(tuple,list)) or not any(Path(str(x)).name=="sandbox_exec.py" for x in args[:2]):

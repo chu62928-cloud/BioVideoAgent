@@ -40,14 +40,14 @@ def main():
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--include-staging", action="store_true", help="Enable staged primitives for this run")
     parser.add_argument("--dry-run", action="store_true")
-    from biology_expert.v6_models import add_limit_arguments, limit_overrides
+    from biology_expert.models.gateway import add_limit_arguments, limit_overrides
     add_limit_arguments(parser)
     args = parser.parse_args()
     if args.include_staging:
         os.environ["BIOVIDEO_INCLUDE_STAGING"] = "1"
     root = args.output.resolve()
     task_path = root / "task.json"
-    from biology_expert.v6_state import load, save
+    from biology_expert.workflows.artifacts import load, save
 
     existing = load(task_path) if args.resume else None
     if args.resume and not existing:
@@ -105,12 +105,12 @@ def main():
         return
 
     import fcntl
-    from biology_expert.product import run
+    from biology_expert.legacy.product import run
     from types import SimpleNamespace
 
     root.mkdir(exist_ok=True, parents=True)
     if engine == "v6" and not args.freeze_only:
-        from biology_expert.preflight import preflight_env_check
+        from biology_expert.workflows.preflight import preflight_env_check
         preflight_env_check(root, task)
     with (root / "run.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -124,8 +124,8 @@ def main():
         if args.evidence_cache and not evidence.exists():
             save(evidence, load(args.evidence_cache))
         if args.freeze_only:
-            from biology_expert.product_v6 import LessonRun
-            from biology_expert.v6_research import freeze_facts
+            from biology_expert.workflows.lesson import LessonRun
+            from biology_expert.retrieval.sources import freeze_facts
             lesson = LessonRun(root, task)
             facts = freeze_facts(root, task, lesson.ask, lesson.state.event)
             print(json.dumps({"claims": facts["claims"]}, ensure_ascii=False))
@@ -133,8 +133,8 @@ def main():
         if engine == "v6":
             result = run(SimpleNamespace(root=root), task)
         else:
-            from biology_expert.agent import BiologyExpertAgent
-            from biology_expert.providers import ModelGateway
+            from biology_expert.legacy.agent import BiologyExpertAgent
+            from biology_expert.models.providers import ModelGateway
             gateway = ModelGateway(root / "calls", {"deepseek": budget, "qwen": 2},
                                    qwen_profile={"include_grid": False, "max_completion_tokens": 4200,
                                                  "thinking_budget": 1024})

@@ -3,8 +3,8 @@ import argparse
 import json
 from pathlib import Path
 
-from biology_expert.contract_builder import ScientificEvidenceRetriever
-from biology_expert.textbook_figures import extract_figures, select_scene_figures
+from biology_expert.science.contract_builder import ScientificEvidenceRetriever
+from biology_expert.retrieval.textbook_figures import extract_figures, select_scene_figures
 
 CASES = [
     ("monarch-instars", "https://monarchjointventure.org/monarch-biology/life-cycle",

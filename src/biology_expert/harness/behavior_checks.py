@@ -5,7 +5,7 @@ from time import monotonic
 import cv2
 import numpy as np
 
-from ..overlay_composer import ZONES
+from ..rendering.overlay_composer import ZONES
 from ..parametric_scene import Samples
 
 LEGACY_BEHAVIOR_CHECKS = ("substate_absence", "counterfactual_control", "multi_frame_disjoint_groups", "midstate_hold")

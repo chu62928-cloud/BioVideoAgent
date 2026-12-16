@@ -1,1 +1,1 @@
-from .agent import BiologyExpertAgent
+from .legacy.agent import BiologyExpertAgent

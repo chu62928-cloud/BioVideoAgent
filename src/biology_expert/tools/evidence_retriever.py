@@ -1,5 +1,5 @@
 """Legacy retrieval interface uses the generic planned-source retriever."""
-from ..contract_builder import ScientificEvidenceRetriever
+from ..science.contract_builder import ScientificEvidenceRetriever
 class EvidenceRetriever(ScientificEvidenceRetriever):
  def __init__(self,root,max_requests=24,timeout=18):super().__init__(root,max_requests)
  def retrieve(self,scope,plan=None):

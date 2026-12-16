@@ -10,7 +10,7 @@ import tempfile
 from filelock import FileLock
 
 from .archetypes import ArchetypeRegistry
-from .blind_fidelity import REPORT_NAME, bound_pass, read_report
+from ..review.blind_fidelity import REPORT_NAME, bound_pass, read_report
 from .conformance import conformance_passed
 from .behavior_checks import DELAYED_PROBE, PROBE_NAMES, valid_local_window
 from .evolution_gate import DEFAULT_BANNED_TOPIC_TOKENS, HOST_PRELUDE_CODE, HOST_PRELUDE_SYMBOLS, words

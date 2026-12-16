@@ -1,6 +1,6 @@
 """Matched-pool development comparison using short controlled captions and hand-set answers."""
 from time import perf_counter
-from biology_expert.textbook_figures import rank_evidence_figures
+from biology_expert.retrieval.textbook_figures import rank_evidence_figures
 
 # Order deliberately includes lexical distractors. All questions see the identical pool in both runs.
 POOL = [

@@ -6,7 +6,7 @@ import sys
 
 SRC = Path(__file__).resolve().parents[2] / "src"
 sys.path.insert(0, str(SRC))
-from biology_expert.passage_search import rank
+from biology_expert.retrieval.passage_search import rank
 
 CASES = [
     ("What moves down when air is drawn into the chest?", "inhale"),

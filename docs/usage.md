@@ -2,7 +2,7 @@
 
 [首页](../README.md) · [离线示例](#离线示例) · [完整制片](#完整制片) · [恢复任务](#恢复任务) · [教师复核](#教师复核) · [批量评测](#批量评测) · [离线测试](#离线测试)
 
-所有命令都在仓库根目录执行。运行 `python3.11 web_demo.py` 即可在[浏览器中播放样例](http://127.0.0.1:8765/)。[工作台说明](web.md)介绍如何回放已有任务、使用只读容器和启用实时队列。第一节演示在本机重新绘制动画。
+所有命令都在仓库根目录执行。制片入口仍为 `generate_biology_video.py`。教材契约审计和教师复核入口分别移至 [scripts/audit_contract.py](../scripts/audit_contract.py) 和 [scripts/review_lesson.py](../scripts/review_lesson.py)。运行 `python3.11 -m web` 即可在[浏览器中播放样例](http://127.0.0.1:8765/)。[工作台说明](web.md)介绍如何回放已有任务、使用只读容器和启用实时队列。第一节演示在本机重新绘制动画。
 
 ## 离线示例
 
@@ -62,7 +62,7 @@ export BIOVIDEO_SANDBOX="$PWD/scripts/sandbox_exec.py"
 
 ### 2. 配置模型
 
-在启动进程的环境中设置下列变量。密钥由主机的环境管理工具注入。可对照[启动检查](../src/biology_expert/preflight.py)、[模型调用](../src/biology_expert/)和[万相接口](../src/biology_expert/wan_visual_engine.py)核验。
+在启动进程的环境中设置下列变量。密钥由主机的环境管理工具注入。可对照[启动检查](../src/biology_expert/workflows/preflight.py)、[模型调用](../src/biology_expert/)和[万相接口](../src/biology_expert/renderers/wan_visual_engine.py)核验。
 
 | 用途 | 环境变量 | 填写内容 |
 | --- | --- | --- |
@@ -115,23 +115,23 @@ python generate_biology_video.py --output outputs/food-chain --resume
 
 ## 教师复核
 
-[复核工具](../review_lesson.py)使用 [LangGraph 与 SQLite](../requirements-review.txt) 保存教师对具体视频的决定。先打开已自动获批的任务，读取视频路径和 SHA-256。
+[复核工具](../scripts/review_lesson.py)使用 [LangGraph 与 SQLite](../requirements-review.txt) 保存教师对具体视频的决定。先打开已自动获批的任务，读取视频路径和 SHA-256。
 
 ```bash
-python review_lesson.py outputs/food-chain
+python scripts/review_lesson.py outputs/food-chain
 ```
 
 首次打开会显示 `pending`。观看视频后，将输出中的 64 位摘要填入变量，选择下面的一种决定。
 
 ```bash
 VIDEO_SHA='替换为上一步返回的摘要'
-python review_lesson.py outputs/food-chain --sha256 "$VIDEO_SHA" --decision accept
+python scripts/review_lesson.py outputs/food-chain --sha256 "$VIDEO_SHA" --decision accept
 ```
 
 如需退修，请说明需修改的镜头和原因。
 
 ```bash
-python review_lesson.py outputs/food-chain --sha256 "$VIDEO_SHA" \
+python scripts/review_lesson.py outputs/food-chain --sha256 "$VIDEO_SHA" \
   --decision revise --note "请复核第二镜箭头的方向是否与能量流向一致。"
 ```
 
@@ -142,11 +142,11 @@ python review_lesson.py outputs/food-chain --sha256 "$VIDEO_SHA" \
 [两轮成片复核](blind_review.md)转交科学争议时，使用 `--dispute` 打开待审片。先核对输出中的视频，再填写其摘要。下面以一条时序问题为例。已有正式发布片的退修记录时，准备修订的命令省略 `--dispute`。
 
 ```bash
-python review_lesson.py outputs/lesson --dispute
+python scripts/review_lesson.py outputs/lesson --dispute
 VIDEO_SHA='替换为待审片摘要'
-python review_lesson.py outputs/lesson --dispute --sha256 "$VIDEO_SHA" \
+python scripts/review_lesson.py outputs/lesson --dispute --sha256 "$VIDEO_SHA" \
   --decision revise --note "请区分初始状态与整个镜头内持续成立的条件。"
-python review_lesson.py outputs/lesson --dispute --prepare-revision outputs/corrected
+python scripts/review_lesson.py outputs/lesson --dispute --prepare-revision outputs/corrected
 python generate_biology_video.py --output outputs/corrected --resume --dry-run
 ```
 
@@ -169,9 +169,9 @@ python scripts/run_benchmark.py --out outputs/pilot \
 
 ```bash
 python -m pip install pytest
-python -m pytest -q tests/test_harness_loop.py \
-  tests/test_cross_scene_loop_and_gradient.py \
-  tests/test_arch_hardening_and_benchmark.py \
-  tests/test_blind_fidelity_and_anti_gaming.py \
-  experiments/teacher_review/test_review_cli.py
+python -m pytest -q tests/workflow/test_harness_loop.py \
+  tests/workflow/test_cross_scene_loop_and_gradient.py \
+  tests/workflow/test_arch_hardening_and_benchmark.py \
+  tests/review/test_blind_fidelity_and_anti_gaming.py \
+  tests/experiments/test_review_cli.py
 ```
