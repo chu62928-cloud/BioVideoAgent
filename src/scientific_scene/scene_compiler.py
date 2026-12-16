@@ -1,14 +1,14 @@
 """Data-driven storyboard compiler. Only the model produces the experimental teaching plan."""
 import copy,json
-from .models import schema_validate,write,digest
-from .validation import graph_checks
+from scientific_scene.models import schema_validate,write,digest
+from scientific_scene.validation import graph_checks
 def compile_storyboard(storyboard,knowledge_pack,asset_registry,gateway=None,plan=None):
  blueprint=asset_registry
  process_ids=list(blueprint['processes'])
  if plan is None:
   prompt='''Compile the given fixed educational storyboard into a compact scientific scene PLAN. The verified editable assembly and process recipes below are engineering-prepared references, not model discoveries. Choose the supplied processes in scientific order. Return JSON only {"events":[{"event_id":"exact requested ID","caption":"short English caption","process_ids":["known process"],"duration":6.0}],"scientific_simplifications":["..."]}. Each process must be used exactly once, no invention. Use every requested event ID once. Total duration must match target, with clear introductions, visible change, and final hold. Preserve facts, molecular identity and mechanism causal order. Do not output coordinates/code/validated flags.'''
   request={'storyboard':storyboard,'knowledge_facts':[f for f in knowledge_pack['facts'] if f['verification']=='VERIFIED'],'available_processes':{k:{'required_states':p['required_states'],'purpose':p.get('purpose'),'preconditions':p['preconditions'],'postconditions':p['postconditions']} for k,p in blueprint['processes'].items()},'required_event_ids':storyboard['required_event_ids'],'target_seconds':storyboard['duration_target'],'scientific_simplifications':blueprint['assumptions']}
-  from biology_expert.providers import parse_json
+  from biology_expert.models.providers import parse_json
   plan=parse_json(gateway.request('deepseek','scene_compiler_'+blueprint['topic_id'],prompt+json.dumps(request,ensure_ascii=False)))
  if [e['event_id'] for e in plan['events']]!=storyboard['required_event_ids']:raise ValueError('Model omitted/changed event IDs')
  chosen=[p for e in plan['events'] for p in e['process_ids']]
@@ -36,4 +36,4 @@ def compile_storyboard(storyboard,knowledge_pack,asset_registry,gateway=None,pla
  return {'scene_graph':graph,'assembly_instances':graph['assemblies'],'state_transitions':graph['state_transitions'],'validation_plan':graph['constraints'],'compile_report':{'schema_pass':True,'references_pass':True,'scientific_gate':'PENDING_EXPERT_REVIEW','plan':plan}}
 
 # Reviewed typed models are the new semantic planning path; legacy blueprint compiler remains for history.
-from .typed_planner import plan_typed_scene,bind_typed_plan
+from scientific_scene.typed_planner import plan_typed_scene,bind_typed_plan

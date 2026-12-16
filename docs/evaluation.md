@@ -1,6 +1,6 @@
 # 哪些短片通过了审核？
 
-[返回首页](../README.md) · [运行评测](usage.md#批量评测) · [题单](../benchmarks/bio_10_suite.json) · [计分代码](../scripts/run_benchmark.py)
+[返回首页](../README.md) · [运行评测](usage.md#批量评测) · [题单](../evals/datasets/bio_10_suite.json) · [计分代码](../evals/agent/lessons.py)
 
 十题试测中，**5 题发布了完整视频**。21 个镜头中，18 个通过程序检查，13 个取得视觉审核批准。自动审核会漏掉科学表述问题，文末用 DNA 复制说明如何识别这种偏差。
 
@@ -8,7 +8,7 @@
 
 ## 十题试测
 
-该轮使用 [`b0249dc` 的生成流程](https://github.com/chu62928-cloud/biovideo/tree/b0249dcd3e432b77e065320d4ba09466f8ea8959/src/biology_expert)和 [`971668d` 的题单](https://github.com/chu62928-cloud/biovideo/blob/971668dda5dbb6dc69cb1f42925fd1e3e99e9c6f/benchmarks/bio_10_suite.json)。每题跑一次，目标时长 15 秒，文本调用预算 75 次，渲染方式由系统选择。10 题都完成了分镜冻结。表中星号标出当时预留的 4 题，其中 2 题通过发布检查。
+该轮使用 [`b0249dc` 的生成流程](https://github.com/chu62928-cloud/biovideo/tree/b0249dcd3e432b77e065320d4ba09466f8ea8959/src/biology_expert)和 [`971668d` 的题单](https://github.com/chu62928-cloud/biovideo/blob/971668dda5dbb6dc69cb1f42925fd1e3e99e9c6f/evals/datasets/bio_10_suite.json)。每题跑一次，目标时长 15 秒，文本调用预算 75 次，渲染方式由系统选择。10 题都完成了分镜冻结。表中星号标出当时预留的 4 题，其中 2 题通过发布检查。
 
 | 教学主题 | 题号 | 程序通过镜数 | 视觉批准镜数 | 切点检查次数 | 切点返修次数 | 整片结果 |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
@@ -42,8 +42,8 @@
 
 | 变更 | 验证方式 | 观察到的结果 |
 | --- | --- | --- |
-| [独立整片复核](../src/biology_expert/harness/blind_fidelity.py) | 重审 6 部历史获批影片，只向审核模型提供原题、教材证据与带时间戳的抽帧 | 食物链、瞳孔、透析膜和植物萎蔫通过。旧版 DNA 复制和 PCR 两片被退回 |
-| [绘图能力验证](../src/biology_expert/harness/evolved_runtime.py) | 在隔离环境验证新的绘图模块，再尝试跨主题生成 | 模块通过 11 项检查，仍在试用阶段。新版 DNA 复制片通过整片复核，PCR 任务可续跑，花粉转移报告能力缺口 |
+| [独立整片复核](../src/biology_expert/review/blind_fidelity.py) | 重审 6 部历史获批影片，只向审核模型提供原题、教材证据与带时间戳的抽帧 | 食物链、瞳孔、透析膜和植物萎蔫通过。旧版 DNA 复制和 PCR 两片被退回 |
+| [绘图能力验证](../src/biology_expert/evolution/evolved_runtime.py) | 在隔离环境验证新的绘图模块，再尝试跨主题生成 | 模块通过 11 项检查，仍在试用阶段。新版 DNA 复制片通过整片复核，PCR 任务可续跑，花粉转移报告能力缺口 |
 | [标注与时序修复](https://github.com/chu62928-cloud/biovideo/commit/77decca8bc0375e5e1b3c571e24c3bd2f3c92375) | 复查引线指向、文字出现时间与画面状态，执行四组离线回归 | 167、184、151、216 项通过，共 718 项。后续 PCR 任务遇到审核服务中断，状态为 `RESUMABLE` |
 
 ### 模型通过后仍值得复查的一个例子

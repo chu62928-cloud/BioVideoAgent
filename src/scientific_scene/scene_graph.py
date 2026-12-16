@@ -1,1 +1,1 @@
-from .models import SceneGraph
+from scientific_scene.models import SceneGraph

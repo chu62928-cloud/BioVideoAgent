@@ -7,8 +7,8 @@ from types import SimpleNamespace
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from biology_expert.harness.archetypes import ArchetypeRegistry
-from biology_expert.harness.production import LessonServices
-from biology_expert.overlay_composer import OverlayComposer
+from biology_expert.workflows.production import LessonServices
+from biology_expert.rendering.overlay_composer import OverlayComposer
 
 
 def main():

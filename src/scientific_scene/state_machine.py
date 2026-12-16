@@ -1,7 +1,7 @@
 """Transactional generic actions. Scientific meaning is injected as conditions."""
 import copy,math
-from .models import anchor
-from .validation import conditions
+from scientific_scene.models import anchor
+from scientific_scene.validation import conditions
 OPERATIONS={'attach','detach','connect','disconnect','transform_state','move_along_path','extend','split','merge','replace_component'}
 class TransitionEngine:
  def __init__(self):self.events=[]

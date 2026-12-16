@@ -1,6 +1,6 @@
 """A small predicate DSL plus expected/observed checks. No topic-specific branches."""
 import math,copy
-from .models import anchor,digest
+from scientific_scene.models import anchor,digest
 PREDICATES={'state_is','object_exists','visible','relation_exists','relation_absent','anchor_coincident','property_is','count_kind','growth_direction','all_visible','identity_unchanged'}
 def condition(a,c,previous=None):
  op=c['predicate'];ids=c.get('object_ids',[])

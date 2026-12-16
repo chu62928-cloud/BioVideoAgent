@@ -1,9 +1,9 @@
 """Scene planning from reviewed semantic IDs, without topic process blueprints."""
 from pathlib import Path
 import copy,json
-from .models import digest
+from scientific_scene.models import digest
 def validate_typed_model(model):
- from biology_expert.typed_science_builder import validate_typed_model as validate
+ from biology_expert.science.typed_science_builder import validate_typed_model as validate
  return validate(model)
 
 def plan_typed_scene(model,review,duration=7):

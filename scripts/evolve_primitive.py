@@ -9,10 +9,10 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"src"))
 
 from biology_expert.harness.archetypes import ArchetypeRegistry
-from biology_expert.harness.evolution import (TOTAL_REPAIR_LIMIT, PrimitiveArchitect, audit_core_primitives, audit_registry_governance,
+from biology_expert.evolution.evolution import (TOTAL_REPAIR_LIMIT, PrimitiveArchitect, audit_core_primitives, audit_registry_governance,
                                                evolve_primitive, promote_primitive)
-from biology_expert.harness.evolution_gate import words
-from biology_expert.v6_models import PhaseModels
+from biology_expert.evolution.evolution_gate import words
+from biology_expert.models.gateway import PhaseModels
 
 
 def main():

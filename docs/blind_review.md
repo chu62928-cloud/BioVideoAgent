@@ -19,4 +19,4 @@
 
 ## 离线验证
 
-运行 `python -m pytest -q tests/test_blind_sampling.py tests/test_blind_fidelity_and_anti_gaming.py` 验证时间定位、遮罩、两轮输入隔离、重放、争议与预算处理。实片回放检验抽帧覆盖和遮罩像素，模型识别错误的能力需要另行评测。
+运行 `python -m pytest -q tests/review/test_blind_sampling.py tests/review/test_blind_fidelity_and_anti_gaming.py` 验证时间定位、遮罩、两轮输入隔离、重放、争议与预算处理。实片回放检验抽帧覆盖和遮罩像素，模型识别错误的能力需要另行评测。

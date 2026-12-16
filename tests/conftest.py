@@ -9,7 +9,7 @@ import pytest
 
 @pytest.fixture(autouse=True)
 def sandbox_process_quota(monkeypatch):
-    from biology_expert import diagram_renderer
+    from biology_expert.rendering import diagram_renderer
     original = diagram_renderer.subprocess.run
     def guarded(args=None, *rest, **kwargs):
         if not isinstance(args,(tuple,list)) or not any(Path(str(x)).name=="sandbox_exec.py" for x in args[:2]):
@@ -26,7 +26,7 @@ def frozen_local_span_plugin(tmp_path):
     """Load a historical module through an isolated fixture registry."""
     import json
     from biology_expert.harness.archetypes import ArchetypeRegistry
-    from biology_expert.harness.evolved_runtime import DEFAULT_PRIMITIVES
+    from biology_expert.evolution.evolved_runtime import DEFAULT_PRIMITIVES
 
     manifest = json.loads((DEFAULT_PRIMITIVES/"registry_manifest.json").read_text())
     name = "paired_local_span_growth"

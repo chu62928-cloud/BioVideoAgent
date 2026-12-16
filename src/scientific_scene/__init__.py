@@ -1,3 +1,3 @@
-from .models import Assembly
-from .scene_compiler import compile_storyboard
-from .state_machine import TransitionEngine
+from scientific_scene.models import Assembly
+from scientific_scene.scene_compiler import compile_storyboard
+from scientific_scene.state_machine import TransitionEngine

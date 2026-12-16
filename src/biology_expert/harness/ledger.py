@@ -5,7 +5,7 @@ from pathlib import Path
 from filelock import FileLock
 
 from ..state import digest
-from ..v6_state import save
+from ..workflows.artifacts import save
 
 REVIEW_SCHEMA = """CREATE TABLE IF NOT EXISTS reviews(scene_id TEXT,storyboard_scene_sha256 TEXT,video_sha256 TEXT,review_stage TEXT,verdict TEXT,
  payload_json TEXT,ingested_at INTEGER,PRIMARY KEY(scene_id,storyboard_scene_sha256,video_sha256,review_stage));"""
@@ -139,7 +139,7 @@ class Ledger:
         return cid
 
     def snapshot(self,event):
-        from ..v6_state import load
+        from ..workflows.artifacts import load
         path = self.root/"checkpoint.json"
         save(path, load(path,{}) | {"harness_scenes": {r["scene_id"]:dict(r) for r in self.db.execute(
             "SELECT scene_id,status,active_candidate_id,approved_candidate_id,best_candidate_id,reason FROM scenes")}})

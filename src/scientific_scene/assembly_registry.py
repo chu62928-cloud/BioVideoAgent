@@ -1,1 +1,1 @@
-from .models import AssemblyRegistry,Assembly
+from scientific_scene.models import AssemblyRegistry,Assembly

@@ -1,6 +1,6 @@
 # 一条教学结论怎样经过核验
 
-[首页](../README.md) · [历史十题](evaluation.md) · [两轮成片复核](blind_review.md) · [盲标和配对评测](../experiments/paired_review/)
+[首页](../README.md) · [历史十题](evaluation.md) · [两轮成片复核](blind_review.md) · [盲标和配对评测](../evals/video_quality/paired_review/)
 
 ## 从一个字幕错误开始
 
@@ -13,7 +13,7 @@
 
 **第 0.4 秒就出现了矛盾。** 把条件栏改为 “Initially, no urea in dialysate” 后，程序只在起始时刻核对这条声明。保持运动参数不变，重新渲染的 8 秒镜头通过程序检查。原镜头和修订镜头的 SHA-256 前缀分别为 `84087f536d5c` 和 `2a5d35836856`。
 
-[时间声明检查器](../src/biology_expert/harness/time_claims.py)目前处理可识别区域和粒子名称的英文字幕与条件栏，覆盖选择性膜和双向交换示意图中的零、全部、已经到达及尚未到达等表述。已匹配的声明必须有采样值支持。未识别的自然语言和采样间隙中的变化仍需视觉复核。
+[时间声明检查器](../src/biology_expert/review/time_claims.py)目前处理可识别区域和粒子名称的英文字幕与条件栏，覆盖选择性膜和双向交换示意图中的零、全部、已经到达及尚未到达等表述。已匹配的声明必须有采样值支持。未识别的自然语言和采样间隙中的变化仍需视觉复核。
 
 ## 从教材到画面
 
@@ -24,7 +24,7 @@
 | 事件与来源 | 食物链和植物萎蔫片的分镜检查表有错位或缺项 | 回放原始模型回答，依据同一状态已有对象修正 4 项和 3 项。无法唯一匹配时保留问题 |
 | 文字与动作 | 条件栏把初始为零写成全程为零 | 对照成片采样时刻的粒子数，并记录第一处冲突 |
 
-[证据核验器](../src/biology_expert/harness/evidence_review.py)把教材出处、原句和可见变化对应起来。程序先检查明确冲突，再要求模型逐条说明对象、条件、方向、先后、画面证据与简化方式。代码会核对引文确实存在于该条允许使用的原文中，遗漏事件、重复作答、越界引用和服务中断均暂停发布。逐条核验的设计借鉴了 [FActScore](https://aclanthology.org/2023.emnlp-main.741/) 的事实拆分方法。
+[证据核验器](../src/biology_expert/review/evidence_review.py)把教材出处、原句和可见变化对应起来。程序先检查明确冲突，再要求模型逐条说明对象、条件、方向、先后、画面证据与简化方式。代码会核对引文确实存在于该条允许使用的原文中，遗漏事件、重复作答、越界引用和服务中断均暂停发布。逐条核验的设计借鉴了 [FActScore](https://aclanthology.org/2023.emnlp-main.741/) 的事实拆分方法。
 
 ## 修订后的首页示例
 
@@ -48,7 +48,7 @@
 
 对照 [Sci-VBench](https://arxiv.org/abs/2608.09873) 的分项评分思路，把事实、画面支持、顺序和误导程度分开。两名评审各自观看 8 部已匿名的历史影片，分歧交第三人处理。看板单列错片放行、好片误拒、未测、灰区和分母。教师意见与视频摘要绑定，退修后可以[创建一份独立修订任务](usage.md#科学争议与修订)。
 
-参考 [SciWorldBench](https://arxiv.org/abs/2611.20899) 的配对思路，另行冻结 6 对条件题，分别覆盖自然动作、关系结构和状态变化。每道题两套流程、各 3 次，共计划 72 次。按 12 道题报告重复运行的波动。题单、答案和评分映射独立保管，仓库提供[计划生成器与评分工具](../experiments/paired_review/)。
+参考 [SciWorldBench](https://arxiv.org/abs/2611.20899) 的配对思路，另行冻结 6 对条件题，分别覆盖自然动作、关系结构和状态变化。每道题两套流程、各 3 次，共计划 72 次。按 12 道题报告重复运行的波动。题单、答案和评分映射独立保管，仓库提供[计划生成器与评分工具](../evals/video_quality/paired_review/)。
 
 ### 运行离线测试
 
@@ -56,7 +56,7 @@
 
 ```bash
 python -m pip install -r requirements-review.txt pytest
-python -m pytest -q tests/test_science_review.py tests/test_blind_sampling.py \
-  tests/test_web_demo.py tests/test_paired_review.py tests/test_teacher_referral.py \
-  experiments/teacher_review/test_review_cli.py
+python -m pytest -q tests/review/test_science_review.py tests/review/test_blind_sampling.py \
+  tests/web/test_web_demo.py tests/evals/test_paired_review.py tests/review/test_teacher_referral.py \
+  tests/review/test_review_cli.py
 ```

@@ -89,10 +89,17 @@ deliveries/
 .env
 .env.*
 api_config*.json
-/experiments/**/*_result.json
-/experiments/**/*_results.json
-/experiments/**/results.json
-/experiments/phase_references/chinese_monarch_initial.json
-/experiments/phase_references/gap_replay.json
-/experiments/phase_references/gap_swallowtail.json
-/experiments/phase_references/menstrual_discovery.json
+/evals/**/*_result.json
+/evals/**/*_results.json
+/evals/**/results.json
+/evals/references/chinese_monarch_initial.json
+/evals/references/gap_replay.json
+/evals/references/gap_swallowtail.json
+/evals/references/menstrual_discovery.json
+
+.ruff_cache/
+
+# Commit only curated evaluation reports.
+!/evals/results/
+/evals/results/*
+!/evals/results/web_queue_results.json
