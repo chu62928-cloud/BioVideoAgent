@@ -4,13 +4,13 @@ import json
 from ..state import WorkflowState,write,digest
 from .tool_registry import ToolRegistry
 from ..science.schemas import validate
-from ..tools.knowledge import topic_analyzer,KnowledgeTools
+from .tools.knowledge import topic_analyzer,KnowledgeTools
 from ..science.contracts import generic_mechanism_validator as mechanism_validator
-from ..tools.evidence_retriever import EvidenceRetriever
-from ..tools.reviewers import ReviewTools,review_result
-from ..tools.repair_planner import plan_repair
-from ..tools.skill_manager import SkillManager
-from ..tools.extractive_builder import supplement
+from .tools.evidence_retriever import EvidenceRetriever
+from .tools.reviewers import ReviewTools,review_result
+from ..review.repair_planner import plan_repair
+from .tools.skill_manager import SkillManager
+from .tools.extractive_builder import supplement
 class BiologyExpertAgent:
  def __init__(self,root,gateway,registry=None):
   self.root=Path(root);self.state=WorkflowState(self.root/'state');self.gateway=gateway

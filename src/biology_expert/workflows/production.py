@@ -3,17 +3,16 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
-from ..legacy.code2video_adapter import probe
+from ..rendering.media import probe
 from ..rendering.diagram_renderer import render_diagram
 from ..parametric_scene import RasterScene
 from ..rendering.overlay_composer import ffmpeg
 from ..renderers import natural_motion
 from ..rendering.rigid_sprite import fetch_or_generate_sprite
 from ..agents.reviewer import Reviewer, l0_check
-from ..agents.planner import (
-    VISUAL_LIMITS_RULES, contract_wording_paths, reconciled_wording, storyboard_visual_intent_blockers,
-    validate_plan, visual_limit_blockers,
-)
+from ..planning.guidance import VISUAL_LIMITS_RULES
+from ..planning.visual_limits import contract_wording_paths, reconciled_wording, storyboard_visual_intent_blockers, visual_limit_blockers
+from ..planning.validation import validate_plan
 from ..planning.visual_intent import textbook_excerpts
 from ..state import digest
 from .artifacts import load, save
@@ -21,7 +20,7 @@ from ..harness.archetypes import ArchetypeRegistry
 from .scenes import LessonHarnessRunner
 from ..review.evidence_review import require_checklists, verify
 from ..review.blind_fidelity import REPORT_NAME, bound_pass, fidelity_status, read_report, run_blind_fidelity_review
-from ..harness.tools import HANDOFF_RULES, previous_scene_handoff, scene_timing_context
+from ..harness.context import HANDOFF_RULES, previous_scene_handoff, scene_timing_context
 
 
 class LessonServices:
@@ -224,6 +223,13 @@ def dispatch(lesson,board,facts):
     modules = [package / name for name in (
         "harness/archetypes.py",
         "harness/tools.py",
+        "harness/context.py",
+        "harness/tool_executor.py",
+        "harness/tool_registry.py",
+        "harness/draft_validation.py",
+        "planning/style.py",
+        "workflows/visuals.py",
+        "rendering/media.py",
         "agents/producer.py",
         "review/time_claims.py",
         "renderers/natural_motion.py",
@@ -241,8 +247,8 @@ def dispatch(lesson,board,facts):
     )]
     evolved = {plugin.name:plugin.source_sha256 for plugin in registry.plugins.values() if plugin.source_sha256}
     if evolved:
-        from ..harness.evolved_runtime import SANDBOX, WORKER
-        modules.extend([package / "harness/evolved_runtime.py", WORKER, SANDBOX])
+        from ..evolution.evolved_runtime import SANDBOX, WORKER
+        modules.extend([package / "evolution/evolved_runtime.py", WORKER, SANDBOX])
         save(root/"evolved_primitive_binding.json",evolved)
     fingerprint = [digest(p) for p in modules]
     if evolved:

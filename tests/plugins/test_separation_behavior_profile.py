@@ -5,16 +5,17 @@ import numpy as np
 import pytest
 
 from biology_expert.harness.archetypes import ArchetypePlugin, ArchetypeRegistry
-from biology_expert.harness.behavior_checks import TIMES
-from biology_expert.harness.conformance import conformance_passed
-from biology_expert.harness.evolved_runtime import sandbox_call
-from biology_expert.harness.primitive_module import assemble_primitive_module, normalize_manifest
-from biology_expert.harness.sdk_exemplar import SEPARATION_EXEMPLAR_LOGIC, SEPARATION_EXEMPLAR_MANIFEST
-from biology_expert.harness.separation_checks import (
+from biology_expert.evolution.behavior_checks import TIMES
+from biology_expert.evolution.conformance import conformance_passed
+from biology_expert.evolution.evolved_runtime import sandbox_call
+from biology_expert.evolution.primitive_module import assemble_primitive_module, normalize_manifest
+from biology_expert.evolution.sdk_exemplar import SEPARATION_EXEMPLAR_LOGIC, SEPARATION_EXEMPLAR_MANIFEST
+from biology_expert.evolution.separation_checks import (
     full_span_separation_check, independent_attachment_check, sequence_times,
 )
-from biology_expert.harness.tools import validate_draft
-from biology_expert.agents.planner import CapabilityGap, plan
+from biology_expert.harness.draft_validation import validate_draft
+from biology_expert.planning.visual_limits import CapabilityGap
+from biology_expert.agents.planner import plan
 
 EXAMPLE = SEPARATION_EXEMPLAR_MANIFEST["example_spec"]
 PALETTE = EXAMPLE["colors"]
@@ -77,8 +78,8 @@ def test_f2_rejects_leakage_and_long_imitations(defect):
 
 
 def test_separation_profile_cannot_substitute_legacy_checks():
-    from biology_expert.harness.conformance import CHECKS
-    from biology_expert.harness.behavior_checks import BEHAVIOR_CHECKS
+    from biology_expert.evolution.conformance import CHECKS
+    from biology_expert.evolution.behavior_checks import BEHAVIOR_CHECKS
 
     legacy = {"passed":True,"checks":{key:{"passed":True} for key in CHECKS+BEHAVIOR_CHECKS}}
     manifest=normalize_manifest(SEPARATION_EXEMPLAR_MANIFEST)

@@ -13,13 +13,14 @@ from types import SimpleNamespace
 import pytest
 
 from biology_expert.rendering.diagram_ir import plugin_presentation
-from biology_expert.harness import archetypes, conformance, evolution, evolved_runtime
-from biology_expert.harness.sdk_exemplar import EXEMPLAR_LOGIC_CODE, EXEMPLAR_MANIFEST
-from biology_expert.harness.sdk_reference import sdk_error_hint
+from biology_expert.harness import archetypes
+from biology_expert.evolution import conformance, evolution, evolved_runtime
+from biology_expert.evolution.sdk_exemplar import EXEMPLAR_LOGIC_CODE, EXEMPLAR_MANIFEST
+from biology_expert.evolution.sdk_reference import sdk_error_hint
 from biology_expert.ir_fields import ValidationCollector
 from biology_expert.parametric_scene import Samples, allocate_label_slots, compile_scene, mask
-from biology_expert.harness.primitive_module import assemble_primitive_module, normalize_manifest, read_primitive_metadata
-from biology_expert.harness.evolution_gate import HOST_PRELUDE_CODE, HOST_PRELUDE_SYMBOLS, ast_security_and_hygiene_gate
+from biology_expert.evolution.primitive_module import assemble_primitive_module, normalize_manifest, read_primitive_metadata
+from biology_expert.evolution.evolution_gate import HOST_PRELUDE_CODE, HOST_PRELUDE_SYMBOLS, ast_security_and_hygiene_gate
 
 # Test-only moving geometry. Tracked plugin logic is authored by the evolution CLI.
 NAME = "test_rect_motion"
@@ -591,7 +592,7 @@ def test_architect_model_cli_routes_only_synthesis_and_records_actual_usage(tmp_
 
 @pytest.mark.skipif(not Path("/root/autodl-tmp/code2biovideo/env").is_dir(), reason="Requires renderer sandbox host")
 def test_controlled_sdk_exemplar_passes_all_thirteen_checks(tmp_path):
-    from biology_expert.harness.sdk_exemplar import CONTROLLED_EXEMPLAR_LOGIC, CONTROLLED_EXEMPLAR_MANIFEST
+    from biology_expert.evolution.sdk_exemplar import CONTROLLED_EXEMPLAR_LOGIC, CONTROLLED_EXEMPLAR_MANIFEST
 
     manifest = CONTROLLED_EXEMPLAR_MANIFEST
     source = assemble_primitive_module(manifest, CONTROLLED_EXEMPLAR_LOGIC)
@@ -616,7 +617,7 @@ def test_controlled_sdk_exemplar_passes_all_thirteen_checks(tmp_path):
 
 
 def test_controlled_manifest_does_not_publish_unverified_claims():
-    from biology_expert.harness.sdk_exemplar import CONTROLLED_EXEMPLAR_MANIFEST
+    from biology_expert.evolution.sdk_exemplar import CONTROLLED_EXEMPLAR_MANIFEST
 
     manifest = CONTROLLED_EXEMPLAR_MANIFEST
     probes = manifest["behavior_probes"]
@@ -659,7 +660,7 @@ def test_reserved_names_include_archived_and_staging_but_redundancy_excludes_the
 
 
 def test_evolution_persists_measured_single_channel_side(tmp_path, monkeypatch):
-    from biology_expert.harness.sdk_exemplar import CONTROLLED_EXEMPLAR_LOGIC, CONTROLLED_EXEMPLAR_MANIFEST
+    from biology_expert.evolution.sdk_exemplar import CONTROLLED_EXEMPLAR_LOGIC, CONTROLLED_EXEMPLAR_MANIFEST
 
     gap = tmp_path/"gap.json"
     gap.write_text(json.dumps({"trigger_topic":"Show paired tracks", "failure_mode":"L1_UNEXPRESSIBLE"}))

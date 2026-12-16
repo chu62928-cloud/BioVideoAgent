@@ -10,7 +10,7 @@ import pytest
 from biology_expert.workflows import lesson as lesson_module
 from biology_expert.agents import reviewer as scene_critic
 from biology_expert.canvas_geometry import inspect_frame
-from biology_expert.agents.planner import scene_context
+from biology_expert.planning.style import scene_context
 from biology_expert.retrieval.textbook_figures import build_morphology_reference, extract_figures, rank_figures, scoped_references
 from biology_expert.workflows.artifacts import save
 from biology_expert.state import digest
@@ -123,8 +123,8 @@ def test_cross_scene_continuity_reuses_approved_end_frame_and_falls_back_on_reje
         assert key.name == ("continuity_keyframe.png" if passes else "keyframe.png")
         raise StopIteration
 
-    monkeypatch.setattr(lesson_module,"review_keyframe",review)
-    monkeypatch.setattr(lesson_module,"ffmpeg",ffmpeg)
+    monkeypatch.setattr("biology_expert.workflows.visuals.review_keyframe",review)
+    monkeypatch.setattr("biology_expert.workflows.visuals.ffmpeg",ffmpeg)
     for passes in (True, False):
         run = lesson_module.LessonRun(tmp_path, {"budget":10})
         run.state.data["scenes"]["scene_01"] = {"passed":True, "render_mode":"WAN_I2V","raw":raw.name}
@@ -139,7 +139,7 @@ def test_cross_scene_continuity_reuses_approved_end_frame_and_falls_back_on_reje
         def reviewed(models, scene, spec, path, **kwargs):
             passed = passes or path.name == "keyframe.png"
             return {"passed":passed, "spatial_topology_pass":passed,"keyframe_sha256":digest(path)}
-        monkeypatch.setattr(lesson_module,"review_keyframe",reviewed)
+        monkeypatch.setattr("biology_expert.workflows.visuals.review_keyframe",reviewed)
         monkeypatch.setattr(run.wan,"keyframe",first)
         monkeypatch.setattr(run.wan,"motion",stop_at_motion)
         with pytest.raises(StopIteration):

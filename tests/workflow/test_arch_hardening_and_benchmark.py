@@ -1,4 +1,3 @@
-import importlib.util
 import json
 import sqlite3
 from pathlib import Path
@@ -134,10 +133,7 @@ def test_empty_timed_hold_returns_actionable_error():
 
 
 def test_benchmark_runs_one_topic_at_a_time_and_merges_reports(tmp_path,monkeypatch):
-    script = Path(__file__).resolve().parents[2]/"scripts/run_benchmark.py"
-    spec = importlib.util.spec_from_file_location("run_benchmark",script)
-    benchmark = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(benchmark)
+    from evals.agent import lessons as benchmark
 
     def write(directory,name,value):
         (directory/name).write_text(json.dumps(value))

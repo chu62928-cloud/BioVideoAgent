@@ -1,6 +1,8 @@
 import json
 
-from biology_expert.agents.planner import DIAGRAM, GENERATIVE, plan, validate_plan
+from biology_expert.planning.guidance import DIAGRAM, GENERATIVE
+from biology_expert.agents.planner import plan
+from biology_expert.planning.validation import validate_plan
 from biology_expert.retrieval.textbook_discovery import OpenStaxCatalog, rank_chapters
 from biology_expert.retrieval.sources import freeze_facts
 

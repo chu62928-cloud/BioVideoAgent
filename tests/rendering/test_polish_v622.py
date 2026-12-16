@@ -5,7 +5,7 @@ import pytest
 from PIL import Image, ImageDraw
 
 from biology_expert.rendering.diagram_renderer import validate_manim
-from biology_expert.agents.planner import validate_plan
+from biology_expert.planning.validation import validate_plan
 from biology_expert.retrieval.textbook_figures import build_morphology_reference
 from biology_expert.workflows.artifacts import save
 from biology_expert.planning.visual_spec import VisualSpecCompiler, visual_prompt

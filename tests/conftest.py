@@ -26,7 +26,7 @@ def frozen_local_span_plugin(tmp_path):
     """Load a historical module through an isolated fixture registry."""
     import json
     from biology_expert.harness.archetypes import ArchetypeRegistry
-    from biology_expert.harness.evolved_runtime import DEFAULT_PRIMITIVES
+    from biology_expert.evolution.evolved_runtime import DEFAULT_PRIMITIVES
 
     manifest = json.loads((DEFAULT_PRIMITIVES/"registry_manifest.json").read_text())
     name = "paired_local_span_growth"

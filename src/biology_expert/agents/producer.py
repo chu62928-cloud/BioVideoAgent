@@ -3,10 +3,7 @@ import json
 from collections import deque
 
 from ..models.gateway import BudgetExhausted
-from ..harness.tools import (
-    HANDOFF_RULES, SCHEMA_ANCHOR_RULE, TIME_ANCHOR_RULE, previous_scene_handoff, producer_scene_view,
-    scene_timing_context,
-)
+from ..harness.context import HANDOFF_RULES, SCHEMA_ANCHOR_RULE, TIME_ANCHOR_RULE, previous_scene_handoff, producer_scene_view, scene_timing_context
 
 TERMINAL = {"APPROVED","PENDING_L1_REVIEW","CAPABILITY_GAP","STOPPED_BUDGET"}
 

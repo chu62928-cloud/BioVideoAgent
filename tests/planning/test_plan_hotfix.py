@@ -4,7 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from biology_expert.agents.planner import DIAGRAM, GENERATIVE, plan, validate_plan, validate_states
+from biology_expert.planning.guidance import DIAGRAM, GENERATIVE
+from biology_expert.agents.planner import plan
+from biology_expert.planning.validation import validate_plan, validate_states
 
 FACTS = {"claims": [{"id": "fact"}]}
 TASK = {"request": "Explain the mechanism.", "duration": 18, "backend": "auto"}
@@ -98,7 +100,7 @@ def test_plan_revision_preserves_generative_macro_modality():
             assert text in " ".join(prompt.split())
         source = Path(__file__).resolve().parents[2] / "src/biology_expert/agents/planner.py"
         assert not re.search(r"anucleat|erythrocyte|red blood cell|plant cell|plasmolysis",
-                             source.read_text(encoding="utf-8"), re.I)
+                             "\n".join(p.read_text(encoding="utf-8") for p in [source, *(source.parents[1] / "planning").glob("*.py")]), re.I)
         if audit_count and stage == "scene_plan":
             assert context["previous_proposal"]["scenes"][0]["modality_route"] == GENERATIVE
         if stage == "scene_plan_review":

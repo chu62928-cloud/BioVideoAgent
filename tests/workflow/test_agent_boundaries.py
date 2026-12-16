@@ -6,7 +6,7 @@ import pytest
 
 from biology_expert.agents import planner
 from biology_expert.agents.researcher import Researcher
-from biology_expert.harness.evolved_runtime import DEFAULT_PRIMITIVES
+from biology_expert.evolution.evolved_runtime import DEFAULT_PRIMITIVES
 from biology_expert.state import digest
 from biology_expert.workflows.artifacts import save
 

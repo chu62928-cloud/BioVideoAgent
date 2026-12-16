@@ -2,7 +2,8 @@ from pathlib import Path
 import re
 
 from biology_expert.rendering.diagram_renderer import diagram_prompt
-from biology_expert.agents.planner import DIAGRAM, plan
+from biology_expert.planning.guidance import DIAGRAM
+from biology_expert.agents.planner import plan
 
 
 def test_plan_prompts_enforce_compartment_localization_solute_contrast_and_geometry_lock():

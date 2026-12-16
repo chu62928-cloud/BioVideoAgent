@@ -5,7 +5,7 @@ import pytest
 
 from biology_expert.canvas_geometry import inspect_frame, intersection
 from biology_expert.rendering.diagram_renderer import diagram_prompt, inspect_particle_text
-from biology_expert.agents.planner import MACRO, MICRO
+from biology_expert.planning.style import MACRO, MICRO
 from biology_expert.planning.visual_spec import MICRO_STYLE
 from biology_expert.renderers.wan_visual_engine import WanVisualEngine, hex_to_color_name, sanitize_wan_hex_codes
 

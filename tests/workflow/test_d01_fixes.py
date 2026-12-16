@@ -5,7 +5,7 @@ import pytest
 from video_generation.client import resolve_api_config
 from biology_expert.rendering.diagram_renderer import diagram_prompt, validate_manim
 from biology_expert.workflows.lesson import LessonRun, repair_route
-from biology_expert.agents.planner import GENERATIVE
+from biology_expert.planning.guidance import GENERATIVE
 from biology_expert.state import digest
 from biology_expert.models.gateway import BudgetExhausted, CallLedger
 from biology_expert.renderers.wan_visual_engine import review_keyframe
@@ -98,7 +98,7 @@ def test_wan_repair_uses_feedback_before_static_fallback(tmp_path, monkeypatch):
         calls.append((spec["feedback"], actual, approval))
         return result
     monkeypatch.setattr(run.wan, "motion", generated)
-    monkeypatch.setattr("biology_expert.workflows.lesson.probe", lambda _: {"duration": 5})
+    monkeypatch.setattr("biology_expert.workflows.visuals.probe", lambda _: {"duration": 5})
     monkeypatch.setattr("biology_expert.agents.reviewer.media_metrics",
                         lambda _: {"motion_score": .2, "jump_times": []})
     assert repair_route("MORPHOLOGY", scene) == "visual_spec"

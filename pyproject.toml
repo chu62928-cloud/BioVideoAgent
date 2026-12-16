@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "biovideoagent"
+version = "0.1.0"
+description = "Evidence-grounded agents for planning, producing and reviewing biology lessons"
+readme = "README.md"
+requires-python = ">=3.11"
+dynamic = ["dependencies", "optional-dependencies"]
+
+[project.scripts]
+biovideo = "biology_expert.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["biology_expert*", "code2video*", "scientific_scene*", "video_generation*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+biology_expert = ["prompts/*.md", "schemas/*.json", "data/*.json", "evolved_primitives/*.json", "evolved_primitives/*.py"]
+scientific_scene = ["schemas/*.json"]
+code2video = ["json_files/*.json"]
+
+[tool.setuptools.dynamic]
+dependencies = {file = ["examples/requirements.txt"]}
+
+[tool.setuptools.dynamic.optional-dependencies]
+web = {file = ["requirements-web.txt"]}
+review = {file = ["requirements-review.txt"]}
+test = {file = ["tests/requirements.txt"]}
+
+[tool.pytest.ini_options]
+pythonpath = [".", "src"]
+testpaths = ["tests"]

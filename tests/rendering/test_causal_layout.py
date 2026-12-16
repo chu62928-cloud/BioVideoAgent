@@ -5,7 +5,9 @@ import re
 import pytest
 
 from biology_expert.rendering.diagram_renderer import diagram_prompt, validate_manim
-from biology_expert.agents.planner import DIAGRAM, GENERATIVE, MACRO, MICRO, plan
+from biology_expert.planning.guidance import DIAGRAM, GENERATIVE
+from biology_expert.planning.style import MACRO, MICRO
+from biology_expert.agents.planner import plan
 
 
 def test_ast_label_validator_resolves_constant_loops_and_lists():

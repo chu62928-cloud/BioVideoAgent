@@ -5,70 +5,14 @@ import signal
 import sqlite3
 import subprocess
 import sys
-import threading
-import time
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
 from pathlib import Path
-from urllib.error import HTTPError
-from urllib.request import Request, urlopen
 
 import pytest
 
-from web.demo import create_server
+from tests.web.support import http, put, serve, submit, wait_for
+
 from web.jobs import recoverable
-
-
-def put(path, value):
-    path.write_text(json.dumps(value), encoding="utf-8")
-
-
-@contextmanager
-def serve(manifest=None, data_dir=None, command=None):
-    kwargs = {"command": command} if command else {}
-    server = create_server("127.0.0.1", 0, data_dir, manifest, **kwargs)
-    thread = threading.Thread(target=server.serve_forever)
-    thread.start()
-    try:
-        yield f"http://127.0.0.1:{server.server_port}"
-    finally:
-        server.shutdown()
-        thread.join()
-        if server.queue:
-            server.queue.close()
-        server.server_close()
-
-
-def http(base, path, payload=None, headers=None, method=None):
-    headers = dict(headers or {})
-    if payload is not None:
-        headers.setdefault("Content-Type", "application/json")
-    req = Request(base + path, data=json.dumps(payload).encode() if payload is not None else None,
-                  headers=headers, method=method)
-    try:
-        response = urlopen(req, timeout=8)
-    except HTTPError as error:
-        response = error
-    with response:
-        content = response.read()
-        if response.headers.get_content_type() == "application/json":
-            content = json.loads(content)
-        return response.status, response.headers, content
-
-
-@pytest.fixture
-def replay(tmp_path):
-    task = tmp_path / "case"
-    task.mkdir()
-    manifest = tmp_path / "demo.json"
-    put(manifest, [{"id": "case", "title": "课堂样例", "path": "case"}])
-    video = task / "assets" / "lesson.mp4"
-    video.parent.mkdir()
-    video.write_bytes(b"controlled mp4 byte sequence")
-    result = {"release_status": "VIDEO_APPROVED", "release_approved": True,
-              "video_path": str(video), "video_sha256": hashlib.sha256(video.read_bytes()).hexdigest()}
-    put(task / "result.json", result)
-    return task, manifest, video, result
 
 
 def test_default_demo_runs_without_queue():
@@ -199,49 +143,6 @@ def test_teacher_decisions_checked_without_change(replay):
         video.write_bytes(replacement)
         put(task / "result.json", result | {"video_sha256": hashlib.sha256(replacement).hexdigest()})
         assert http(base, "/video/case")[2] == replacement
-
-
-@pytest.fixture
-def fake_runner(tmp_path):
-    runner = tmp_path / "fake_runner.py"
-    runner.write_text(
-        """
-import json, subprocess, sys, time
-from pathlib import Path
-
-root, task, resume = sys.argv[1:]
-root = Path(root)
-with (root / 'test-executions.log').open('a') as out:
-    out.write(resume + '\\n')
-(root / 'task.json').write_text('{}')
-if task == 'blocked' and resume == 'fresh':
-    detached = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(15)'], start_new_session=True)
-    (root / 'detached.pid').write_text(str(detached.pid))
-if task == 'uncertain':
-    (root / 'calls').mkdir(exist_ok=True)
-    (root / 'calls' / 'model_calls.json').write_text('[{"status":"pending"}]')
-time.sleep(15 if task in {'blocked','uncertain'} and resume == 'fresh' else 0.18)
-result = {"release_status": "RESUMABLE", "release_approved": False}
-(root / 'result.json').write_text(json.dumps(result))
-""", encoding="utf-8",
-    )
-    return runner
-
-
-def submit(base, topic, key=None):
-    headers = {"Origin": base}
-    if key:
-        headers["Idempotency-Key"] = key
-    return http(base, "/runs", {"request": topic, "duration": 15, "backend": "manim"}, headers)
-
-
-def wait_for(predicate, timeout=15):
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if result := predicate():
-            return result
-        time.sleep(0.025)
-    pytest.fail("expected state did not arrive")
 
 
 def get_state(base, job, state):

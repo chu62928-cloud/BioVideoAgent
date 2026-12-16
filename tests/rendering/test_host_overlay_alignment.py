@@ -7,8 +7,8 @@ from PIL import Image, ImageDraw
 import pytest
 
 from biology_expert.harness.archetypes import ArchetypeRegistry
-from biology_expert.harness.behavior_checks import build_stage_roi_mask
-from biology_expert.harness.tools import validate_draft
+from biology_expert.evolution.behavior_checks import build_stage_roi_mask
+from biology_expert.harness.draft_validation import validate_draft
 from biology_expert.rendering.overlay_composer import BG, HEIGHT, WIDTH, OverlayComposer, measure_layout
 from biology_expert.parametric_scene import Samples, _managed_leader_line, allocate_label_slots, compile_scene, mask
 from biology_expert.agents.reviewer import l0_check

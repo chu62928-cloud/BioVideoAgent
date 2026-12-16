@@ -7,9 +7,10 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageOps
 
-from ..legacy.code2video_adapter import probe
+from ..rendering.media import probe
 from ..rendering.overlay_composer import ffmpeg, font, layout_report
-from .planner import DIAGRAM, MICRO, scene_context
+from ..planning.guidance import DIAGRAM
+from ..planning.style import MICRO, scene_context
 from ..planning.visual_spec import MICRO_GUIDANCE
 from ..state import digest
 from ..retrieval.textbook_figures import scoped_references

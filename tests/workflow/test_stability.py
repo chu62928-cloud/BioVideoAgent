@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import pytest
 import requests
 
+from biology_expert.planning import validation as plan_validation
 from biology_expert.workflows import lesson as lesson_module
 from biology_expert.agents import planner as scene_plan
 from biology_expert.state import digest
@@ -23,10 +24,10 @@ def test_stitch_validates_against_frozen_storyboard_duration_not_cli_upper_bound
     board = tmp_path / "storyboard.json"
     save(board, {"scenes": scenes, "total_duration": 20})
     monkeypatch.setattr(run, "missing_scene_card", lambda _: tmp_path / "clip.mp4")
-    monkeypatch.setattr(lesson_module, "ffmpeg", lambda *args: args[-1].write_bytes(b"video"))
-    monkeypatch.setattr(lesson_module, "contact_sheet", lambda *args, **kwargs: None)
+    monkeypatch.setattr("biology_expert.workflows.assembly.ffmpeg", lambda *args: args[-1].write_bytes(b"video"))
+    monkeypatch.setattr("biology_expert.workflows.assembly.contact_sheet", lambda *args, **kwargs: None)
     media = {"width": 1280, "height": 720, "fps": "30/1", "duration": 20}
-    monkeypatch.setattr(lesson_module, "probe", lambda _: media)
+    monkeypatch.setattr("biology_expert.workflows.assembly.probe", lambda _: media)
     assert run.stitch(scenes)[1]["duration"] == 20
     media["duration"] = 18
     with pytest.raises(ValueError, match="differ from the plan"):
@@ -104,8 +105,8 @@ def test_palette_contrast_guard_rejects_black_on_dark_and_low_contrast_adjacent_
     normalized, changes = scene_plan._normalize_plan(original)
     palette = [item["color"] for item in normalized["entity_style_guide"]]
     assert {item["reason"] for item in changes} == {"dark_background_luminance", "adjacent_layer_contrast"}
-    assert all(scene_plan._color_metrics(color)[0] >= .14 for color in palette)
-    assert all(scene_plan._layer_contrast(a, b) for a, b in zip(palette, palette[1:]))
+    assert all(plan_validation._color_metrics(color)[0] >= .14 for color in palette)
+    assert all(plan_validation._layer_contrast(a, b) for a, b in zip(palette, palette[1:]))
     assert original["entity_style_guide"][0]["color"] == "#000000"
     assert scene_plan._normalize_plan(normalized) == (normalized, [])
 
@@ -139,7 +140,7 @@ def test_diagram_followup_receives_prior_runtime_error_pitfalls_after_rollback(t
     (failure / "probe.log").write_text("│ ❱ 94 │   │   movers.remove(movers[i])  │\n"
                                        "IndexError: list index out of range\n", encoding="utf-8")
     captured = {}
-    monkeypatch.setattr(lesson_module, "scene_context", lambda *_: {})
+    monkeypatch.setattr("biology_expert.workflows.scene_review.scene_context", lambda *_: {})
 
     def repair(prompt, inputs, prior, *_):
         captured.update(prompt=prompt, inputs=inputs, prior=prior)

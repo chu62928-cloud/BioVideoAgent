@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-from jsonschema import ValidationError,validate
+from ..harness.tool_executor import ToolExecutor
 
 from ..state import digest
 from .artifacts import load,save
@@ -20,6 +20,7 @@ class LessonHarnessRunner:
         self.services = services
         self.compiler_version = compiler_version
         self.tools = SceneTools(self)
+        self.executor = ToolExecutor(self, self.tools)
         self.producer = SceneProducerAgent(models,max_steps)
 
     def inspect(self,sid,*,full=False):
@@ -108,38 +109,8 @@ class LessonHarnessRunner:
                                (status,reason,sid))
         self.ledger.db.commit()
 
-    def invoke(self,sid,name,args):
-        with self.ledger.lock:
-            try:
-                validate(args,self.tools.schemas[name]["parameters"])
-                if args.get("scene_id",sid)!=sid:
-                    raise ValueError("Tool scoped to current scene")
-            except (KeyError,TypeError,ValidationError,ValueError) as error:
-                return {"ok":False,"error":str(error)}
-            key = digest([sid,name,args,self.state_key(sid)])
-            db = self.ledger.db
-            prior = db.execute("SELECT * FROM tool_invocations WHERE idempotency_key=?",(key,)).fetchone()
-            if prior:
-                if prior["status"]=="PLANNED":
-                    return {"ok":False,"error":"IN_FLIGHT_RECONCILIATION_REQUIRED"}
-                if prior["result_json"]:
-                    result = json.loads(prior["result_json"])
-                    if name != "inspect_scene_state" and result.get("verdict")!="SERVICE_INTERRUPTED":
-                        return result
-            with db:
-                db.execute("INSERT OR REPLACE INTO tool_invocations VALUES(?,'PLANNED',NULL,unixepoch())",(key,))
-            try:
-                with db:
-                    result = self.tools.execute(sid,name,args)
-                    db.execute("UPDATE tool_invocations SET status='COMPLETED',result_json=? WHERE idempotency_key=?",
-                               (json.dumps(result),key))
-            except (KeyError,ValueError) as error:
-                result = {"ok":False,"error":str(error)}
-                with db:
-                    db.execute("UPDATE tool_invocations SET status='FAILED',result_json=? WHERE idempotency_key=?",
-                               (json.dumps(result),key))
-            self.ledger.snapshot({"tool":name,"scene_id":sid,"key":key,"status":self.ledger.scene(sid)["status"]})
-            return result
+    def invoke(self, sid, name, args):
+        return self.executor.invoke(sid, name, args)
 
     def ingest_review_result(self,scene_id,video_sha256,review_stage,verdict,payload):
         ledger = self.ledger

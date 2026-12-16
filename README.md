@@ -2,7 +2,7 @@
 
 **从教材证据到生物教学短片。** 输入一个教学问题，BioVideoAgent 检索教材、核对事实、规划分镜，再按镜头选择程序绘图或生成式视频。系统会检查实际画面，记录退修原因，并在通过逐镜审核、转场检查和整片复核后发布视频。
 
-[浏览器演示](#浏览器演示) · [离线渲染](#离线示例) · [生成短课](#生成一节短课) · [批量制片](#批量制片与任务恢复) · [评测结果](#评测概览) · [系统架构](docs/ARCHITECTURE_HARNESS.md) · [运行指南](docs/usage.md)
+[浏览器演示](#浏览器演示) · [离线渲染](#离线示例) · [生成短课](#生成一节短课) · [批量制片](#批量制片与任务恢复) · [评测结果](#评测概览) · [复现评测](evals/README.md) · [系统架构](docs/ARCHITECTURE_HARNESS.md) · [运行指南](docs/usage.md)
 
 ## 一部短片怎样解释植物萎蔫
 
@@ -41,15 +41,15 @@ python3.11 -m web
 | [制作智能体](src/biology_expert/agents/producer.py) | 根据前镜末态、工具反馈和剩余预算，下一步是制作、送审还是返修？ | 工具调用、候选视频和返修记录 |
 | [审核器](src/biology_expert/agents/reviewer.py) | 实际画面中的主体、动作方向和时序是否符合分镜？ | 采样画面、运动测量和逐镜审核意见 |
 
-[课程工作流](src/biology_expert/workflows/lesson.py)组织查证、规划和整片交付。[镜头工作流](src/biology_expert/workflows/scenes.py)按顺序推进分镜，校验制作智能体从 [7 个工具](src/biology_expert/harness/tools.py)中选出的操作，记录审核意见并安排局部返修。全部镜头通过后，系统检查跨镜衔接，再对[整片](src/biology_expert/review/blind_fidelity.py)进行遮挡字幕和恢复字幕两轮复核。教师可通过 [LangGraph 复核入口](scripts/review_lesson.py)接受指定版本或提出退修。
+[课程工作流](src/biology_expert/workflows/lesson.py)组织查证、规划和整片交付。[镜头工作流](src/biology_expert/workflows/scenes.py)按顺序推进分镜，校验制作智能体从 [7 个工具](src/biology_expert/harness/tool_registry.py)中选出的操作，记录审核意见并安排局部返修。全部镜头通过后，系统检查跨镜衔接，再对[整片](src/biology_expert/review/blind_fidelity.py)进行遮挡字幕和恢复字幕两轮复核。教师可通过 [LangGraph 复核入口](scripts/review_lesson.py)接受指定版本或提出退修。
 
-从代码入手可先看[目录与调用关系](docs/ARCHITECTURE_HARNESS.md#从哪里开始读代码)。网页演示、制片接口和队列工作进程都在 [web/](web/)，评测和复核命令在 [scripts/](scripts/)。
+从代码入手可先看[目录与调用关系](docs/ARCHITECTURE_HARNESS.md#从哪里开始读代码)。网页演示、制片接口和队列工作进程都在 [web/](web/)，[evals/](evals/) 集中存放评测方法、题单和可公开的结果。
 
 ### 智能体如何保留上下文与复用能力
 
 - **工作记忆**保留当前镜头最近 4 条工具反馈。相邻镜头复用同一程序绘图插件时，后一个镜头可以继承前镜获批的配色和运动终值，并按自己的时长重新安排动作。
 - **任务记忆**由 [SQLite 账本](src/biology_expert/harness/ledger.py)持久化。它记录分镜、候选视频、工具调用和审核结论，供中断恢复和局部返修使用。
-- **能力复用**依靠[渲染插件注册表](src/biology_expert/harness/archetypes.py)。制作时只引入当前插件的输入规范、视觉约定和参数示例。遇到现有插件无法表达的动作，可从失败记录启动[离线插件生成与验证](src/biology_expert/harness/evolution.py)。
+- **能力复用**依靠[渲染插件注册表](src/biology_expert/harness/archetypes.py)。制作时只引入当前插件的输入规范、视觉约定和参数示例。遇到现有插件无法表达的动作，可从失败记录启动[离线插件生成与验证](src/biology_expert/evolution/evolution.py)。
 
 ## 评测概览
 
@@ -73,7 +73,7 @@ python3.11 -m web
 
 </details>
 
-[逐题结果](docs/evaluation.md) · [评测题单](benchmarks/bio_10_suite.json) · [运行评测](scripts/run_benchmark.py) · [学科准确性盲评方案](experiments/paired_review/)
+[评测入口与复现方法](evals/README.md) · [逐题结果](docs/evaluation.md) · [评测题单](evals/datasets/bio_10_suite.json) · [运行评测](scripts/run_benchmark.py) · [学科准确性盲评方案](evals/video_quality/paired_review/)
 
 ## 离线示例
 
@@ -83,11 +83,19 @@ python3.11 -m web
 # 在仓库根目录执行
 python3.11 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r examples/requirements.txt
+python -m pip install -e .
 python examples/diffusion.py
 ```
 
 打开 `outputs/diffusion/scene.mp4` 查看 5 秒扩散动画。程序会从编码后的视频重新识别粒子，结果写入 `outputs/diffusion/l0.json`。预期输出为 `L0 PASS`，左半区粒子数从 12 降到 8，总数保持 16。重复运行时用 `--output` 指定新的空目录。
+
+还可以用两个[离线示例](examples/)检查智能体的执行过程。
+
+```bash
+python examples/context_handoff.py     # 看下一镜继承了哪些视觉状态
+python examples/tool_replay.py         # 重开账本，验证相同请求只执行一次
+biovideo --request "Show a leaf moving." --duration 15 --output outputs/preview --dry-run
+```
 
 [示例源码](examples/diffusion.py)直接使用内置绘图模块，便于单独验证渲染和程序检查。完整短课还需要检索、规划和模型审核。
 
@@ -122,12 +130,12 @@ python -m web.api --port 8765
 
 **调度基准**使用真实 Redis 和模拟制片命令。8 个客户端并发提交 16 个任务，每种配置运行 3 轮。两次测试中，Redis 双进程相对单进程的整批耗时中位数分别缩短 **52.4%**（7.00 → 3.33 秒）和 **46.3%**（12.55 → 6.74 秒）。这组数据衡量调度与进程开销，实际制片速度还取决于模型服务和渲染资源。
 
-[三组对照与复现命令](docs/web.md#调度基准) · [逐轮数据](benchmarks/web_queue_results.json) · [故障恢复测试](tests/web/test_web_api.py)
+[三组对照与复现命令](docs/web.md#调度基准) · [逐轮数据](evals/results/web_queue_results.json) · [故障恢复测试](tests/web/test_web_api.py)
 
 ## 进一步阅读
 
 - [分镜参考图的选择与核验](docs/参考图选用.md) · [视频审核设计依据](docs/视频审核设计依据.md)
-- [段落检索实验](experiments/evidence_retrieval/) · [时序证据实验](experiments/phase_references/) · [自然动作实验](experiments/teaching_motion/)
+- [段落检索实验](evals/retrieval/) · [时序证据实验](evals/references/) · [自然动作实验](evals/video_quality/teaching_motion/)
 - [核心实现](src/biology_expert/) · [测试用例](tests/)
 
 ## 上游项目与许可

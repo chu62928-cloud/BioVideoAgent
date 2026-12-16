@@ -62,7 +62,7 @@ def test_fragmented_silhouettes_are_rejected_before_review():
 
 
 def test_derive_scene_claims_and_entity_end():
-    from biology_expert.agents.planner import _normalize_plan
+    from biology_expert.planning.validation import _normalize_plan
     states = {"subject":{"opening":"absent","end":"present","events":[
         {"at_frac":.3,"to_state":"appearing","claim_id":"c2"}]}}
     shot = {"beats":[{"claim_id":"c1"}],"observable_contract":{"entity_states":states}}

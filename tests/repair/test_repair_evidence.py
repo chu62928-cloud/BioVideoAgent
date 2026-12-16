@@ -86,7 +86,7 @@ def test_plain_text_evidence_gap_remains_a_rejection():
 
 
 def test_label_only_repair_preserves_candidate_and_enforces_length():
-    from biology_expert.agents.planner import _apply_label_repairs, _label_repair_targets
+    from biology_expert.planning.validation import _apply_label_repairs, _label_repair_targets
     scene = {"states":[{"condition_label": "Long label " * 5, "visual_state":"Open."}]}
     proposal = {"scenes":[scene]}
     targets = _label_repair_targets(proposal, [{"scene_id":"scene_01","field":"states[0].condition_label"}])

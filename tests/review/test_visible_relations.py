@@ -84,7 +84,8 @@ def test_time_window_must_be_covered_even_when_visible_samples_pass(monkeypatch)
 
 
 def test_relation_entity_ids_survive_scoping_without_verbatim_caption():
-    from biology_expert.agents.planner import scene_context, DIAGRAM
+    from biology_expert.planning.style import scene_context
+    from biology_expert.planning.guidance import DIAGRAM
     guide = [{"entity":"edge group","color":"#776641","geometry":"two contours"},
              {"entity":"inner pipe","color":"#287987","geometry":"forked line"}]
     scene = {"title":"Flow","modality_route":DIAGRAM,"entity_style_guide":guide,
@@ -95,7 +96,7 @@ def test_relation_entity_ids_survive_scoping_without_verbatim_caption():
 def test_review_can_edit_one_path_without_regenerating_passed_geometry(tmp_path, monkeypatch):
     from biology_expert.workflows.lesson import LessonRun
     from biology_expert.workflows.artifacts import save,load
-    from biology_expert.agents.planner import DIAGRAM
+    from biology_expert.planning.guidance import DIAGRAM
     scene={"scene_id":"s","duration":3,"diagram_labels":[],"modality_route":DIAGRAM,
            "observable_contract":{"claim_ids":[],"visible_relations":[{"id":"edge"}]},
            "entity_style_guide":[{"entity":"r","geometry":"surface","color":"#cc9944"}]}

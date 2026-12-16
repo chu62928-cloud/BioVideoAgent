@@ -14,7 +14,7 @@ from ..science.contract_builder import ScientificEvidenceRetriever
 from .passage_media import cited_media
 from .figure_gap import approved_sources, find_state_figures
 from .scene_evidence import figure_fields
-from ..agents.planner import scope_entity_style_guide
+from ..planning.style import scope_entity_style_guide
 from ..state import digest
 from .textbook_discovery import retry_openstax, STOP_WORDS
 from ..workflows.artifacts import load, save

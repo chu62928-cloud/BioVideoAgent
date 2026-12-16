@@ -13,7 +13,7 @@
 | 5 | [agents/producer.py](../src/biology_expert/agents/producer.py) · `SceneProducerAgent.run` | 结合工具返回值、审核意见和预算选择下一步操作。 |
 | 6 | [agents/reviewer.py](../src/biology_expert/agents/reviewer.py) · `Reviewer.run` | 读取候选视频、测量数据和参考证据，给出逐镜判定。制作智能体依据判定决定如何返修。 |
 
-一次送审会从制作智能体进入 [工具执行层](../src/biology_expert/harness/tools.py)，经 [制片服务](../src/biology_expert/workflows/production.py) 调用审核器。镜头工作流将结果写入 [镜头账本](../src/biology_expert/harness/ledger.py)。跨镜检查和[整片复核](../src/biology_expert/review/blind_fidelity.py)在逐镜审核之后执行。
+一次送审会从制作智能体进入 [工具执行层](../src/biology_expert/harness/tool_executor.py)，经 [制片服务](../src/biology_expert/workflows/production.py) 调用审核器。镜头工作流将结果写入 [镜头账本](../src/biology_expert/harness/ledger.py)。跨镜检查和[整片复核](../src/biology_expert/review/blind_fidelity.py)在逐镜审核之后执行。
 
 ### 按修改目标找目录
 
@@ -24,9 +24,21 @@
 | 模型接入、工具执行、插件注册和账本 | [models/](../src/biology_expert/models/)、[harness/](../src/biology_expert/harness/) |
 | 更换渲染方式、修改绘图或合成逻辑 | [renderers/](../src/biology_expert/renderers/) 提供具体渲染方式，[rendering/](../src/biology_expert/rendering/) 提供共用绘图、编译和合成能力。 |
 | 审核、测量和局部修复 | [review/](../src/biology_expert/review/) |
-| 评测、人工复核和回归 | [scripts/](../scripts/) 存放命令入口，[experiments/](../experiments/) 按实验组织，[tests/](../tests/) 按功能组织。 |
+| 评测、人工复核和回归 | [scripts/](../scripts/) 存放命令入口，[evals/](../evals/) 按评测目标组织，[tests/](../tests/) 按功能组织。 |
 
 已登记的[绘图插件](../src/biology_expert/evolved_primitives/)按源码摘要验证身份。它们使用的 `canvas_geometry`、`ir_fields` 和 `parametric_scene` 保留原导入路径。旧版工作流位于 [legacy/](../src/biology_expert/legacy/)，上游 Code2Video 的脚本和资源位于 [src/code2video/](../src/code2video/)。
+
+## 如何修改一项能力
+
+| 目标 | 修改位置和约束 |
+| --- | --- |
+| 增加一个制作工具 | 在 [工具注册表](../src/biology_expert/harness/tool_registry.py) 定义输入与返回值，再在 [处理方法](../src/biology_expert/harness/tools.py) 中实现同名操作。[执行器](../src/biology_expert/harness/tool_executor.py) 负责校验、任务锁和调用记录。 |
+| 调整跨镜上下文 | [context.py](../src/biology_expert/harness/context.py) 构建时间锚点与前镜交接信息。[draft_validation.py](../src/biology_expert/harness/draft_validation.py) 结合插件约束检查草稿。 |
+| 修改分镜决策 | [规划器](../src/biology_expert/agents/planner.py) 负责决策和重试。[规划规则](../src/biology_expert/planning/) 分别处理提示词、视觉风格、结构校验、教学路线审核与能力边界。 |
+| 修改渲染或返修 | [路由](../src/biology_expert/workflows/routing.py) 选择替代方案。[程序绘图](../src/biology_expert/workflows/diagrams.py) 与 [自然画面](../src/biology_expert/workflows/visuals.py) 生成候选，[单镜审核](../src/biology_expert/workflows/scene_review.py) 评估候选，[整片合成](../src/biology_expert/workflows/assembly.py) 处理切点和拼接。 |
+| 扩展绘图插件 | [evolution/](../src/biology_expert/evolution/) 包含候选生成、静态分析、沙箱和行为验证。[evolved_primitives/](../src/biology_expert/evolved_primitives/) 保留已登记的源码与清单。 |
+
+主制片命令从 [cli.py](../src/biology_expert/cli.py) 直接进入课程工作流。新旧路径共用 [视频检测](../src/biology_expert/rendering/media.py)，旧智能体在显式选择历史接口时加载。切换版本时，正在运行的任务应沿用原来的代码与数据目录，避免混用不同版本的候选指纹。
 
 ## 审核与恢复
 
@@ -86,11 +98,11 @@ The continuous-cover primitive retains an upper rim with a fixed attachment poin
 
 ### 记忆与技能的作用范围
 
-[制作智能体](../src/biology_expert/agents/producer.py)用长度为 4 的滑动窗口保存当前制作循环内的工具反馈。对于使用同一编译插件的连续镜头，[跨镜交接](../src/biology_expert/harness/tools.py)从已获批的镜头中提取配色与运动终值，过滤镜头局部时间参数。工具反馈窗口随循环结束而释放。
+[制作智能体](../src/biology_expert/agents/producer.py)用长度为 4 的滑动窗口保存当前制作循环内的工具反馈。对于使用同一编译插件的连续镜头，[跨镜交接](../src/biology_expert/harness/context.py)从已获批的镜头中提取配色与运动终值，过滤镜头局部时间参数。工具反馈窗口随循环结束而释放。
 
 [镜头账本](../src/biology_expert/harness/ledger.py)将分镜、候选、审核、切点返修和工具调用写入任务目录下的 `harness_state.sqlite`。工作台另用 `queue.sqlite` 保存任务状态。两者分别支持单片续制和队列恢复，记录按任务隔离。
 
-主制片流程通过[插件注册表](../src/biology_expert/harness/archetypes.py)复用渲染能力。规划器读取能力清单，制作智能体按当前插件加载输入规范、参数示例和视觉约定。另有一个用于特定修复实验的[技能管理器](../src/biology_expert/tools/skill_manager.py)。[修复流程](../src/biology_expert/legacy/repair.py)将触发条件、修复方法、约束和回归结果写成待审批的 YAML 文件，主制片循环不会自动执行这些候选技能。
+主制片流程通过[插件注册表](../src/biology_expert/harness/archetypes.py)复用渲染能力。规划器读取能力清单，制作智能体按当前插件加载输入规范、参数示例和视觉约定。另有一个用于特定修复实验的[技能管理器](../src/biology_expert/legacy/tools/skill_manager.py)。[修复流程](../src/biology_expert/legacy/repair.py)将触发条件、修复方法、约束和回归结果写成待审批的 YAML 文件，主制片循环不会自动执行这些候选技能。
 
 ## 批量校验与制作送审
 
@@ -143,7 +155,7 @@ Adjacent hinge shots inherit the approved mechanism mode. Every auxiliary marker
 - 结构化选型先将空值别名归一为 JSON null，并按注册名称做去空白、不区分大小写的匹配。非法值或模态冲突最多原位重试两次，每次列出合法选项。请求未明确外部观察时，重试只开放编译路线。
 - 编译插件在 L1 输入中标识固定排版目标。只有 L0 排版通过、形态与机制通过、全部阻塞意见均明确指向已登记引线或槽位的外观时，才降级为提示。缺标、裁切、重叠和指向错误继续由审核拦截。
 - 草稿保存前根据已注册的顶层字段集合剥离已知分镜壳键，工具结果以 stripped_envelope_keys 报告。插件声明的同名字段照常保留，未知字段继续严格校验。
-- `scripts/run_benchmark.py --suite benchmarks/bio_10_suite.json --out <dir>` 使用正式自动路线。可用 `--topics id1,id2` 分批执行。同一输出目录只运行尚未记录的题目。报告中的 L0、L1 通过率以冻结分镜的总镜头数为分母，无分镜记录为未测量。发布视频在汇总前核验 SHA-256。
+- `scripts/run_benchmark.py --suite evals/datasets/bio_10_suite.json --out <dir>` 使用正式自动路线。可用 `--topics id1,id2` 分批执行。同一输出目录只运行尚未记录的题目。报告中的 L0、L1 通过率以冻结分镜的总镜头数为分母，无分镜记录为未测量。发布视频在汇总前核验 SHA-256。
 
 ## 离线原语自进化、安全门禁与生命周期治理
 

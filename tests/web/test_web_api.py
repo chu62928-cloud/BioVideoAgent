@@ -1,21 +1,16 @@
 """Public HTTP and worker integration with a private Redis and controlled CLI."""
-import os
-import shutil
-import socket
-import subprocess
-import sys
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
 
-redis = pytest.importorskip("redis")
+from tests.web.support import broker, worker, wait_for
+
+pytest.importorskip("redis")
 pytest.importorskip("fastapi")
 pytest.importorskip("httpx")
 from fastapi.testclient import TestClient
 
-from tests.web.test_web_demo import fake_runner, replay, wait_for
 from web.api import create_app
 
 HOST = "http://127.0.0.1:8765"
@@ -37,39 +32,6 @@ def test_replay_and_download_respect_release_and_digest(replay):
         video.write_bytes(b"tampered")
         assert api.get("/video/case").status_code == 404
         assert api.get("/status/case").json()["video_status"] == "hash_mismatch"
-
-
-@contextmanager
-def broker(directory, port):
-    """An isolated non-persistent Redis; never use the developer's configured instance."""
-    if not shutil.which("redis-server"):
-        pytest.skip("redis-server not in PATH")
-    server = subprocess.Popen(
-        ["redis-server", "--bind", "127.0.0.1", "--port", str(port), "--dir", str(directory),
-         "--appendonly", "no", "--save", ""],
-        stdout=subprocess.DEVNULL, cwd=directory,
-    )
-    url = f"redis://127.0.0.1:{port}/0"
-    try:
-        def ready():
-            assert server.poll() is None
-            try:
-                with redis.Redis.from_url(url, socket_connect_timeout=0.2) as client:
-                    return client.ping()
-            except redis.ConnectionError:
-                return False
-        wait_for(ready)
-        yield url
-    finally:
-        server.terminate()
-        server.wait(timeout=8)
-
-
-@pytest.fixture
-def port():
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return sock.getsockname()[1]
 
 
 def post(api, topic, key):
@@ -95,27 +57,6 @@ def test_submit_before_workers_start_is_durable_and_idempotent(tmp_path, port):
         assert api.post(f"/runs/{job}/cancel", headers={"Origin": HOST}).json()["job_state"] == "cancelled"
         assert api.get("/video/" + job).status_code == 404
         assert api.get("/metrics").json()["completed_jobs"] == 1
-
-
-@contextmanager
-def worker(directory, url, runner):
-    script = """
-import sys
-from pathlib import Path
-from web.worker import run_worker
-def command(root, payload, resume):
-    return [sys.executable, sys.argv[2], str(root), payload["request"], "resume" if resume else "fresh"]
-run_worker(Path(sys.argv[1]), command=command)
-"""
-    proc = subprocess.Popen([sys.executable, "-B", "-c", script, str(directory), str(runner)],
-                            cwd=Path(__file__).resolve().parents[2],
-                            env={**os.environ, "BIOVIDEO_REDIS_URL": url})
-    try:
-        yield proc
-    finally:
-        if proc.poll() is None:
-            proc.terminate()
-        proc.wait(timeout=8)
 
 
 def status(api, job, state):

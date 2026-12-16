@@ -45,8 +45,8 @@ def test_diagram_followup_receives_prior_rolled_back_errors_and_never_replays_fa
         raise RuntimeError("Stop fixture after observing the render input")
 
     monkeypatch.setattr(run, "ask", ask)
-    monkeypatch.setattr(lesson_module, "scene_context", lambda *_: {})
-    monkeypatch.setattr(lesson_module, "render_diagram", render)
+    monkeypatch.setattr("biology_expert.workflows.scene_review.scene_context", lambda *_: {})
+    monkeypatch.setattr("biology_expert.workflows.scene_review.render_diagram", render)
     run.dispatch_diagram_followups([scene], {}, [])
     assert renders == [fresh]
     assert len(requests) == 2 and all(purpose == "diagram_repair" for purpose, _ in requests)

@@ -7,7 +7,7 @@ from subprocess import SubprocessError
 
 from openai import APIError
 
-from ..legacy.code2video_adapter import probe
+from ..rendering.media import probe
 from ..agents.reviewer import contact_sheet
 from ..state import digest
 from ..workflows.artifacts import load, save

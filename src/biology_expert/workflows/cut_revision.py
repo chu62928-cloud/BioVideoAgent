@@ -2,7 +2,9 @@
 from copy import deepcopy
 
 from ..rendering.diagram_ir import DIAGRAM_CAPABILITIES
-from ..agents.planner import GENERATIVE, PLAN_AUDIT, _grade_plan_audit, validate_plan
+from ..planning.guidance import GENERATIVE, PLAN_AUDIT
+from ..planning.audit import _grade_plan_audit
+from ..planning.validation import validate_plan
 
 
 def revise_cut_plan(board, scene_id, feedback, facts, task, ask):

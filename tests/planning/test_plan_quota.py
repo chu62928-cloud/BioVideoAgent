@@ -2,6 +2,7 @@ from copy import deepcopy
 
 import pytest
 
+from biology_expert.planning import validation as plan_validation
 from biology_expert.agents import planner as planning
 from biology_expert.retrieval.textbook_figures import rank_figures, terms
 
@@ -87,22 +88,22 @@ def test_dark_bg_luminance_preserves_midtone_colors_and_lifts_near_black_without
     colors = ["#8B5A2B", "#9C27B0", "#000000", "#250032"]
     guide = [{"entity": name, "geometry": "Distinct contour", "color": color} for name, color in
              zip(("Motor stalk", "Binding cap", "Filament rim", "Terminal lobe"), colors)]
-    fixed, log = planning._normalize_palette(guide, [{"title": "Motor stalk, binding cap, filament rim and terminal lobe"}])
+    fixed, log = plan_validation._normalize_palette(guide, [{"title": "Motor stalk, binding cap, filament rim and terminal lobe"}])
     assert [entry["color"] for entry in fixed[:2]] == colors[:2]
     assert len(log) == 2 and all(record["reason"] == "dark_background_luminance" for record in log)
     bright_black = fixed[2]["color"]
-    y, h, s = planning._color_metrics(fixed[3]["color"])
-    assert planning._color_metrics(bright_black)[0] >= .12 and len(set(planning._hex_rgb(bright_black))) == 1
-    assert y >= .12 and s > .2 and abs(h - planning._color_metrics(colors[3])[1]) < .015
+    y, h, s = plan_validation._color_metrics(fixed[3]["color"])
+    assert plan_validation._color_metrics(bright_black)[0] >= .12 and len(set(plan_validation._hex_rgb(bright_black))) == 1
+    assert y >= .12 and s > .2 and abs(h - plan_validation._color_metrics(colors[3])[1]) < .015
     neighboring = [
         {"entity": "Terminal lobe", "geometry": "Enclosing contour", "color": "#8B5A2B", "layer_order": 1},
         {"entity": "Motor stalk", "geometry": "Inner strip", "color": "#925E30", "layer_order": 2},
     ]
-    layered, changes = planning._normalize_palette(neighboring, [{"title": "Terminal lobe surrounds motor stalk"}])
+    layered, changes = plan_validation._normalize_palette(neighboring, [{"title": "Terminal lobe surrounds motor stalk"}])
     assert changes[0]["reason"] == "adjacent_layer_contrast"
-    assert planning._layer_contrast(*(row["color"] for row in layered))
+    assert plan_validation._layer_contrast(*(row["color"] for row in layered))
     for new, old in zip(layered, neighboring):
-        assert abs(planning._color_metrics(new["color"])[1] - planning._color_metrics(old["color"])[1]) < .015
+        assert abs(plan_validation._color_metrics(new["color"])[1] - plan_validation._color_metrics(old["color"])[1]) < .015
 
 
 def test_textbook_figure_filter_drops_short_stopwords_like_it():

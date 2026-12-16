@@ -2,7 +2,10 @@ from copy import deepcopy
 
 import pytest
 
-from biology_expert.agents.planner import DIAGRAM, GENERATIVE, PlanStructureError, plan, validate_plan
+from biology_expert.planning.guidance import DIAGRAM, GENERATIVE
+from biology_expert.planning.constraints import PlanStructureError
+from biology_expert.agents.planner import plan
+from biology_expert.planning.validation import validate_plan
 
 FACTS = {"claims": [{"id": "c"}]}
 TASK = {"request": "Show a change in orientation.", "duration": 18, "scene_max_duration": 6, "backend": "auto"}

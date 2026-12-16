@@ -5,7 +5,7 @@ import pytest
 
 from biology_expert.rendering.diagram_ir import diagram_presentation
 from biology_expert.workflows.lesson import LessonRun
-from biology_expert.agents.planner import DIAGRAM, GENERATIVE
+from biology_expert.planning.guidance import DIAGRAM, GENERATIVE
 from biology_expert.state import digest
 from biology_expert.workflows.artifacts import save
 from biology_expert.planning.renderer_choice import generation_available, proposed_scene
@@ -52,7 +52,7 @@ def test_paid_attempt_after_two_distinct_failures_only_commits_a_double_pass(tmp
                "video": str(video.relative_to(tmp_path)), "video_sha256": digest(video)}
         save(folder / "evaluation.json", row)
     run.state.commit("s", row)
-    monkeypatch.setattr(product, "validate_plan", lambda candidate,*a,**kw: deepcopy(candidate))
+    monkeypatch.setattr("biology_expert.workflows.routing.validate_plan", lambda candidate,*a,**kw: deepcopy(candidate))
     monkeypatch.setattr(run, "ask", lambda purpose,*a: {"decision": "PASS", "blocker_issues": []}
                         if purpose == "scene_plan_review" else {"decision":"TRY_WAN","reason":"curvature",
                         "physical_action":"bending","failed_attempt":"scenes/s/0"})

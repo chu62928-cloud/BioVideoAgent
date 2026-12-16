@@ -5,10 +5,11 @@ from types import SimpleNamespace
 import pytest
 
 from biology_expert.review import blind_fidelity
-from biology_expert.harness import evolution
+from biology_expert.evolution import evolution
 from biology_expert.harness.archetypes import ArchetypeRegistry
 from biology_expert.workflows.production import LessonServices
-from biology_expert.agents.planner import CapabilityGap, plan
+from biology_expert.planning.visual_limits import CapabilityGap
+from biology_expert.agents.planner import plan
 from biology_expert.state import digest
 from biology_expert.workflows.artifacts import save
 from biology_expert.planning.visual_intent import freeze_visual_intent, omission_blockers

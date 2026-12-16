@@ -5,8 +5,11 @@ import pytest
 from biology_expert.harness.archetypes import ArchetypeRegistry
 from biology_expert.workflows.plan_patch import structure_scope
 from biology_expert.workflows.lesson import LessonRun
-from biology_expert.agents.planner import DIAGRAM, GENERATIVE, MICRO, PlanStructureError
-from biology_expert.agents.planner import _normalize_plan, validate_plan, validate_teaching_route
+from biology_expert.planning.guidance import DIAGRAM, GENERATIVE
+from biology_expert.planning.style import MICRO
+from biology_expert.planning.constraints import PlanStructureError
+from biology_expert.planning.validation import _normalize_plan, validate_plan
+from biology_expert.planning.audit import validate_teaching_route
 from tests.planning.test_plan_normalization import FACTS, proposal
 
 

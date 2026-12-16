@@ -6,7 +6,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from ..legacy.code2video_adapter import probe
+from ..rendering.media import probe
 from ..ir_fields import ValidationCollector
 from ..rendering.overlay_composer import ffmpeg
 from ..state import digest

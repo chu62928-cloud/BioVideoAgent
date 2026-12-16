@@ -4,7 +4,7 @@ import pytest
 
 from biology_expert.workflows import lesson as product
 from biology_expert.workflows.lesson import LessonRun
-from biology_expert.agents.planner import DIAGRAM, GENERATIVE
+from biology_expert.planning.guidance import DIAGRAM, GENERATIVE
 from biology_expert.state import digest
 from biology_expert.workflows.artifacts import save
 
@@ -27,7 +27,7 @@ def test_real_frame_route_recommends_generation_independently_of_measurement_cap
     save(folder / "evaluation.json", before)
     run = LessonRun(tmp_path, {"duration": 5, "backend": "auto", "budget": 15})
     run.state.commit("s", before)
-    monkeypatch.setattr(product, "scoped_references", lambda *args: [ref])
+    monkeypatch.setattr("biology_expert.workflows.routing.scoped_references", lambda *args: [ref])
 
     def sample(movie, scene, target):
         assert movie == video
@@ -40,9 +40,9 @@ def test_real_frame_route_recommends_generation_independently_of_measurement_cap
         return {"decision": "TRY_WAN", "reason": "shape", "physical_action": "folds",
                 "failed_attempt": before["attempt"]}
 
-    monkeypatch.setattr(product, "sample_sheet", sample)
+    monkeypatch.setattr("biology_expert.workflows.routing.sample_sheet", sample)
     monkeypatch.setattr(run.models, "vision", inspect)
-    monkeypatch.setattr(product, "validate_plan", lambda board, *args, **kw: board)
+    monkeypatch.setattr("biology_expert.workflows.routing.validate_plan", lambda board, *args, **kw: board)
     monkeypatch.setattr(run, "ask", lambda *args: {"decision": "PASS", "blocker_issues": []})
     rendered = []
 
@@ -63,7 +63,7 @@ def test_real_frame_route_recommends_generation_independently_of_measurement_cap
 
 
 def test_planning_blocks_a_relation_that_freeform_and_generated_cannot_measure():
-    from biology_expert.agents.planner import renderer_measurement_conflicts
+    from biology_expert.planning.audit import renderer_measurement_conflicts
     contract = {"relations": [{"id": "boundary1", "kind": "separation"}], "presentation": {"renderer": "freeform"}}
     scene = {"scene_id": "s", "modality_route": DIAGRAM, "observable_contract": contract}
     for route in (DIAGRAM, GENERATIVE):

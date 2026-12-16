@@ -144,8 +144,8 @@ def test_diagram_repair_falls_back_to_freeform_when_ir_layout_rejected_and_no_wo
         raise RuntimeError("Fixture stops after dispatching the renderer")
 
     monkeypatch.setattr(run, "ask", ask)
-    monkeypatch.setattr(lesson_module, "compile_diagram_ir_to_manim", reject)
-    monkeypatch.setattr(lesson_module, "render_diagram", render)
+    monkeypatch.setattr("biology_expert.workflows.diagrams.compile_diagram_ir_to_manim", reject)
+    monkeypatch.setattr("biology_expert.workflows.scene_review.render_diagram", render)
     sid = tmp_path / "scenes" / "scene_01"
     baseline = {"attempt": "scenes/scene_01/initial", "actionable_fix": "Clarify tracer transport"}
     for stage, video_sha in (("repair_1", None), ("diagram_followup", None), ("kept", "working-video-hash")):

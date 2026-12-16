@@ -96,12 +96,12 @@ python -m web.worker --enable-live --data-dir "$JOBS"
 python -m pip install -r examples/requirements.txt -r requirements-web.txt -r requirements-review.txt pytest
 python -m pytest -q tests/web/test_web_demo.py tests/web/test_web_api.py
 mkdir -p outputs
-BIOVIDEO_QUEUE_REPORT="$PWD/outputs/queue-benchmark.json" python -m pytest -s tests/web/benchmark_web.py
+BIOVIDEO_QUEUE_REPORT="$PWD/outputs/queue-benchmark.json" python -m pytest -s evals/performance/benchmark_web.py
 ```
 
 基准测试由 8 个客户端提交 16 条任务，每条模拟命令等待 0.18 秒。轮换顺序测试原队列、Redis 单进程和 Redis 双进程，每组各运行三轮。报告包含整批耗时、峰值并行数和排队时间。合成任务体现调度与进程开销，真实制片耗时还受供应商限额与渲染资源影响。
 
-[基准脚本](../tests/web/benchmark_web.py)逐条核对每个任务只启动一次。两次测试各执行 144 个模拟任务，合计 288 个任务全部完成。[逐轮记录](../benchmarks/web_queue_results.json)按测试日期保存，每个日期下的结构与脚本输出一致。
+[基准脚本](../evals/performance/benchmark_web.py)逐条核对每个任务只启动一次。两次测试各执行 144 个模拟任务，合计 288 个任务全部完成。[逐轮记录](../evals/results/web_queue_results.json)按测试日期保存，每个日期下的结构与脚本输出一致。
 
 | 日期 | 调度方式 | 第 1 轮（秒） | 第 2 轮（秒） | 第 3 轮（秒） | 整批耗时中位数（秒） | 并发峰值 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |

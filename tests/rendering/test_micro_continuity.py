@@ -4,7 +4,9 @@ import re
 import pytest
 
 from biology_expert.rendering.diagram_renderer import diagram_prompt, validate_manim
-from biology_expert.agents.planner import DIAGRAM, MICRO, plan
+from biology_expert.planning.guidance import DIAGRAM
+from biology_expert.planning.style import MICRO
+from biology_expert.agents.planner import plan
 
 
 ORGANIC_SCRIPT = """from manim import *

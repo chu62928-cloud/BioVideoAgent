@@ -5,7 +5,9 @@ import pytest
 
 from biology_expert.rendering.diagram_renderer import diagram_prompt, render_error, unwrap_code_fence, validate_manim
 from biology_expert.rendering.overlay_composer import measure_layout
-from biology_expert.agents.planner import DIAGRAM_CLARITY, plan, validate_plan
+from biology_expert.planning.guidance import DIAGRAM_CLARITY
+from biology_expert.agents.planner import plan
+from biology_expert.planning.validation import validate_plan
 from biology_expert.retrieval.sources import freeze_facts
 from biology_expert.models.gateway import decode_diagram_response
 from biology_expert.workflows.artifacts import load
@@ -49,7 +51,7 @@ def test_shared_diagram_rules_and_no_seed_path():
     assert all(phrase in prompt for phrase in ("Causal bridge", "one exact color", "Avoid ambiguous",
                                                "frame zero", "never show stale state labels"))
     from biology_expert.workflows import lesson as lesson_module
-    source = Path(lesson_module.__file__).read_text()
+    source = "\n".join(Path(m.__file__).read_text() for m in (lesson_module, lesson_module.diagrams, lesson_module.scene_review))
     assert "polish_seed" not in source and "diagram_template.py" not in source
     assert '"diagram_code"' in source
 

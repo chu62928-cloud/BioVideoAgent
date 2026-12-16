@@ -12,8 +12,8 @@ from subprocess import TimeoutExpired
 import unicodedata
 from pathlib import Path
 
-from ..legacy.code2video_adapter import probe
-from ..agents.planner import DIAGRAM_CLARITY
+from ..rendering.media import probe
+from ..planning.guidance import DIAGRAM_CLARITY
 
 SHAPES = set("""Circle Dot Ellipse Line DashedLine Polygon Rectangle RoundedRectangle Square
 Arc Arrow DoubleArrow Annulus Triangle VMobject VGroup Group NumberLine Axes CubicBezier

@@ -178,11 +178,11 @@ def test_missing_scene_never_qualifies_for_release(tmp_path, monkeypatch):
         "passed": True, "l0": {"passed": True}, "l1": {"verdict": "PASS"},
     }}
     monkeypatch.setattr(run, "missing_scene_card", lambda scene: draft_card)
-    monkeypatch.setattr(product, "ffmpeg", lambda *args: args[-1].write_bytes(b"composed draft"))
-    monkeypatch.setattr(product, "probe", lambda path: {
+    monkeypatch.setattr("biology_expert.workflows.assembly.ffmpeg", lambda *args: args[-1].write_bytes(b"composed draft"))
+    monkeypatch.setattr("biology_expert.workflows.assembly.probe", lambda path: {
         "width": 1280, "height": 720, "fps": "30/1", "duration": 12,
     })
-    monkeypatch.setattr(product, "contact_sheet", lambda *args, **kwargs: None)
+    monkeypatch.setattr("biology_expert.workflows.assembly.contact_sheet", lambda *args, **kwargs: None)
     scenes = [{"scene_id": "scene_01", "start": 0, "duration": 6},
               {"scene_id": "scene_02", "start": 6, "duration": 6}]
     video, _ = run.stitch(scenes)

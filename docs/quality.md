@@ -1,6 +1,6 @@
 # 一条教学结论怎样经过核验
 
-[首页](../README.md) · [历史十题](evaluation.md) · [两轮成片复核](blind_review.md) · [盲标和配对评测](../experiments/paired_review/)
+[首页](../README.md) · [历史十题](evaluation.md) · [两轮成片复核](blind_review.md) · [盲标和配对评测](../evals/video_quality/paired_review/)
 
 ## 从一个字幕错误开始
 
@@ -48,7 +48,7 @@
 
 对照 [Sci-VBench](https://arxiv.org/abs/2608.09873) 的分项评分思路，把事实、画面支持、顺序和误导程度分开。两名评审各自观看 8 部已匿名的历史影片，分歧交第三人处理。看板单列错片放行、好片误拒、未测、灰区和分母。教师意见与视频摘要绑定，退修后可以[创建一份独立修订任务](usage.md#科学争议与修订)。
 
-参考 [SciWorldBench](https://arxiv.org/abs/2611.20899) 的配对思路，另行冻结 6 对条件题，分别覆盖自然动作、关系结构和状态变化。每道题两套流程、各 3 次，共计划 72 次。按 12 道题报告重复运行的波动。题单、答案和评分映射独立保管，仓库提供[计划生成器与评分工具](../experiments/paired_review/)。
+参考 [SciWorldBench](https://arxiv.org/abs/2611.20899) 的配对思路，另行冻结 6 对条件题，分别覆盖自然动作、关系结构和状态变化。每道题两套流程、各 3 次，共计划 72 次。按 12 道题报告重复运行的波动。题单、答案和评分映射独立保管，仓库提供[计划生成器与评分工具](../evals/video_quality/paired_review/)。
 
 ### 运行离线测试
 
@@ -57,6 +57,6 @@
 ```bash
 python -m pip install -r requirements-review.txt pytest
 python -m pytest -q tests/review/test_science_review.py tests/review/test_blind_sampling.py \
-  tests/web/test_web_demo.py tests/review/test_paired_review.py tests/review/test_teacher_referral.py \
-  tests/experiments/test_review_cli.py
+  tests/web/test_web_demo.py tests/evals/test_paired_review.py tests/review/test_teacher_referral.py \
+  tests/review/test_review_cli.py
 ```

@@ -35,12 +35,16 @@ jobs:
           sudo apt-get install -y ffmpeg fonts-dejavu-core redis-server
           python3 -m venv .venv
           . .venv/bin/activate
-          python -m pip install -r examples/requirements.txt -r requirements-review.txt -r requirements-web.txt pytest
+          python -m pip install -e ".[web,review,test]"
           python -m pip check
+          biovideo --request "Show a leaf moving." --duration 15 --output outputs/preview --dry-run
+          python scripts/run_benchmark.py --list
+          python -m evals.retrieval.evaluate --lexical-only
           python examples/diffusion.py
           python -m pytest -q \
-            tests/workflow/test_agent_boundaries.py \
+            tests/core/test_examples.py tests/core/test_imports.py tests/harness/ \
+            tests/evals/test_lesson_preview.py tests/workflow/test_agent_boundaries.py \
             tests/review/test_science_review.py tests/review/test_blind_sampling.py \
-            tests/review/test_paired_review.py tests/review/test_teacher_referral.py \
+            tests/evals/test_paired_review.py tests/review/test_teacher_referral.py \
             tests/web/test_web_demo.py tests/web/test_web_api.py \
-            tests/experiments/test_review_cli.py
+            tests/review/test_review_cli.py

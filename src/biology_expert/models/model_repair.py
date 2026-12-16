@@ -5,7 +5,7 @@ from ..science.contracts import digest,write
 from .providers import parse_json
 from ..science.typed_science_builder import validate_typed_model,TypedScienceModelReviewer
 from .model_reliability import ScientificCausalGraphValidator
-from ..tools.repair_planner import plan_model_repairs
+from ..review.repair_planner import plan_model_repairs
 
 ALLOWED_FIELDS={'entities':{'scientific_name','entity_type','support','evidence_ids','states','cardinality'},'relations':{'relation_type','definition','source_entity','target_entity','support','evidence_ids'},'processes':{'action_category','scientific_name','participants','input_roles','output_roles','preconditions','effects','temporal_scope','observables','support','evidence_ids','exceptions','precondition_state_refs','effect_state_refs','terminates_state_refs'}}
 

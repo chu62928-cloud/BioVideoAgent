@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 import requests
 from PIL import Image
 
-from ..agents.planner import locked_layer_palette, scope_entity_style_guide
+from ..planning.style import locked_layer_palette, scope_entity_style_guide
 from ..state import digest
 from ..models.transport import http_status, is_transient
 from ..models.gateway import _require
@@ -381,7 +381,7 @@ class WanVisualEngine:
 
 
 def review_keyframe(models, scene, spec, keyframe, *, references=()):
-    from ..agents.planner import MICRO, infer_visual_scale, locked_layer_palette, scope_entity_style_guide
+    from ..planning.style import MICRO, infer_visual_scale, locked_layer_palette, scope_entity_style_guide
     from ..planning.visual_spec import MACRO_GUIDANCE, MICRO_GUIDANCE, MORPHOLOGY_FIDELITY, NATURAL_CONTEXT
 
     contract = scene["observable_contract"]

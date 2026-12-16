@@ -357,6 +357,7 @@ class PhaseModels:
             return value
 
         reviewed = purpose in {"sprite_review", "l1_review", "keyframe_review"}
+        format_error = ""
         attempts = 3 if purpose == "l1_review" else 2 if reviewed else 1
         for attempt in range(attempts):
             if attempt:

@@ -59,7 +59,9 @@ def test_keyframe_format_retry_uses_same_image(tmp_path,monkeypatch):
     ("ND",(5,10),"hinge_valve_aperture",False,False),
 ])
 def test_teaching_route_contract(order,durations,primary,mixed,valid):
-    from biology_expert.agents.planner import DIAGRAM,GENERATIVE,PlanStructureError,validate_teaching_route
+    from biology_expert.planning.guidance import DIAGRAM, GENERATIVE
+    from biology_expert.planning.constraints import PlanStructureError
+    from biology_expert.planning.audit import validate_teaching_route
     shots=[dict(scene_id=str(i),duration=duration,modality_route=GENERATIVE if m=="N" else DIAGRAM,
                 archetype="natural_motion" if m=="N" else "spatial_gradient")
            for i,(m,duration) in enumerate(zip(order,durations))]

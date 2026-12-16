@@ -4,13 +4,14 @@ import shutil
 import pytest
 from PIL import Image
 
-from biology_expert.legacy.code2video_adapter import probe
+from biology_expert.rendering.media import probe
 from biology_expert.rendering.diagram_renderer import validate_manim
 from biology_expert.rendering.overlay_composer import (OverlayComposer, animated_keyframe, encode_args,
                                              ffmpeg, layout_report, measure_layout)
 from biology_expert.workflows.lesson import LessonRun, repair_route
 from biology_expert.agents.reviewer import l0_check, media_metrics, sample_sheet
-from biology_expert.agents.planner import DIAGRAM, GENERATIVE, validate_plan
+from biology_expert.planning.guidance import DIAGRAM, GENERATIVE
+from biology_expert.planning.validation import validate_plan
 from biology_expert.models.gateway import BudgetExhausted, CallLedger
 from biology_expert.retrieval.sources import freeze_facts
 from biology_expert.workflows.artifacts import RunState, advance_working, load, save

@@ -2,7 +2,9 @@ from pathlib import Path
 
 import pytest
 
-from biology_expert.agents.planner import DIAGRAM, GENERATIVE, PlanStructureError, validate_plan
+from biology_expert.planning.guidance import DIAGRAM, GENERATIVE
+from biology_expert.planning.constraints import PlanStructureError
+from biology_expert.planning.validation import validate_plan
 
 
 def test_budget_aware_generative_scene_cap_rejects_overallocation_and_allows_safe_mix():

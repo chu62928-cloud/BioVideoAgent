@@ -5,7 +5,10 @@ import pytest
 
 from biology_expert.canvas_geometry import inspect_frame, luminance
 from biology_expert.rendering.diagram_renderer import diagram_prompt, sanitize_python_code, validate_manim
-from biology_expert.agents.planner import DIAGRAM, GENERATIVE, plan, scene_context, validate_plan
+from biology_expert.planning.guidance import DIAGRAM, GENERATIVE
+from biology_expert.agents.planner import plan
+from biology_expert.planning.style import scene_context
+from biology_expert.planning.validation import validate_plan
 from biology_expert.models.gateway import decode_diagram_response
 
 STYLE = [{"entity": "Primary structure", "geometry": "rounded shape", "color": "#E2E8F0"}]

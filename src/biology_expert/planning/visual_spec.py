@@ -1,7 +1,7 @@
 """Compile independent initial-frame and motion specifications."""
 import re
 
-from ..agents.planner import MACRO, MICRO, infer_visual_scale, locked_layer_palette, scene_context, scope_entity_style_guide
+from ..planning.style import MACRO, MICRO, infer_visual_scale, locked_layer_palette, scene_context, scope_entity_style_guide
 from ..state import digest
 from ..workflows.artifacts import load, save
 

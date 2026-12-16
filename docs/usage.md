@@ -4,6 +4,17 @@
 
 所有命令都在仓库根目录执行。制片入口仍为 `generate_biology_video.py`。教材契约审计和教师复核入口分别移至 [scripts/audit_contract.py](../scripts/audit_contract.py) 和 [scripts/review_lesson.py](../scripts/review_lesson.py)。运行 `python3.11 -m web` 即可在[浏览器中播放样例](http://127.0.0.1:8765/)。[工作台说明](web.md)介绍如何回放已有任务、使用只读容器和启用实时队列。第一节演示在本机重新绘制动画。
 
+## 安装与入口
+
+在 Linux 和 Python 3.11 环境中，从源码根目录选择安装方式。
+
+| 命令 | 可用功能 |
+| --- | --- |
+| `python -m pip install -e .` | 安装基础依赖和 `biovideo` 命令，支持离线预览与示例。 |
+| `python -m pip install -e ".[web,review,test]"` | 额外安装网页服务、教师复核和测试依赖。 |
+
+`biovideo` 与 `python generate_biology_video.py` 使用同一入口。旧的分组依赖文件仍可使用。工作台、评测与示例在源码目录中运行。完整制片还需安装下文所列的渲染环境、配置沙箱和模型凭据。
+
 ## 离线示例
 
 已验证的环境为 Linux、Python 3.11 和 CPU。系统需要安装 FFmpeg（带 libx264）、ffprobe 和 DejaVu Sans 字体。先确认可执行文件在当前环境中。
@@ -48,7 +59,7 @@ python generate_biology_video.py \
 
 完整运行会访问教材站点和计费模型服务。部署在专用 Linux 环境上，除离线依赖外，还需要 Manim、Cairo、Pango、pkg-config，以及支持 Landlock、seccomp 和文件访问控制列表的系统。渲染器需要 `libacl.so.1` 和 `libseccomp.so.2`。
 
-[沙箱启动器](../scripts/sandbox_exec.py)和[扩展绘图模块](../src/biology_expert/harness/evolved_runtime.py)当前使用固定根目录 `/root/autodl-tmp/code2biovideo`。默认部署将仓库、运行环境和任务目录放在该根目录下。启动器会调整渲染目录的属主和 `/root` 的访问控制列表，再以用户编号 62001 执行渲染。主机需要授予启动器相应权限，并允许这个用户逐级穿过任务的父目录。迁移主机时需同时核对上述两处路径。
+[沙箱启动器](../scripts/sandbox_exec.py)和[扩展绘图模块](../src/biology_expert/evolution/evolved_runtime.py)当前使用固定根目录 `/root/autodl-tmp/code2biovideo`。默认部署将仓库、运行环境和任务目录放在该根目录下。启动器会调整渲染目录的属主和 `/root` 的访问控制列表，再以用户编号 62001 执行渲染。主机需要授予启动器相应权限，并允许这个用户逐级穿过任务的父目录。迁移主机时需同时核对上述两处路径。
 
 在已配置好目录和权限的专用主机上，将下列依赖装入沙箱使用的 Python 3.11 环境。若该环境已经存在，跳过第一条创建命令。
 
@@ -154,7 +165,9 @@ python generate_biology_video.py --output outputs/corrected --resume --dry-run
 
 ## 批量评测
 
-具备完整制片环境后，可以用[评测脚本](../scripts/run_benchmark.py)对[固定题单](../benchmarks/bio_10_suite.json)中的两题进行计费测试。
+[评测目录](../evals/README.md) 按目标列出复现命令。先用 `python scripts/run_benchmark.py --list` 校验题单，也可用 `python -m evals.retrieval.evaluate --lexical-only` 在离线环境对比两种检索策略。
+
+具备完整制片环境后，可以用[评测脚本](../scripts/run_benchmark.py)对[固定题单](../evals/datasets/bio_10_suite.json)中的两题进行计费测试。
 
 ```bash
 python scripts/run_benchmark.py --out outputs/pilot \
@@ -173,5 +186,5 @@ python -m pytest -q tests/workflow/test_harness_loop.py \
   tests/workflow/test_cross_scene_loop_and_gradient.py \
   tests/workflow/test_arch_hardening_and_benchmark.py \
   tests/review/test_blind_fidelity_and_anti_gaming.py \
-  tests/experiments/test_review_cli.py
+  tests/review/test_review_cli.py
 ```

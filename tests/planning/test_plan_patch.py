@@ -3,7 +3,7 @@ from copy import deepcopy
 import pytest
 
 from biology_expert.workflows.plan_patch import apply_plan_patch, repair_scope
-from biology_expert.agents.planner import scope_entity_style_guide
+from biology_expert.planning.style import scope_entity_style_guide
 
 
 def test_caption_revision_preserves_neighbor_and_frozen_claim_ids():

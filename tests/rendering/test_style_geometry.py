@@ -4,7 +4,8 @@ from types import SimpleNamespace
 
 from biology_expert.canvas_geometry import inspect_frame
 from biology_expert.rendering.diagram_renderer import diagram_prompt
-from biology_expert.agents.planner import GENERATIVE, scene_context
+from biology_expert.planning.guidance import GENERATIVE
+from biology_expert.planning.style import scene_context
 from biology_expert.planning.visual_spec import VisualSpecCompiler
 from biology_expert.renderers.wan_visual_engine import WanVisualEngine, review_keyframe
 

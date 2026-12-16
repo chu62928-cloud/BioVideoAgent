@@ -5,7 +5,8 @@ import re
 from dataclasses import asdict
 from pathlib import Path
 
-from .code2video_adapter import Code2VideoAdapter, probe, render
+from .code2video_adapter import Code2VideoAdapter, render
+from ..rendering.media import probe
 from ..science.contract_builder import ScientificEvidenceRetriever
 from ..science.contracts import digest, write
 from ..models.providers import parse_json

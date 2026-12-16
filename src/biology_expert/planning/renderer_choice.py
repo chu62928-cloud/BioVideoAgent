@@ -1,5 +1,5 @@
 """Evidence required before substituting paid footage for a diagram."""
-from ..agents.planner import GENERATIVE, MIN_SCENE_DURATION
+from ..planning.guidance import GENERATIVE, MIN_SCENE_DURATION
 
 SUITABILITY = """Assess the frozen shot and actual failed Manim attempts. Return JSON
 {decision:KEEP_MANIM|TRY_WAN,reason:string,physical_action:string,manim_fix:string,failed_attempt:string}.

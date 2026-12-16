@@ -3,7 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from biology_expert.agents.planner import DIAGRAM, PlanStructureError, plan
+from biology_expert.planning.guidance import DIAGRAM
+from biology_expert.planning.constraints import PlanStructureError
+from biology_expert.agents.planner import plan
 from biology_expert.retrieval.textbook_figures import rank_figures
 from biology_expert.retrieval.sources import freeze_facts
 from biology_expert.workflows.artifacts import load
