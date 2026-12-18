@@ -238,7 +238,7 @@ def test_approved_handoff_reaches_producer_and_cut_director(fx, monkeypatch):
         director_calls.append(purpose)
         return {"scene":context["scene"]}
 
-    service = LessonServices(SimpleNamespace(root=fx.root, ask=director_ask), {})
+    service = LessonServices(SimpleNamespace(root=fx.root, task={}, ask=director_ask), {})
     service.revise(state, "Fix cut", [], fx.registry.capability_manifest())
     assert director_calls == ["harness_director_revision"]
     fx.runner.producer.run(fx.runner, "b")

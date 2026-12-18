@@ -92,7 +92,7 @@ def test_non_negotiable_visual_event_is_frozen_before_routing(tmp_path):
     locked = freeze_visual_intent(tmp_path, request, facts, ask)
     assert locked == INTENT
     with pytest.raises(CapabilityGap) as exc:
-        plan({"engine":"v6", "request":request, "duration":15, "backend":"auto"}, facts, ask,
+        plan({"request":request, "duration":15, "backend":"auto"}, facts, ask,
              visual_intent=locked, preflight_only=True)
     assert exc.value.details["non_negotiable_visual_events"][0]["event_id"] == "guide_binding"
     assert exc.value.details["required_capabilities"] == ["independent_attachment"]
@@ -115,7 +115,7 @@ def test_blind_failure_blocks_release_after_a_passing_cut(tmp_path, monkeypatch)
     video = tmp_path / "assembled.mp4"
     video.write_bytes(b"fixture")
     save(tmp_path/"storyboard.json", {"scenes":[]})
-    lesson = SimpleNamespace(root=tmp_path, stitch=lambda *_, **__: (video, {"continuity":{"passed":True}}))
+    lesson = SimpleNamespace(root=tmp_path, task={}, stitch=lambda *_, **__: (video, {"continuity":{"passed":True}}))
     services = LessonServices(lesson,{})
     monkeypatch.setattr("biovideoagent.workflows.production.review_lesson_fidelity",
                         lambda _,facts,movie,**kwargs: FAIL | {"video_sha256":digest(movie)})

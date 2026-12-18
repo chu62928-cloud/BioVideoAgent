@@ -19,8 +19,8 @@ def referred(root):
                          "verdict": "UNMEASURED"}
     save(root/"blind_fidelity_report.json", report | {"report_sha256": digest(report)})
     save(root/"result.json", {"release_approved": False})
-    save(root/"task.json", {"request": "Show a response", "engine": "v6", "audience": "grades 10-12",
-                            "language": "en", "backend": "auto", "workflow": "agent", "duration": 15,
+    save(root/"task.json", {"request": "Show a response", "audience": "grades 10-12",
+                            "language": "en", "backend": "auto", "duration": 15,
                             "require_mixed": False, "budget": 75, "render_strategy": "auto"})
     return film
 

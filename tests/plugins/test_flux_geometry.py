@@ -13,7 +13,7 @@ def test_plan_prompts_enforce_compartment_localization_solute_contrast_and_geome
     guide = [{"entity": "Contractile vesicle", "geometry": "Ellipse, 4 by 2, centered", "color": "#65C7E1"}]
     scene = {
         "title": "Contractile vesicle", "design": "Show fluid crossing the outlined interface.", "duration": 6,
-        "archetype": "unsupported", "unsupported_reason": "Fixture requires custom geometry", "modality_route": DIAGRAM, "observable_contract": {
+        "archetype": "spatial_gradient", "modality_route": DIAGRAM, "observable_contract": {
             "claim_ids": ["C1"], "initial_state": opening, "visible_action": "Fluid flows into the reservoir.",
             "end_state": "The reservoir contains more fluid.", "forbidden_errors": ["Empty source compartment"],
         },
@@ -22,6 +22,8 @@ def test_plan_prompts_enforce_compartment_localization_solute_contrast_and_geome
     }
 
     def ask(stage, prompt, context):
+        if stage == "lesson_archetype":
+            return {"archetype": "spatial_gradient"}
         observed.append(stage)
         flattened = " ".join(prompt.split())
         phrases = (("source and destination compartments, gradient and net flow", "preserve shared geometry",

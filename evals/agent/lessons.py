@@ -9,6 +9,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from biovideoagent.workflows.task import DURATION, TEXT_BUDGET
+
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_SUITE = ROOT / "evals/datasets/bio_10_suite.json"
 
@@ -131,7 +133,7 @@ def main(argv=None):
         parser.error("Suite requires topics with safe IDs and nonempty requests")
     by_id = {t["id"]: t for t in topics}
     requested = {topic.strip() for topic in args.topics.split(",")} if args.topics else set(by_id)
-    if len(by_id) != len(topics) or requested - by_id.keys() or args.duration < 1 or args.budget < 1:
+    if len(by_id) != len(topics) or requested - by_id.keys() or args.duration not in DURATION or args.budget not in TEXT_BUDGET:
         parser.error("Check unique topic IDs, selected topics, duration and budget")
     if args.list:
         for topic in topics:
@@ -155,7 +157,7 @@ def main(argv=None):
         attempt = Path(tempfile.mkdtemp(prefix=sid+"-",dir=out))
         attempt.chmod(0o711)
         directory = attempt / "lesson"
-        command = [sys.executable, "-m", "biovideoagent", "--engine","v6",
+        command = [sys.executable, "-m", "biovideoagent",
                    "--output",str(directory),"--request",topic["request"],"--render-strategy","auto",
                    "--duration",str(args.duration),"--budget",str(args.budget)]
         with (attempt / "run.log").open("w", encoding="utf-8") as log:

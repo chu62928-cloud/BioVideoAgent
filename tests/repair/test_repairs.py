@@ -14,7 +14,8 @@ from biovideoagent.workflows.artifacts import load
 def render_and_check(ir):
     code = compile_diagram_ir_to_manim(ir, None, 4)
     output = Path(__file__).resolve().parents[2] / "outputs"
-    with TemporaryDirectory(prefix="ir-v641-", dir=output) as name:
+    output.mkdir(exist_ok=True)
+    with TemporaryDirectory(prefix="ir-repair-", dir=output) as name:
         root = Path(name)
         root.chmod(0o755)
         movie = render_diagram(code, root, labels=[item["text"] for item in ir.get("callouts", [])],

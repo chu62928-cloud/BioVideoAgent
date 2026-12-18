@@ -8,15 +8,16 @@ from biovideoagent.retrieval.sources import freeze_facts
 
 
 TASK = {"request": "Explain filament sliding and show natural limb flexion.", "duration": 24,
-        "backend": "auto", "scene_max_duration": 6}
+        "backend": "auto", "scene_max_duration": 6, "require_mixed": True}
 FACTS = {"claims": [{"id": "C", "statement": "Filament sliding shortens fibers and bends the limb."}]}
 
 
 def proposal(marker, durations=(6, 6, 6, 6)):
     return {"entity_style_guide": [{"entity": "Fiber", "geometry": "Parallel lines", "color": "#E2E8F0"}],
             "scenes": [{"title": marker, "design": "One visible change", "duration": seconds,
-                        "archetype": None if index == len(durations)-1 else "unsupported", "unsupported_reason": "Fixture requires custom geometry", "modality_route": GENERATIVE if index == len(durations)-1 else DIAGRAM,
+                        "archetype": "natural_motion" if index == len(durations)-1 else "flow_chain", "modality_route": GENERATIVE if index == len(durations)-1 else DIAGRAM,
                         "observable_contract": {"claim_ids": ["C"], "initial_state": "At rest",
+                                                **({"transition": {"kind": "view_change", "allowed_change": "Change scale", "cue": "Switch the view"}} if index == len(durations)-1 else {}),
                                                 "visible_action": "Shortens", "end_state": "Shortened",
                                                 "forbidden_errors": ["Reverse motion"]},
                         "states": [{"state_id": "s", "start": 0, "end": seconds, "condition_label": "Contraction"}],
@@ -38,9 +39,9 @@ def test_scene_plan_review_is_stateless_across_revisions():
                 assert "Draft A" not in json.dumps(context)
             return proposal(markers[index])
         assert context["mixed_observation"] is False
-        assert set(context) == {"mixed_observation", "capability_manifest", "task", "fact_sheet", "current_proposal", "current_generative_scenes",
+        assert set(context) == {"selected_route", "required_capabilities", "mixed_observation", "capability_manifest", "task", "fact_sheet", "current_proposal", "current_generative_scenes",
                                 "max_generative_scenes", "remaining_generative_slots", "visual_limits"}
-        assert context["visual_limits"] == {}
+        assert set(context["visual_limits"]) == {"flow_chain", "natural_motion"}
         assert context["remaining_generative_slots"] == (
             context["max_generative_scenes"] - context["current_generative_scenes"])
         assert context["current_proposal"]["scenes"][0]["title"] == markers[index]
@@ -62,9 +63,11 @@ def test_scene_plan_flexible_slots_and_no_deferred_shot_evasion():
         if purpose == "scene_plan":
             assert "merge neighboring microscopic" in prompt
             assert context["timing"]["allowed_scene_counts"] == [4, 5]
-            draft = proposal("Motion", (4, 5, 5, 5, 5) if reviews else (6, 6, 6, 6))
-            if not reviews:
+            draft = proposal("Motion", (4, 5, 5, 5, 5) if context["feedback"] else (6, 6, 6, 6))
+            if not context["feedback"]:
                 draft["scenes"][-1].update(design="reserved for a separate shot", modality_route=DIAGRAM, archetype="unsupported")
+            else:
+                assert context["feedback"]["kind"] == "structure"
             return draft
         reviews.append(context["current_proposal"])
         if reviews[-1]["scenes"][-1]["modality_route"] == DIAGRAM:

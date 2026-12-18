@@ -17,7 +17,8 @@ Ordinary layout, code, caption, infrastructure or timing faults should stay on M
 def generation_available(scene, board, task, ledger):
     sid = scene["scene_id"]
     used = sum(s["modality_route"] == GENERATIVE for s in board["scenes"])
-    return (task.get("backend", "auto") == "auto" and scene["modality_route"] != GENERATIVE
+    return (task.get("backend", "auto") == "auto" and task.get("render_strategy", "auto") == "auto"
+            and scene["modality_route"] != GENERATIVE
             and scene.get("duration", 0) >= MIN_SCENE_DURATION[GENERATIVE]
             and used < board.get("max_generative_scenes", 0)
             and ledger.remaining("wan_t2i", sid) > 0 and ledger.remaining("wan_i2v", sid) > 0

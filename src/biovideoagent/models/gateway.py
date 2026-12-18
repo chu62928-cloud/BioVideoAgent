@@ -102,7 +102,7 @@ class CallLedger:
         available = self.remaining(provider) if correcting else self.remaining(provider, scene, purpose)
         if available == 0:
             raise BudgetExhausted(f"{provider} budget exhausted for {scene or 'task'}")
-        row = {"call_id": f"v6_{len(self.rows) + 1:03}", "provider": provider, "purpose": purpose,
+        row = {"call_id": f"call_{len(self.rows) + 1:03}", "provider": provider, "purpose": purpose,
                "scene_id": scene, "status": "pending", "started": time.time(),
                "transport_retries": 0, "transport_errors": [], **metadata}
         self.rows.append(row)
@@ -256,7 +256,7 @@ class PhaseModels:
                             os.getenv("DEEPSEEK_THINKING")])
         def send(call_id):
             os.environ["CODE2VIDEO_AUDIT_DIR"] = str(self.root / "deepseek_raw")
-            os.environ["CODE2VIDEO_STAGE"] = "v6_" + purpose
+            os.environ["CODE2VIDEO_STAGE"] = purpose
             try:
                 response, usage = request_deepseek_token(
                     prompt, log_id=call_id, max_tokens=12288 if architect_model else

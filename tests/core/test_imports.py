@@ -16,8 +16,7 @@ from biovideoagent.agents.producer import SceneProducerAgent
 from biovideoagent.evolution.evolved_runtime import DEFAULT_PRIMITIVES
 assert (DEFAULT_PRIMITIVES / "registry_manifest.json").is_file()
 assert not any(key.startswith(("biovideoagent.legacy", "evals.", "tests.")) for key in sys.modules)
-from biovideoagent import BiologyExpertAgent
-assert BiologyExpertAgent.__name__ == "BiologyExpertAgent"
+assert LessonRun.__name__ == "LessonRun"
 """
     subprocess.run([sys.executable, "-IB", "-c", program, str(src)], cwd=tmp_path, check=True, timeout=45)
 

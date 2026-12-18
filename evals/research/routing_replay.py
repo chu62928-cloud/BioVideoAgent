@@ -14,7 +14,9 @@ def replay(base, attempt):
     root = base/'translation'/str(attempt)
     root.mkdir(parents=True,exist_ok=False)
     model = PhaseModels(root,4)
-    src = base/'chain/7-F/calls/deepseek_raw'/f'v6_{attempt:03}.response.json'
+    calls = base/'chain/7-F/calls'
+    entry = load(calls/'model_calls.json')[attempt - 1]
+    src = calls/'deepseek_raw'/f"{entry['call_id']}.response.json"
     original = json.loads(load(src)['choices'][0]['message']['content'])
     q, key, _, _ = TASKS[7]
     pool = corpus()
@@ -27,7 +29,7 @@ def replay(base, attempt):
             'biovideoagent.agents.researcher.curated_sources',return_value=[]):
         try:
             facts = Researcher(object(),max_actions=1).run(
-                root,dict(request=q,engine='v6'),ask,lambda *args:None)
+                root,dict(request=q),ask,lambda *args:None)
         except (ValueError,BudgetExhausted) as exc:
             if isinstance(exc,ValueError) and 'Research tools exhausted' not in str(exc):
                 raise

@@ -53,6 +53,7 @@ def test_keyframe_format_retry_uses_same_image(tmp_path,monkeypatch):
 
 @pytest.mark.parametrize("order,durations,primary,mixed,valid",[
     ("ND",(5,10),None,True,True),
+    ("NDDDD",(5,8,9,9,9),None,True,True),
     ("DN",(8,7),None,True,False),
     ("ND",(7,8),None,True,False),
     ("DD",(7,8),"hinge_valve_aperture",False,True),

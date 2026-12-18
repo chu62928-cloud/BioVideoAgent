@@ -60,11 +60,17 @@ def test_scene_plan_review_blocker_vs_minor_grading():
     ])
     feedback, events = [], []
     def ask(purpose, prompt, context):
+        if purpose == "lesson_archetype":
+            return {"archetype": None}
         if purpose == "scene_plan":
             feedback.append(context["feedback"])
             assert "Optional transition" not in str(context)
-            return proposal()
-        assert set(context) == {"mixed_observation", "capability_manifest", "task", "fact_sheet", "current_proposal", "current_generative_scenes",
+            draft = proposal()
+            for shot in draft["scenes"]:
+                shot["archetype"] = "flow_chain"
+                shot.pop("unsupported_reason")
+            return draft
+        assert set(context) == {"selected_route", "required_capabilities", "mixed_observation", "capability_manifest", "task", "fact_sheet", "current_proposal", "current_generative_scenes",
                                 "max_generative_scenes", "remaining_generative_slots", "visual_limits"}
         assert isinstance(context["visual_limits"], dict)
         assert context["remaining_generative_slots"] == (

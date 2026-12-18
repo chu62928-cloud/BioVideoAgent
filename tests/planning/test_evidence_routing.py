@@ -63,7 +63,7 @@ def test_panel_routing_and_spanning_contract():
 
 
 def test_replay_previous_review_and_presentation():
-    root = Path(os.environ.get("BIOVIDEO_V648_REPLAY_BASE",
+    root = Path(os.environ.get("BIOVIDEO_EVIDENCE_REPLAY_BASE",
         Path(__file__).resolve().parents[1] / "fixtures/fact_review"))
     old = json.loads((root/"D02/run/fact_sheet_round_0.json").read_text())
     selected = []

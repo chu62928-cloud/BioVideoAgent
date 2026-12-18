@@ -2,7 +2,9 @@
 
 ## 从哪里开始读代码
 
-从 [制片入口](../src/biovideoagent/cli.py) 开始，跟随一节课的状态变化读代码。下表中的路径均相对于 [src/biovideoagent/](../src/biovideoagent/)。
+[工作台](../web/jobs.py)和[批量评测](../evals/agent/lessons.py)通过同一[制片入口](../src/biovideoagent/cli.py)提交任务。[任务配置](../src/biovideoagent/workflows/task.py)校验时长、预算与渲染约束。规划器先按用户要求和可用额度筛选插件，再根据教学动作选择分镜。恢复任务和局部返修也要遵守原任务的渲染约束。
+
+下表中的路径均相对于 [src/biovideoagent/](../src/biovideoagent/)。
 
 | 顺序 | 入口 | 它负责什么 |
 | --- | --- | --- |

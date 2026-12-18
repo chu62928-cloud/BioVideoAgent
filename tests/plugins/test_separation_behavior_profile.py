@@ -133,7 +133,7 @@ def test_new_profile_accepts_frozen_requirements_and_keeps_contact_gap(monkeypat
         ("outcome","two separate double-stranded copies","Show two visibly independent pairs.",[]),
     ]
     events=[dict(event_id=i,subject_or_action=s,visual_requirement=v,required_capabilities=c) for i,s,v,c in rows]
-    task=TASK|{"engine":"v6","duration":15,"request":"Show a paired process."}
+    task=TASK|{"duration":15,"request":"Show a paired process."}
     def ask(purpose,*_):
         assert purpose=="lesson_archetype"
         return {"archetype":manifest.name,"required_capabilities":["particle_adhesion","contact_transfer"]}

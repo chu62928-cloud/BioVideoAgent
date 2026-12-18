@@ -138,7 +138,7 @@ def test_no_topic_specific_anatomy_in_common_prompts():
 
 def test_automatic_preview_omits_internal_version(tmp_path):
     command = [sys.executable, "-m", "biovideoagent"]
-    assert "v6" not in subprocess.check_output(command + ["--help"], text=True).casefold()
+    assert "--engine" not in subprocess.check_output(command + ["--help"], text=True).casefold()
     preview = json.loads(subprocess.check_output(command + [
         "--request", "Show energy transfer.", "--budget", "75", "--duration", "15",
         "--output", str(tmp_path), "--dry-run"], text=True))
@@ -149,8 +149,8 @@ def test_automatic_preview_omits_internal_version(tmp_path):
 
 def test_resume_inherits_configuration_and_preserves_budgets(tmp_path):
     task = {"request": "Explain one general mechanism.", "duration": 24, "audience": "novice",
-            "language": "en", "backend": "auto", "workflow": "agent", "budget": 35,
-            "engine": "v6", "require_mixed": False, "scene_max_duration": 6,
+            "language": "en", "backend": "auto", "budget": 35,
+            "require_mixed": False, "render_strategy": "auto", "scene_max_duration": 6,
             "budget_overrides": {"wan_t2i_limit": 6, "wan_i2v_limit": 4, "qwen_limit": 12}}
     (tmp_path / "task.json").write_text(json.dumps(task))
     command = [sys.executable, "-m", "biovideoagent", "--dry-run", "--resume",

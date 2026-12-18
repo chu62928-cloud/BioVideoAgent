@@ -51,6 +51,10 @@ def test_plan_decouples_structural_and_semantic_retries():
     contradictory = proposal()
     contradictory["scenes"][0]["states"][0]["visual_state"] = "The subject already rests on the right."
     invalid = proposal()
+    for draft in (invalid, contradictory, valid):
+        for shot in draft["scenes"]:
+            shot["archetype"] = "flow_chain"
+            shot.pop("unsupported_reason")
     invalid["scenes"][0]["states"][1]["start"] = 4
     for num_invalid, audits in [
         (1, [{"decision": "REVISE", "issues": ["scene_01 begins in the result pose."]}, {"decision": "PASS"}]),
@@ -62,6 +66,8 @@ def test_plan_decouples_structural_and_semantic_retries():
         replies = iter(audits)
 
         def ask(stage, prompt, context):
+            if stage == "lesson_archetype":
+                return {"archetype": "flow_chain"}
             patch = stage == "scene_plan_structure_repair"
             if patch:
                 stage = "scene_plan"
@@ -89,7 +95,11 @@ def test_plan_decouples_structural_and_semantic_retries():
 
 def test_plan_revision_preserves_generative_macro_modality():
     data = proposal()
-    data["scenes"][0]["archetype"] = None
+    for shot in data["scenes"]:
+        shot["archetype"] = "flow_chain"
+        shot.pop("unsupported_reason")
+    data["scenes"][0]["archetype"] = "natural_motion"
+    data["scenes"][1]["observable_contract"]["transition"] = {"kind": "view_change", "allowed_change": "Change scale", "cue": "Switch the view"}
     data["scenes"][0]["modality_route"] = GENERATIVE
     audit_count = 0
 
@@ -112,5 +122,5 @@ def test_plan_revision_preserves_generative_macro_modality():
             return {"decision": "REVISE", "issues": ["scene_01 has two opposed actions."]}
         return {"decision": "PASS"}
 
-    assert plan(TASK, FACTS, ask)["scenes"][0]["modality_route"] == GENERATIVE
+    assert plan(TASK | {"require_mixed": True}, FACTS, ask)["scenes"][0]["modality_route"] == GENERATIVE
     assert audit_count == 2

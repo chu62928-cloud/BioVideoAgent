@@ -16,6 +16,7 @@ from ..planning.validation import validate_plan
 from ..planning.visual_intent import textbook_excerpts
 from ..state import digest
 from .artifacts import load, save
+from .task import validate_board_routes
 from ..harness.archetypes import ArchetypeRegistry
 from .scenes import LessonHarnessRunner
 from ..review.evidence_review import require_checklists, verify
@@ -30,7 +31,8 @@ class LessonServices:
         self.facts = facts
 
     def prepare(self, manifest):
-        board=load(self.root / "storyboard.json")
+        board = load(self.root / "storyboard.json")
+        validate_board_routes(self.lesson.task, board)
         for scene in board["scenes"]:
             if scene.get("modality_route")=="GENERATIVE_VISUAL" and not scene.get("archetype"):
                 scene["archetype"]="natural_motion"
@@ -131,6 +133,7 @@ class LessonServices:
         return {"decision":decision,"reason":reason}
 
     def validate_board(self,board):
+        validate_board_routes(self.lesson.task, board)
         if blockers := storyboard_visual_intent_blockers(
                 board, board.get("visual_intent", {}), ArchetypeRegistry().capability_manifest()):
             raise ValueError(" ".join(blockers))
@@ -214,6 +217,7 @@ def dispatch(lesson,board,facts):
         result = dict(task_state="RESUMABLE",release_status="CAPABILITY_GAP",release_approved=False,gaps=gaps)
         save(root/"result.json",result)
         return result
+    validate_board_routes(lesson.task, board)
     from .preflight import preflight_env_check
     preflight_env_check(root, lesson.task)
     services = LessonServices(lesson,facts)

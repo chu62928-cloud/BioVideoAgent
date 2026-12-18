@@ -24,7 +24,7 @@ def test_outer_medium_is_a_real_label_anchor():
 
 @pytest.mark.parametrize("topic,scene_id", [("D02", "scene_01"), ("D03", "scene_03")])
 def test_recorded_candidates_keep_the_mechanism(topic, scene_id):
-    base = Path(os.environ.get("BIOVIDEO_V647_REPLAY_BASE",
+    base = Path(os.environ.get("BIOVIDEO_REPAIR_REPLAY_BASE",
         Path(__file__).resolve().parents[1] / "fixtures/diagram_repair"))
     run = base / topic / "run"
     source = run / "scenes" / scene_id / "initial" / "diagram_ir_candidate_2.json"

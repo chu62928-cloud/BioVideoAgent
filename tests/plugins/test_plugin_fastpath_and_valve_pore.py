@@ -39,11 +39,11 @@ def test_director_and_plan_prompt(choice, flag, route):
         assert context["selected_route"] == (route or "compiled_plugins")
         assert all(token not in prompt for token in (
             "conduit_flow", "relative_width", "allowed_projection", "visible_relations",
-            scene_plan.MICROSCOPIC_STRUCTURE, scene_plan.DIAGRAM_CAPABILITIES))
-        assert len(prompt) < len(scene_plan._legacy_plan_prompt({}))/3
+            "non-plugin scenes", "freeform Manim"))
+        assert len(prompt) < 9000  # Keep the shared instruction compact as plugins are added.
         raise Captured
 
-    task = dict(engine="v6", backend="code2video", duration=15, request="Explain the change.")
+    task = dict(backend="auto", duration=15, request="Explain the change.")
     with pytest.raises(Captured):
         scene_plan.plan(task, {"claims":[]}, ask)
     assert len(selections) == (2 if choice != route else 1)

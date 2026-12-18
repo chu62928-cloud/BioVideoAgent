@@ -40,9 +40,13 @@ def proposal():
 
 def test_plan_review_prompt_distinguishes_carryover_state_from_premature_outcome_and_demotes_render_microdetails():
     draft = proposal()
+    for shot in draft["scenes"]:
+        shot["archetype"] = "spatial_gradient"
     draft["scenes"][1]["observable_contract"]["initial_state"] = draft["scenes"][0]["observable_contract"]["end_state"]
 
     def ask(stage, prompt, context):
+        if stage == "lesson_archetype":
+            return {"archetype": "spatial_gradient"}
         if stage == "scene_plan":
             return draft
         rule = " ".join(prompt.split())
@@ -59,12 +63,16 @@ def test_plan_review_prompt_distinguishes_carryover_state_from_premature_outcome
 
 def test_plan_preserves_last_valid_proposal_on_empty_reply_and_separates_structure_retries():
     initial = proposal()
+    for shot in initial["scenes"]:
+        shot["archetype"] = "spatial_gradient"
     revised = deepcopy(initial)
     revised["scenes"][0]["title"] = "Corrected tracer entry"
     calls = []
     events = []
 
     def ask(stage, _, context):
+        if stage == "lesson_archetype":
+            return {"archetype": "spatial_gradient"}
         calls.append(stage)
         call = len(calls)
         if call == 1:
@@ -91,6 +99,8 @@ def test_plan_preserves_last_valid_proposal_on_empty_reply_and_separates_structu
     attempts = []
 
     def reject(stage, _, __):
+        if stage == "lesson_archetype":
+            return {"archetype": "spatial_gradient"}
         attempts.append(stage)
         if stage == "scene_plan_review":
             return {"decision": "REVISE", "blocker_issues": ["Clarify tracer entry."]}

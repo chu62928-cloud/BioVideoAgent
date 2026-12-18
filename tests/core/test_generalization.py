@@ -45,15 +45,18 @@ def test_no_topic_hardcoding_in_prompts():
 ])
 def test_general_modality_routing_across_unseen_topics(topic, route):
     def ask(label, prompt, context):
+        if label == "lesson_archetype":
+            assert context["request"] == topic
+            return {"archetype": "natural_motion" if route == GENERATIVE else None,
+                    "explicit_external_macro_observation": route == GENERATIVE}
         if label == "scene_plan_review":
             assert context["current_proposal"]["entity_style_guide"] == STYLE
             assert "premature result" in prompt
             return {"decision": "PASS", "issues": []}
-        assert "natural macro organism, organ or tissue posture" in prompt
-        assert "all microscopic mechanisms, including 2D cellular" in prompt
-        assert "one dominant movement" in prompt
+        plugin = "natural_motion" if route == GENERATIVE else "flow_chain"
+        assert plugin in context["capability_manifest"]
         assert context["task"]["request"] == topic
-        return {"entity_style_guide": STYLE, "scenes": [scene(route, topic), scene(), scene()]}
+        return {"entity_style_guide": STYLE, "scenes": [scene(route, topic) | {"archetype": plugin} for _ in range(3)]}
     result = plan({"request": topic, "duration": 18, "backend": "auto"}, FACTS, ask)
     main = result["scenes"][0]
     assert main["modality_route"] == route

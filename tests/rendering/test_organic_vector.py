@@ -25,19 +25,24 @@ def scene(title, route, scale=None):
             "captions": [{"text": "The outline bends."}]}
 
 
-def test_v63_routing_assigns_micro_to_programmatic_and_macro_to_generative():
+def test_routing_assigns_micro_to_programmatic_and_macro_to_generative():
     diagram, generated = scene_plan.DIAGRAM, scene_plan.GENERATIVE
     micro = scene("Synaptic vesicle bends in a subcellular section", diagram, scene_plan.MICRO)
     macro = scene("Natural flexion of the whole forelimb", generated, scene_plan.MACRO)
     draft = {"scenes": [micro, scene("Local tracer gradient", diagram), macro],
              "entity_style_guide": [{"entity": "synaptic vesicle", "geometry": "Smooth closed contour", "color": "#6BC1D2"}]}
 
+    for shot in draft["scenes"]:
+        shot["archetype"] = "natural_motion" if shot["modality_route"] == "GENERATIVE_VISUAL" else "spatial_gradient"
+        shot.pop("unsupported_reason", None)
+    draft["scenes"][-1]["observable_contract"]["transition"] = {
+        "kind": "view_change", "allowed_change": "Switch from diagram to external view", "cue": "View the whole limb"}
     def ask(stage, prompt, _context):
         assert "all microscopic mechanisms" in prompt and "smooth flexible boundary deformation" in prompt
         assert "may depict complete microscopic cross-sections" in prompt
         return draft if stage == "scene_plan" else {"decision": "PASS", "blocker_issues": []}
 
-    board = scene_plan.plan({"duration": 18, "backend": "auto",
+    board = scene_plan.plan({"duration": 18, "backend": "auto", "require_mixed": True,
                              "request": "Explain vesicle contour change and show a whole forelimb bend."}, FACTS, ask)
     assert [row["modality_route"] for row in board["scenes"]] == [diagram, diagram, generated]
     assert board["scenes"][0]["entity_style_guide"] == draft["entity_style_guide"]

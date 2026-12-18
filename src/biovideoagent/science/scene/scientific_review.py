@@ -1,2 +1,2 @@
-"""V4.2 generic public compatibility exports. Legacy checks are archived."""
+"""Scientific review and evidence contract types."""
 from biovideoagent.science.contracts import ConstraintExecutor,ScientificConflictAdjudicator,ContractStore

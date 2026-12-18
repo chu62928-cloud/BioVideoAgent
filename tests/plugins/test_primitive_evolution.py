@@ -200,7 +200,7 @@ def test_dynamic_plugin_uses_standard_scene_and_tool_routes(tmp_path,monkeypatch
             return board
         assert purpose=="scene_plan_review"
         return {"decision":"PASS","blocker_issues":[]}
-    assert scene_plan.plan(TASK | {"engine":"v6"},FACTS,ask)["scenes"][0]["archetype"]==NAME
+    assert scene_plan.plan(TASK,FACTS,ask)["scenes"][0]["archetype"]==NAME
 
     fxroot=tmp_path/"fixture"
     fxroot.mkdir()

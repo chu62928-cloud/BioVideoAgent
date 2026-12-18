@@ -110,7 +110,7 @@ def _read_catalog_cache(path):
 
 
 def _merge_catalog_cache(path, updates):
-    # The V6 CLI already uses a POSIX file lock. Keep the read/merge/write atomic
+    # The CLI already uses a POSIX file lock. Keep the read/merge/write atomic
     # against concurrent tasks while letting each task fetch outside the lock.
     import fcntl
 

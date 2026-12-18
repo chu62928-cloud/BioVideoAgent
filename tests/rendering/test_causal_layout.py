@@ -57,8 +57,9 @@ def test_plan_prompts_enforce_contiguous_micro_before_macro_and_causal_phases():
     facts = {"claims": [{"id": "C1", "statement": "A signal reaches the contractile fibers."}]}
     def scene(title, route, scale):
         return {"title": title, "design": "The depicted action is shown in two causal phases.",
-                "duration": 6, "archetype": ("unsupported" if (route) == "PROGRAMMATIC_DIAGRAM" else None), "unsupported_reason": "Fixture requires custom geometry", "modality_route": route, "visual_scale": scale,
+                "duration": 6, "archetype": ("flow_chain" if route == DIAGRAM else "natural_motion"), "modality_route": route, "visual_scale": scale,
                 "observable_contract": {"claim_ids": ["C1"], "initial_state": "Subject at rest",
+                                        **({"transition": {"kind": "view_change", "allowed_change": "Change scale", "cue": "Switch the view"}} if route == GENERATIVE else {}),
                                         "visible_action": "0–2s: signal begins; 2–6s: the subject responds",
                                         "end_state": "Subject responds", "forbidden_errors": ["Response precedes signal"]},
                 "states": [{"state_id": "driver", "start": 0, "end": 2,
@@ -85,7 +86,7 @@ def test_plan_prompts_enforce_contiguous_micro_before_macro_and_causal_phases():
                            scene("The whole forelimb bends", GENERATIVE, MACRO)]}
 
     board = plan({"request": "Explain how synaptic signaling precedes whole limb flexion.",
-                  "duration": 18, "backend": "auto"}, facts, ask)
+                  "duration": 18, "backend": "auto", "require_mixed": True}, facts, ask)
     assert stages == ["scene_plan", "scene_plan_review"]
     assert [entry["modality_route"] for entry in board["scenes"]] == [DIAGRAM, DIAGRAM, GENERATIVE]
 

@@ -21,7 +21,7 @@ def run(base):
             try:
                 with patch.object(ResearchTools,'_search',return_value=sources), patch(
                     'biovideoagent.agents.researcher.curated_sources',return_value=[]):
-                    facts=Researcher(object(),max_actions=2).run(root,dict(request=q,engine='v6'),
+                    facts=Researcher(object(),max_actions=2).run(root,dict(request=q),
                         model.ask,lambda *args:None)
                 result=[c['evidence_id'] for c in facts['claims']]
                 print(key,mode,'PASS',result,flush=True)

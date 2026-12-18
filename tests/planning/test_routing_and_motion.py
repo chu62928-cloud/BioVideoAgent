@@ -111,7 +111,7 @@ def test_micro_macro_decoupling_in_plan_review():
     import copy
 
     def scene(title, route):
-        return {"title": title, "design": title, "archetype": ("unsupported" if (route) == "PROGRAMMATIC_DIAGRAM" else None), "unsupported_reason": "Fixture requires custom geometry", "modality_route": route, "duration": 6,
+        return {"title": title, "design": title, "archetype": ("flow_chain" if route == DIAGRAM else "natural_motion"), "modality_route": route, "duration": 6,
                 "observable_contract": {"claim_ids": ["C"], "initial_state": "At rest",
                                         "visible_action": title, "end_state": "Shortened",
                                         "forbidden_errors": ["Reverse motion"]},
@@ -124,8 +124,11 @@ def test_micro_macro_decoupling_in_plan_review():
     macro = scene("Natural limb flexion", GENERATIVE)
     comparison = scene("Relative fiber lengths", DIAGRAM)
     style = [{"entity": "Fiber", "geometry": "Parallel lines", "color": "#E2E8F0"}]
-    rejected = {"entity_style_guide": style, "scenes": [mixed, copy.deepcopy(micro), comparison]}
+    rejected = {"entity_style_guide": style, "scenes": [mixed, copy.deepcopy(macro), comparison]}
+    rejected["scenes"][1]["observable_contract"]["transition"] = {"kind": "view_change", "allowed_change": "Change scale", "cue": "Switch the view"}
     corrected = {"entity_style_guide": style, "scenes": [micro, macro, comparison]}
+    for shot in (macro, comparison):
+        shot["observable_contract"]["transition"] = {"kind": "view_change", "allowed_change": "Change scale", "cue": "Switch the view"}
     issues = ["Separate filament sliding (PROGRAMMATIC_DIAGRAM) and limb flexion (GENERATIVE_VISUAL)."]
     reviews = []
 
@@ -147,6 +150,6 @@ def test_micro_macro_decoupling_in_plan_review():
         return {"decision": "PASS", "issues": []}
 
     result = plan({"request": "Explain filament sliding and show how a limb bends.", "duration": 18,
-                   "backend": "auto"}, FACTS, ask)
-    assert reviews == [[DIAGRAM, DIAGRAM, DIAGRAM], [DIAGRAM, GENERATIVE, DIAGRAM]]
+                   "backend": "auto", "require_mixed": True}, FACTS, ask)
+    assert reviews == [[DIAGRAM, GENERATIVE, DIAGRAM]] * 2
     assert result["review"]["decision"] == "PASS"

@@ -32,5 +32,7 @@ def choose_enum(ask, purpose, instruction, context, field, choices, problem, *, 
             return value
         if value in compiled_only:
             available = [item for item in available if item not in compiled_only]
-            request["capabilities"] = {k: v for k,v in context["capabilities"].items() if k in available}
+            for key in ("capabilities", "plugin_support", "visual_limits"):
+                if key in context:
+                    request[key] = {k: v for k, v in context[key].items() if k in available}
     raise ValueError(f"{purpose} failed after three responses: {error} Allowed {field}: {json.dumps(available)}")

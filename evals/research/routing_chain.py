@@ -67,7 +67,7 @@ def evaluate(job):
             'biovideoagent.agents.researcher.curated_sources',return_value=[]):
         try:
             facts = Researcher(object(),max_actions=len(steps)+2).run(
-                root,dict(request=question,engine='v6'), model.ask,lambda *args:None)
+                root,dict(request=question), model.ask,lambda *args:None)
         except BudgetExhausted:
             error = 'budget'
         except ValueError as exc:

@@ -137,14 +137,16 @@ def test_relevance_blocks_irrelevant_abstract_and_agent_switches_back(tmp_path):
 
 def test_planner_contract_names_validation_limits():
     def ask(purpose, prompt, context):
+        if purpose == "lesson_archetype":
+            return {"archetype": "flow_chain"}
         if purpose == "scene_plan_review":
             return {"decision": "PASS"}
         assert "never produce more than three" in prompt
         assert "2–4 short diagram_labels" in prompt
         assert "condition_label of 1–48 characters" in prompt
         assert context["timing"]["allowed_scene_counts"] == [4, 5]
-        return {"entity_style_guide": STYLE, "scenes": [SCENE] * 4}
-    result = plan({"duration": 24, "scene_max_duration": 6, "backend": "auto"}, FACTS, ask)
+        return {"entity_style_guide": STYLE, "scenes": [SCENE | {"archetype": "flow_chain"}] * 4}
+    result = plan({"request": "Show a state change.", "duration": 24, "scene_max_duration": 6, "backend": "auto"}, FACTS, ask)
     assert len(result["scenes"]) == 4
 
 def test_code_transport_fence_does_not_change_python():

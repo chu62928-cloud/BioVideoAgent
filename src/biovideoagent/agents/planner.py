@@ -8,26 +8,19 @@ from ..planning.audit import (
 )
 from ..planning.constraints import PlanStructureError
 from ..planning.guidance import (
-    AUTO_TEACHING_ROUTE,
     CAUSAL_SEQUENCE,
     DIAGRAM,
-    DIAGRAM_CLARITY,
-    DIAGRAM_LABEL_POLICY,
+    PRESERVE_GENERATIVE,
+    SLOT_ALLOCATION,
     GENERATIVE,
-    MICROSCOPIC_STRUCTURE,
     MIN_SCENE_DURATION,
     MODALITY_BUDGET_GUIDANCE,
-    PLAN_AUDIT,
     PLUGIN_AUDIT_PROMPT,
     PLUGIN_PLAN_PROMPT,
-    PRESERVE_GENERATIVE,
-    REGISTERED_SCOPE,
     ROUTING_TAXONOMY,
     SCALE_SEPARATION,
     SCENE_COUNTS,
-    SCIENCE_RULES,
-    SLOT_ALLOCATION,
-    VISUAL_LIMITS_RULES,
+    TRANSPORT_GUIDANCE,
 )
 from ..planning.structured_decision import choose_enum
 
@@ -51,19 +44,13 @@ from ..planning.visual_limits import (
     storyboard_visual_intent_blockers,
     visual_limit_blockers,
 )
-from ..rendering.diagram_ir import DIAGRAM_CAPABILITIES
 from ..retrieval.scene_evidence import attach_evidence_questions
 from ..review.scene_relations import (
-    RELATION_PROMPT,
-    SPECIMEN_GUIDANCE,
     apply_relation_repair,
     relation_targets,
 )
-from ..review.visible_relations import CAPABILITIES as VISIBLE_CAPABILITIES
 from ..state import digest
 from ..workflows.plan_patch import (
-    CONTRACT,
-    FIELDS,
     apply_plan_patch,
     causal_state_scope,
     repair_scope,
@@ -107,191 +94,53 @@ class Planner:
         return storyboard
 
 
-def _legacy_plan_prompt(manifest):
-    prompt = """Build a storyboard using only frozen claims. Follow facts.lesson_scope when supplied: depict given conditions as established at the opening and finish at the requested endpoint. Return JSON {entity_style_guide:[{entity,geometry,color,layer_order?}],scenes:[{
-title, design, duration, modality_route, archetype, unsupported_reason?, visual_scale?, view_mode?, route_reason, diagram_labels:[string],
-states:[{state_id,start,end,condition_label,visual_state}], captions:[{text,state_id}],
-observable_contract:{claim_ids,initial_state,visible_action,end_state,forbidden_errors}}]}.
-For PROGRAMMATIC_DIAGRAM select a registered archetype for every scene; only if a necessary capability is absent, use unsupported with a precise unsupported_reason. For GENERATIVE_VISUAL set archetype to natural_motion.
-Specify the supported movement and geometry of the selected mode in the contract.
-For real organisms and organs describe each visual as an organism silhouette; reserve symbols for abstract entities. For curtain_cover, design and observable_contract must assign exactly one fixed reference and one moving cover. Keep contextual anatomy in captions or optional peripheral indicators; do not require another nested background layer. Apply the registered mode guide separately to net migration and equilibrium; logical left/right sampling regions in one continuous medium share the background. Honor visual_conventions for all labels, opening states, colors and motion. For an 18-second single mechanism prefer two compact scenes. Add scenes only for new teaching events.
-Available capabilities: """ + str(manifest) + """
-Select the simplest registered mechanism that directly shows the requested observable change. When one mechanism can carry the whole lesson, keep that archetype and the same subjects through all scenes, including setup and recap. Treat upstream triggers and downstream effects as timed auxiliary cues or captions; do not invent separate signal-path, molecular machinery or natural footage scenes for context. A schematic observation of the target in a fixed view can use an anatomical parameterized plugin. Choose natural video for a required natural observation. When the previous shot already reached its endpoint, the next shot inherits that endpoint in its initial_state, first visible_state, entities and caption. Represent an ongoing process at that endpoint with a new observation of its motion; avoid replaying the preceding approach. Use each plugin's actual input vocabulary to constrain visible commitments. For spatial_gradient promise only circle, square or diamond in design, style guide and observable contract. If concentrations reach equilibrium, reserve a distinct final state (typically the last 20-30 percent) for the equalized distribution, with a condition_label such as Concentrations equalized. Synchronize reaching the endpoint with that label. For a natural observation, use natural morphology and lighting without artificial palette changes, annotations or overlay arrows.
-Prefer a single compiled panel. Start with the initial state and animate the mechanism, using timed labels for context. Avoid decorative panels or separate gauges. Use short English entity names and put teaching roles in role or labels. For registered shots set presentation={simultaneous_panels:1,renderer:"compiled",spanning_entities:[]}.
-When a teaching claim requires an increase or decrease in horizontal size across two states of one subject in a comparable view, declare observable_contract.relative_width with subject, reference (another identifiable structure of stable size), direction (increase or decrease), start and end in scene seconds. Use only for two visibly resolvable widths. Set fixed_framing=true when the reference must retain its on-screen size and viewpoint. Set monotonic=true when a one-way change throughout the interval matters. Split multi-phase responses into distinct shots when needed.
-For a flat diagram whose educational goal requires a connected branching path entering each depicted
-region, or an interface that must follow a visible region boundary, declare observable_contract.visible_relations.
-Each row has id, kind (terminal_inside or boundary_follows), source and target (distinct exact style guide
-entities with unique flat colors), targets (number of separate target regions), start and end in scene seconds.
-For a palette-bound arrival that must coincide with a teaching beat, use kind first_arrival, one moving source and one fixed target, targets=1, and the earliest/latest allowed arrival times in seconds. Both fills must be visible from frame zero. For boundary_follows include side (top, bottom, left, right in the image). Use only when the visible relation
-is scientifically required. A terminal_inside relation needs one continuous path with a distinct terminal
-inside each target. Both relations are measured on actual frames and can be implemented with freeform geometry.
-When a required viewpoint intentionally partially covers another structure, declare
-observable_contract.allowed_projection as [{front,back,start,end,reason}] using exact style entity names
-and scene seconds. Only declare a scientifically justified projection. Review the relative positions
-and contours of the key visible entities against the textbook morphology reference.
-For an incoming cut that changes condition, viewpoint, restarts time or skips ahead, declare
-observable_contract.transition={kind:condition_change|view_change|replay|time_jump,
-allowed_change:string,cue:string}. Use a short, specific viewer-facing cue in the lesson language.
-For condition changes, changed_population_ids may list only populations whose quantity or region
-is explicitly changed by the declared condition and supported by frozen facts. Carry all unaffected
-state through the cut. For ordinary continuity omit transition. Align the first frame of every
-caption or state label asserting an outcome with the observable event. When a later shot shows
-a process again from its earlier state at a new scale, declare replay and visibly cue the reset.
-Compose around the mechanism and its smallest important feature. Use a compact stable symbol key
-for repeated identities and reserve simultaneous leaders for spatial relationships.
-Choose any allowed_scene_counts value from timing. Use integer durations within
-min_scene_duration_by_modality and max_scene_duration. A diagram can use 3 seconds
-and a generated scene needs at least 4 seconds. Aim for total_duration when feasible. When timing supplies a
- duration_range, any total within those inclusive bounds is valid. Otherwise match
- total_duration exactly. If a duration is invalid, redistribute seconds among adjacent
-scenes and update affected state endpoints while preserving their intended order.
-On revision, make the smallest local edits required by the latest feedback.
-For semantic revision, act only on the supplied blocker issues. Preserve valid,
-unflagged scenes and their cause-to-effect order. Change the count,
-duration or position of a scene only when necessary to resolve a blocker, and
-retain the causal sequence when reallocating time.
-The validator permits one to three timed caption cues per scene. Prefer two concise
-captions, and never produce more than three. Merge closely related explanations
-rather than adding cues. Use plain diagram_labels, 1–35 characters
-each, and an empty list for generated visuals. Use at most four chronological
-non-overlapping states with distinct IDs and condition_label of 1–48 characters.
-Each scene needs at least one state, partitioning all time from zero to full length
-with exact boundaries, no holes or overlap. Write the opening pose once as
-observable_contract.initial_state and omit visual_state from the first state; the
-system copies it to that state. If supplied, both fields must describe the same
-static opening pose in meaning. Describe only the landmarks and states needed to render and review the pose.
-Describe only what is already visible at the start of each state. Write captions
-with text and state_id only, omitting start and end. The system uses the referenced
-state interval, splitting shared windows sequentially. Omit state_id only for a
-caption valid throughout the shot. Every caption must describe the visible state
-or dominant action in that shot. Reserve captions about other actions for the
-shots that depict those actions.
-Use a dedicated generated shot for natural macro action. Show its causal
-mechanism separately using the same modality taxonomy.
-Declare visual_scale micro_cellular for microscopic diagrams and macro_organism for
-macroscopic subjects including anatomical schematics. Give visible nested style entities
-a unique positive layer_order from outermost to innermost and name them in the scene contract.
-Omit layer_order for sibling structures, signals, paths, stimuli and other non-nested objects.
-For opposing responses to different conditions, show each condition before its response.
-A mechanism recap can compare two explicitly labeled conditions side by side. Do not animate
-one condition becoming the other without a visible causal cue. Declare which structure
-changes, which landmarks persist, and how far the evidence supports the change.
-Use distinct flat HEX fills for microscopic layers and realistic external forms.
-On a dark canvas, every visible entity, including the outermost boundary, needs
-relative luminance of at least 0.06. Keep hue consistent with scene descriptions
-and increase lightness for very dark colors. Give consecutive nested layers clearly
-different hue or brightness, avoiding neighboring shades that read as one layer.
-Define one shared palette with 1–12 unique task entities, shape/geometry descriptions
-and #RRGGBB colors. Each repeated entity keeps its geometry and color across routes.
-Check these counts and ranges before returning JSON.
-Every frozen claim ID MUST be covered; group compatible claims in a diagram if necessary.
-Before replying, verify that no supplied claim ID was omitted. Each scene
-must visibly change over time.
-Chemical notation is allowed. Omit measurements. No labels
-in generated Wan visuals. For comparison diagrams show both subjects from frame zero,
-use one color and the declared geometry per entity class, and include only structures
-supported by the frozen facts. A natural_motion lesson may use natural video throughout.
-If require_mixed is true, include at least one generated scene within the configured cap. For the manim backend use
-only diagrams. Make labels and numbers separate timed captions; keep them brief.
-Use the requested language for titles and captions. Do not invent numeric data.
-For a qualitative comparison use clearly stated relative conditions and no invented
-axis values. An explanatory caption supplements a visible mechanism. For a genuine
-change of conditions within the scene, declare non-overlapping states and bind any
-state-specific captions to their state_id (omit it for all-scene captions).
-""" + "\n" + DIAGRAM_LABEL_POLICY + ROUTING_TAXONOMY + "\n" + DIAGRAM_CLARITY + "\n" + PRESERVE_GENERATIVE + "\n" + SCALE_SEPARATION + "\n" + SLOT_ALLOCATION + "\n" + CAUSAL_SEQUENCE + "\n" + MICROSCOPIC_STRUCTURE
-    prompt += """\nUse any visual_morphology_reference as anatomical grounding for the style guide. The biological scale is determined by the visible subject, independent of stylization. Use macro_organism and view_mode=schematic for organ-level internal schematics; a cross-section does not make an organ cellular.
-For a continuing subject, include observable_contract.subject_ids in BOTH shots listing its
-exact physical entity names from entity_style_guide. Localized prose alone cannot bind the subject.
-Prefer the immediately preceding compatible generated shot. Set continuity_from_scene_id
-to an earlier generated scene ID when the same physical
-subject persists and the prior end pose directly matches this initial state, even
-across intervening diagram shots. Otherwise set null. Reuse the exact shared entity
-colors and boundary definitions across generated views of the same subject."""
-    prompt += "\n" + DIAGRAM_CAPABILITIES + """
-For every diagram supply observable_contract.presentation with simultaneous_panels,
-renderer (compiled or freeform), and spanning_entities (exact visible labels for
-structures required to physically span a separate divider). The divider and its enclosing
-outline are boundaries. List only a distinct structure crossing the boundary; use [] if none is required."""
-    prompt += "\nUse the smallest eligible scene count that clearly covers all facts. Integrate comparisons or optional context into the current timeline wherever possible. Prefer a continuous sequence that preserves entity states; each shot should advance the requested explanation. Use stable machine IDs throughout. Before returning, check every event against the preceding state and every closing state against the next opening."
-    prompt += (" For a directed transfer or regulation between rigid subjects, plan for the flow_chain "
-               "compiler. Keep node identities and positions stable. Each relation has one positive-duration "
-               "activation window: begin with an empty gap, grow the oriented edge as the transfer travels, "
-               "then retain it. Reveal role labels at declared state boundaries. Use energy, matter, signal or "
-               "inhibition semantics. Only request additional instruments or geometry when the teaching goal "
-               "requires them. Use English common names and visible morphology in the style guide.")
-    prompt += (" For rigid flow subjects use only {entity,role,color_hint} in the style guide, color_hint in hex. "
-               "Use beats:[{claim_id}] to cite every depicted claim including static context. The compiler derives "
-               "claim_ids and each entity end from its last event or opening. Omit these derived fields. "
-               "The flow compiler supports rigid nodes, four directed edge types, hidden or dim initial edges and role labels. "
-               "Build within these primitives. Limit the lesson to the request. Explicit omissions in allowed_simplifications "
-               "exclude those mechanisms and their entities from all shots.")
-
-    prompt += "\n" + RELATION_PROMPT + "\n" + SPECIMEN_GUIDANCE + "\n" + MODALITY_BUDGET_GUIDANCE
-    prompt += """
-For a new causal sequence author the timed entity events first. On each effect event add
-caused_by:[driver_entity_id,driver_state] pointing to its immediate visible predecessor.
-Its claim_id must support that dependency. The compiler derives causal_links from these events.
-Leave the separate causal_links list empty when using caused_by. Use independently supported
-multiple causes only when needed. An upstream cause connected via an intermediate event needs
-no duplicate direct edge to the final outcome. Write captions, action and end_state from this
-timeline, placing outcomes only after their prerequisites. For a comparison without causation
-no dependency is needed."""
-    prompt+="\n"+REGISTERED_SCOPE
-    return prompt
-
-
-def plan(task, facts, ask, event=None, *, morphology_reference=(), event_references=(),
-         visual_intent=None, preflight_only=False):
-    from ..harness.archetypes import VISUAL_CAPABILITIES, ArchetypeRegistry
+def _select_plugins(task, registry, intent, timing, ask):
+    """Limit the planning context to renderers allowed by user intent and quotas."""
+    from ..harness.archetypes import VISUAL_CAPABILITIES
     from ..harness.visual_limits import FLAG_KEYS
-    intent = visual_intent or {}
-    registry = ArchetypeRegistry()
     manifest = registry.capability_manifest()
     compiled_names = registry.compiled_plugins()
-    plugin_limits = {name: row["visual_limits"] for name, row in manifest.items()}
-    limits = _wan_limits(task.get("budget_overrides"))
-    ceiling = task.get("scene_max_duration", 10)
-    require_mixed = task.get("require_mixed", False)
-    diagram_min = MIN_SCENE_DURATION[DIAGRAM]
-    extra = MIN_SCENE_DURATION[GENERATIVE] - diagram_min if require_mixed else 0
-    duration_range = _duration_range(task)
-    minimum, maximum = duration_range or (task["duration"], task["duration"])
-    allowed_counts = [count for count in SCENE_COUNTS
-                      if (not require_mixed or count >= 2)
-                      and diagram_min * count + extra <= maximum and minimum <= ceiling * count]
-    if not allowed_counts:
-        raise ValueError("Duration cannot be split within the eligible scene duration bounds")
-    caps = {count: 0 if task["backend"] == "manim" else compute_max_generative_scenes(limits, count)
-            for count in allowed_counts}
-    if require_mixed and not any(caps.values()):
-        raise ValueError("Mixed storyboard requires budget for one generated scene and one retry")
-    timing = {"max_generative_scenes": caps, "wan_budget": limits, "allowed_scene_counts": allowed_counts, "min_scene_duration_by_modality": MIN_SCENE_DURATION,
-              "max_scene_duration": ceiling, "total_duration": task["duration"]}
-    if duration_range is not None:
-        timing["duration_range"] = duration_range
-    prompt = ""
+    strategy = task.get("render_strategy", "auto")
+    limits = timing["wan_budget"]
+    ceiling = timing["max_scene_duration"]
+    counts = timing["allowed_scene_counts"]
+    natural_caps = {n: max(0, min(n, limits["wan_i2v_limit"] - 1, limits["wan_t2i_limit"])) for n in counts}
+    low, high = timing.get("duration_range", (timing["total_duration"],) * 2)
+    natural_counts = [n for n in counts if natural_caps[n] == n and MIN_SCENE_DURATION[GENERATIVE] * n <= high]
+    # Reserve the opening observation before assigning the remaining time to diagrams.
+    diagram_ceiling = ceiling if "scene_max_duration" in task else 11
+    observation_counts = [n for n in SCENE_COUNTS if n >= 2 and compute_max_generative_scenes(limits, n)
+                          and 4 + MIN_SCENE_DURATION[DIAGRAM] * (n - 1) <= high
+                          and low <= 5 + diagram_ceiling * (n - 1)]
     primary = None
-    mixed_observation=False
-    fastpath = task.get("engine") == "v6" and not require_mixed
-    if fastpath:
-        capabilities = {key: value["summary"] for key, value in manifest.items()}
-        support = {key: value["capabilities"] for key, value in manifest.items()}
-        strategy = task.get("render_strategy", "auto")
-        if task["backend"] == "manim" or strategy == "grounded_schematic":
-            eligible = compiled_names
-        elif strategy == "natural_motion":
+    mixed_observation = False
+    required = frozenset()
+    if task.get("require_mixed"):
+        chosen = manifest
+        selected_route = "mixed"
+    else:
+        eligible = set(compiled_names)
+        if strategy == "natural_motion":
+            if not natural_counts:
+                raise ValueError("Insufficient generation budget for natural motion and one retry")
             eligible = {"natural_motion"}
-        else:
+        elif task["backend"] == "auto" and strategy == "auto" and (natural_counts or observation_counts):
             eligible = registry.plugin_names()
+        capabilities = {k: manifest[k]["summary"] for k in sorted(eligible)}
+        support = {k: manifest[k]["capabilities"] for k in capabilities}
+        plugin_limits = {k: manifest[k]["visual_limits"] for k in capabilities}
+        choices = [key for key in capabilities if key != "natural_motion" or natural_counts]
+        if "natural_motion" in eligible and observation_counts and strategy == "auto":
+            choices.append("observation_then_mechanism")
+        if eligible & compiled_names:
+            choices.append(None)
         check_visual_intent_capabilities(intent, {name: manifest[name] for name in sorted(eligible)})
-        required = frozenset()
         preferences = frozenset()
         matching = set(eligible)
         selection_context = {"request": task["request"], "capabilities": capabilities,
                              "plugin_support": support, "known_visual_requirements": sorted(VISUAL_CAPABILITIES),
                              "visual_limits": plugin_limits, "known_visual_features": FLAG_KEYS,
-                             "render_strategy": task.get("render_strategy", "auto"), **deepcopy(intent)}
+                             "render_strategy": strategy, **deepcopy(intent)}
         def selection_problem(reply, choice):
             nonlocal required, matching, preferences
             requirements = reply.get("required_capabilities", [])
@@ -342,29 +191,20 @@ def plan(task, facts, ask, event=None, *, morphology_reference=(), event_referen
             "Use JSON null for several compiled plugins. Set the flag true only for a requested naked-eye external "
             "observation. Microscopic surface cells and apertures and internal mechanisms require compiled diagrams. "
             "Choose observation_then_mechanism only for a requested external observation followed by an internal explanation.",
-            selection_context, "archetype", [*capabilities, "observation_then_mechanism", None],
+            selection_context, "archetype", choices,
             selection_problem, compiled_only={"natural_motion", "observation_then_mechanism"},
         )
-        mixed_observation=primary=="observation_then_mechanism"
+        mixed_observation = primary == "observation_then_mechanism"
         if mixed_observation:
-            if "scene_max_duration" not in task:
-                ceiling=max(ceiling,11)
-                timing["max_scene_duration"]=ceiling
-            primary=None
-        if primary is not None and primary not in manifest:
-            raise ValueError("Unknown primary lesson archetype")
-        strategy=task.get("render_strategy","auto")
-        if strategy=="natural_motion":
-            primary="natural_motion"
-            mixed_observation=False
-        elif strategy=="grounded_schematic" and primary in (None,"natural_motion"):
-            primary=None
-            mixed_observation=False
-            prompt+=" Use a registered schematic plugin with a 2D textbook cross-section."
-        if primary=="natural_motion":
-            timing["max_generative_scenes"]={n:min(n,limits["wan_i2v_limit"]-1,limits["wan_t2i_limit"]) for n in allowed_counts}
-    auto_route=task.get("render_strategy","auto")=="auto" and task.get("engine")=="v6"
-    if fastpath:
+            timing["max_scene_duration"] = diagram_ceiling
+            timing["allowed_scene_counts"] = observation_counts
+            timing["max_generative_scenes"] = dict.fromkeys(observation_counts, 1)
+            primary = None
+        if primary == "natural_motion":
+            timing["max_generative_scenes"] = {n: n for n in natural_counts}
+            timing["allowed_scene_counts"] = natural_counts
+        elif not mixed_observation:
+            timing["max_generative_scenes"] = dict.fromkeys(counts, 0)
         if primary:
             chosen = {primary: manifest[primary]}
         else:
@@ -376,18 +216,67 @@ def plan(task, facts, ask, event=None, *, morphology_reference=(), event_referen
         if not chosen or (mixed_observation and len(chosen) == 1):
             raise CapabilityGap(required, support)
         selected_route = "observation_then_mechanism" if mixed_observation else primary or "compiled_plugins"
-        plugin_context = {"selected_route": selected_route,
-                          "capability_manifest": {k:v["summary"] for k,v in chosen.items()},
-                          "required_capabilities": sorted(required)}
-        prompt = PLUGIN_PLAN_PROMPT
-    else:
-        prompt = _legacy_plan_prompt(manifest) + VISUAL_LIMITS_RULES + prompt
-        if auto_route:
-            prompt += "\n" + AUTO_TEACHING_ROUTE
-    check_visual_intent_capabilities(intent, chosen if fastpath else manifest)
+    check_visual_intent_capabilities(intent, chosen)
+    context = {"selected_route": selected_route,
+               "capability_manifest": {k: v["summary"] for k, v in chosen.items()},
+               "required_capabilities": sorted(required)}
+    return chosen, context, primary, mixed_observation
+
+
+def plan(task, facts, ask, event=None, *, morphology_reference=(), event_references=(),
+         visual_intent=None, preflight_only=False):
+    from ..harness.archetypes import ArchetypeRegistry
+    from ..workflows.task import validate_route
+    validate_route(task)
+    intent = visual_intent or {}
+    registry = ArchetypeRegistry()
+    limits = _wan_limits(task.get("budget_overrides"))
+    ceiling = task.get("scene_max_duration", 10)
+    require_mixed = task.get("require_mixed", False)
+    diagram_min = MIN_SCENE_DURATION[DIAGRAM]
+    extra = MIN_SCENE_DURATION[GENERATIVE] - diagram_min if require_mixed else 0
+    duration_range = _duration_range(task)
+    minimum, maximum = duration_range or (task["duration"], task["duration"])
+    allowed_counts = [count for count in SCENE_COUNTS
+                      if (not require_mixed or count >= 2)
+                      and diagram_min * count + extra <= maximum and minimum <= ceiling * count]
+    if not allowed_counts:
+        raise ValueError("Duration cannot be split within the eligible scene duration bounds")
+    caps = {count: 0 if task["backend"] == "manim" else compute_max_generative_scenes(limits, count)
+            for count in allowed_counts}
+    if require_mixed and not any(caps.values()):
+        raise ValueError("Mixed storyboard requires budget for one generated scene and one retry")
+    timing = {"max_generative_scenes": caps, "wan_budget": limits, "allowed_scene_counts": allowed_counts, "min_scene_duration_by_modality": MIN_SCENE_DURATION,
+              "max_scene_duration": ceiling, "total_duration": task["duration"]}
+    if duration_range is not None:
+        timing["duration_range"] = duration_range
+    chosen, plugin_context, primary, mixed_observation = _select_plugins(task, registry, intent, timing, ask)
+    plugin_limits = {name: row["visual_limits"] for name, row in chosen.items()}
+    ceiling = timing["max_scene_duration"]
+    auto_route = task.get("render_strategy", "auto") == "auto"
+    prompt = PLUGIN_PLAN_PROMPT
+    audit_prompt = PLUGIN_AUDIT_PROMPT
+    if primary and "selective_transport" in chosen[primary]["capabilities"]:
+        prompt += "\n" + TRANSPORT_GUIDANCE
+        audit_prompt += """
+For transport, check source and destination compartments, gradient and net flow when specified.
+For PROGRAMMATIC_DIAGRAM keep continuity_from_scene_id null and preserve shared geometry, ordered layers and topology.
+Missing required anatomy is a blocker. Require clear observable phase order."""
+    if require_mixed:
+        guidance = ("\nInclude both natural_motion and compiled diagrams. Declare a view_change at every "
+                    "modality cut with allowed_change and a visible cue.\n" +
+                    "\n".join((ROUTING_TAXONOMY, SCALE_SEPARATION, MODALITY_BUDGET_GUIDANCE,
+                               PRESERVE_GENERATIVE, SLOT_ALLOCATION, CAUSAL_SEQUENCE)))
+        prompt += guidance
+        audit_prompt += guidance + """
+Separate microscopic mechanisms from external movement as a mandatory rejection criterion. If a required
+action has no dedicated shot or mixes both scales, return
+REVISE and direct a split. Check the connected microscopic mechanism chain before its dependent macro outcome.
+Reject reversed cause and response. The driver must start before or alongside the response.
+Keep precise relationships measurable. Never require their reassignment to generation."""
     if preflight_only:
         return {"status": "VISUAL_INTENT_FEASIBLE", **deepcopy(intent),
-                "eligible_plugins": sorted(chosen if fastpath else manifest)}
+                "eligible_plugins": sorted(chosen)}
     if intent:
         prompt += (" Show each non_negotiable_visual_events item as a visible object or event. "
                    "Only omit genuinely auxiliary details. Do not move a required visual into captions or labels.")
@@ -402,12 +291,7 @@ def plan(task, facts, ask, event=None, *, morphology_reference=(), event_referen
     while attempt + semantic_reviews + 2 <= max_calls:
         attempt += 1
         context = {"task": task, "facts": facts, "timing": timing, "feedback": feedback,
-                   "visible_measurement_capabilities": VISIBLE_CAPABILITIES,
-                   "visual_limits": {key: plugin_limits[key] for key in chosen} if fastpath else plugin_limits,
-                   **deepcopy(intent)}
-        if fastpath:
-            context.pop("visible_measurement_capabilities")
-            context.update(plugin_context)
+                   "visual_limits": plugin_limits, **plugin_context, **deepcopy(intent)}
         if event_references:
             context["verified_source_events"] = [{k: r[k] for k in ("claim_id", "event", "seconds", "source")}
                                                  for r in event_references]
@@ -547,13 +431,13 @@ coherent, explain the dependency in replan_reason.""",
             storyboard = _validate_normalized_plan(normalized, normalizations, facts, task["duration"],
                                                   task["backend"], ceiling, require_mixed=require_mixed, budget_config=limits,
                                                   duration_range=duration_range)
-            if fastpath:
-                unknown = [dict(scene_id=shot["scene_id"],field="archetype",got=shot.get("archetype"),
-                                expected=f"one of {sorted(chosen)}")
-                           for shot in storyboard["scenes"] if shot.get("archetype") not in chosen]
-                if unknown:
-                    raise PlanStructureError(unknown)
-                validate_teaching_route(storyboard["scenes"],primary,mixed_observation)
+            unknown = [dict(scene_id=shot["scene_id"],field="archetype",got=shot.get("archetype"),
+                            expected=f"one of {sorted(chosen)}")
+                       for shot in storyboard["scenes"] if shot.get("archetype") not in chosen]
+            if unknown:
+                raise PlanStructureError(unknown)
+            if not require_mixed:
+                validate_teaching_route(storyboard["scenes"], primary, mixed_observation)
             if auto_route:
                 for left,right in zip(storyboard["scenes"],storyboard["scenes"][1:]):
                     if left["modality_route"]!=right["modality_route"]:
@@ -561,10 +445,9 @@ coherent, explain the dependency in replan_reason.""",
                         if transition.get("kind")!="view_change" or transition_problem(transition):
                             raise PlanStructureError([dict(scene_id=right["scene_id"],field="observable_contract.transition",
                                 got=transition,expected="view_change with allowed_change and visible cue at the modality cut")])
-            if primary and (primary=="natural_motion" or all(s["modality_route"]==DIAGRAM for s in storyboard["scenes"])):
-                mismatch = [s for s in storyboard["scenes"] if s.get("archetype") != primary]
-                if mismatch:
-                    raise PlanStructureError([{"scene_id":s["scene_id"],"field":"archetype","got":s.get("archetype"),"expected":primary} for s in mismatch])
+            storyboard["max_generative_scenes"] = min(
+                storyboard["max_generative_scenes"], timing["max_generative_scenes"].get(len(storyboard["scenes"]), 0)
+            )
         except PlanStructureError as error:
             if causal_state_scope(error.errors):
                 max_structure_retries = max(max_structure_retries, 5)
@@ -583,8 +466,7 @@ coherent, explain the dependency in replan_reason.""",
                 )
             quota_error = next((row for row in error.errors if row["field"] == "max_generative_scenes"), None)
             if quota_error:
-                limit = 0 if task["backend"] == "manim" else compute_max_generative_scenes(
-                    limits, len(normalized["scenes"]))
+                limit = timing["max_generative_scenes"].get(len(normalized["scenes"]), 0)
                 feedback["instruction"] = (
                     (feedback.get("instruction", "") + " ").lstrip()
                     + f"Use at most {limit} generated shots. Merge closely coupled same-phase mechanisms "
@@ -624,7 +506,7 @@ coherent, explain the dependency in replan_reason.""",
         maximum = storyboard["max_generative_scenes"]
         quota = {"current_generative_scenes": current, "max_generative_scenes": maximum,
                  "remaining_generative_slots": max(0, maximum - current)}
-        audit_context = {"mixed_observation":mixed_observation, "capability_manifest":manifest, "task": audit_task, "fact_sheet": facts, "current_proposal": storyboard, **quota}
+        audit_context = {"mixed_observation":mixed_observation, "task": audit_task, "fact_sheet": facts, "current_proposal": storyboard, **quota}
         audit_context["visual_limits"] = {s["archetype"]: plugin_limits[s["archetype"]]
                                           for s in storyboard["scenes"] if s.get("archetype") in plugin_limits}
         if primary:
@@ -632,21 +514,18 @@ coherent, explain the dependency in replan_reason.""",
         if morphology_reference:
             audit_context["visual_morphology_reference"] = morphology_reference
         audit_context.update(deepcopy(intent))
-        if fastpath:
-            audit_context.update(plugin_context)
-            fidelity = ("\nIndependently require visible coverage of each non_negotiable_visual_events item. "
-                        "Treat title, labels and captions without a corresponding object or action as a blocking omission."
-                        if intent else "")
-            raw_audit = ask("scene_plan_review", PLUGIN_AUDIT_PROMPT + fidelity, audit_context)
-        else:
-            raw_audit = ask("scene_plan_review", PLAN_AUDIT + VISUAL_LIMITS_RULES + (AUTO_TEACHING_ROUTE if auto_route else "") + "\nCheck each shot against the request spans in fact_sheet.lesson_scope. Check that any depicted onset was requested and the final outcome stays within the endpoint.\n" + SPECIMEN_GUIDANCE + "\n" + VISIBLE_CAPABILITIES + "\nThe continuity_from_scene_id field is a generated-video input frame pointer. An adjacent diagram inherits subject states via entity_states. Evaluate diagram cuts using the prior ending and next opening only. A null generated-video pointer on diagrams is required. When blockers can be fixed locally, include repair_targets:[{issue:1-based blocker index,scene_id,field}] covering each blocker. Choose field exclusively from " + ", ".join(sorted(FIELDS | {"observable_contract." + k for k in CONTRACT})) + ". Only cite frozen claims. Include each dependent field that needs correction. For global replanning omit targets.\nReject unsupported allowed_projection exceptions. Use renderer_evidence when present. Relative width is measured directly on rendered pixels for either backend; it does not require compiler-bound contours.  If a diagram depends on visible branch entry or a shared interface that fits the visible_relations schema, require its declaration; do not accept a visual claim with no measurable relation. A required contact or separation measurement needs compiler-bound contours; flag a conflicting freeform or generated route. Distinguish required scientific relationships from an arbitrary drafting choice. The subject must be recognizable from its identifying landmarks without reading the labels. Flag a route mismatch that prevents the stated teaching goal; request a feasible representation or split complementary goals across shots while retaining every fact. For separately narrated cause and effect, compare causal_links with the claims, captions and actual entity-state times. Flag missing drivers or omitted links for causal steps that need to be visibly distinguished. Evaluate whether recognizable geometry or measurable precision is the teaching objective; require a feasible renderer and explicit route reason." + "\n" + DIAGRAM_CAPABILITIES + "\nCheck declared presentation against required visible spatial relations and simultaneous comparisons. Reject a sequential substitute for an essential simultaneous comparison. Compare each entity opening, timed change and end to the prose initial_state, visible_action and end_state in the same shot. Reject contradictory requirements for the same contour or gate, including a static state paired with an approach, opening or release." + "\n" + MODALITY_BUDGET_GUIDANCE + SCIENCE_RULES, audit_context)
+        audit_context.update(plugin_context)
+        fidelity = ("\nIndependently require visible coverage of each non_negotiable_visual_events item. "
+                    "Treat title, labels and captions without a corresponding object or action as a blocking omission."
+                    if intent else "")
+        raw_audit = ask("scene_plan_review", audit_prompt + fidelity, audit_context)
         audit = _grade_plan_audit(raw_audit)
         conflicts = renderer_measurement_conflicts(storyboard)
         if conflicts:
             audit["decision"] = "REVISE"
             audit["blocker_issues"].extend(conflicts)
         limit_blockers = visual_limit_blockers(storyboard, plugin_limits)
-        limit_blockers.extend(storyboard_visual_intent_blockers(storyboard, intent, manifest))
+        limit_blockers.extend(storyboard_visual_intent_blockers(storyboard, intent, chosen))
         if limit_blockers:
             audit["decision"] = "REVISE"
             audit["blocker_issues"].extend(limit_blockers)

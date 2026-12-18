@@ -35,7 +35,7 @@ class Code2VideoAdapter:
                        'Keep all text and objects in frame. Target the specified total duration.')
             if self.feedback:
                 prompt += '\nRevise only this scene, preserving its claim IDs and adjacent continuity:\n' + self.feedback
-            value = gateway.request('deepseek', 'v51_' + self.phase, prompt)
+            value = gateway.request('deepseek', 'adapter_' + self.phase, prompt)
             response = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=value))])
             return response, {}
 

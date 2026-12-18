@@ -47,14 +47,14 @@ def test_null_primary_uses_pure_plugin_planner_and_auditor():
             return {"archetype":None,"explicit_external_macro_observation":False}
         assert context["selected_route"] == "compiled_plugins"
         assert set(context["capability_manifest"]) == compiled
-        assert scene_plan.MICROSCOPIC_STRUCTURE not in prompt and "conduit_flow" not in prompt
+        assert "non-plugin scenes" not in prompt and "conduit_flow" not in prompt
         if purpose == "scene_plan":
             assert prompt == scene_plan.PLUGIN_PLAN_PROMPT
             return draft
         assert purpose == "scene_plan_review" and prompt == scene_plan.PLUGIN_AUDIT_PROMPT
         assert all(s["continuity_from_scene_id"] is None for s in context["current_proposal"]["scenes"])
         return {"decision":"PASS","blocker_issues":[]}
-    result = scene_plan.plan(TASK | {"engine":"v6"}, FACTS, ask)
+    result = scene_plan.plan(TASK, FACTS, ask)
     assert result["review"]["decision"] == "PASS"
     assert calls == ["lesson_archetype","scene_plan","scene_plan_review"]
 
@@ -96,7 +96,7 @@ def test_textbook_coverage_stops_search_and_excludes_scope_drift(tmp_path, monke
             checks.append({"id":"extra","status":"out_of_scope"})
         return {"coverage":True,"missing_mechanisms":[],"checks":checks}
 
-    result = research_agent.freeze_facts(tmp_path,{"request":"Explain energy transfer.","engine":"v6"},
+    result = research_agent.freeze_facts(tmp_path,{"request":"Explain energy transfer."},
                                          ask,lambda *_:None,retriever=object())
     assert result["verified"] and [c["id"] for c in result["claims"]] == ["c1"]
     assert purposes.count("fact_review") == (2 if scope_repair else 1)

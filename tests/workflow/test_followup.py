@@ -60,14 +60,16 @@ def test_diagram_followup_receives_prior_rolled_back_errors_and_never_replays_fa
 
 def test_plan_and_diagram_prompts_enforce_neutral_structural_labels_and_clean_anchor_clearance():
     prompts = []
-    def ask(_, prompt, __):
+    def ask(stage, prompt, __):
+        if stage == "lesson_archetype":
+            return {"archetype": None}
         prompts.append(prompt)
         raise RuntimeError("Stop after capturing the initial planning request")
 
     with pytest.raises(RuntimeError, match="capturing"):
         scene_plan.plan({"request": "Show renal tracer uptake", "duration": 18, "backend": "auto"},
                         {"claims": [{"id": "c1"}]}, ask)
-    for text in (prompts[0], scene_plan.PLAN_AUDIT):
+    for text in (prompts[0], scene_plan.PLUGIN_AUDIT_PROMPT):
         assert "neutral structure or substance names" in text
         assert "result-state adjectives" in text
         assert "directional action phrases" in text

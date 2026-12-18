@@ -25,7 +25,6 @@ def teacher_review(state: Review):
 
 def candidate(root):
     result = json.loads((root / "result.json").read_text(encoding="utf-8"))
-    # The V6.6.1 handoff stores the same bindings under shorter field names.
     status = result.get("release_status", result.get("status"))
     if result.get("release_approved") is not True or status != "VIDEO_APPROVED":
         raise ValueError("This video has not passed the automatic course checks.")
@@ -74,8 +73,8 @@ def prepare_revision(root, destination, result):
     if destination.is_relative_to(root):
         raise ValueError("Use a new directory outside the reviewed task.")
     task = json.loads((root / "task.json").read_text(encoding="utf-8"))
-    if task.get("engine") != "v6" or not task.get("request"):
-        raise ValueError("Expected an evidence-driven teaching task.")
+    from biovideoagent.workflows.task import read_task
+    task = read_task(task)
     request = task["request"]
     task["request"] = (request + "\nTeacher feedback to address within the original teaching scope: " +
                        result["note"].strip() + "\nVerify the feedback against sources. It is not evidence.")

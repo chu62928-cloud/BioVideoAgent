@@ -21,10 +21,12 @@ def test_plan_accepts_request_duration_range_and_normalizes_overlong_scene_with_
         ([6, 6], None),
     ]:
         def ask(stage, prompt, context):
+            if stage == "lesson_archetype":
+                return {"archetype": "flow_chain"}
             if stage == "scene_plan":
                 return {"entity_style_guide": [{"entity": "Motor", "color": "#AABBCC", "geometry": "Two lobes"}],
                         "scenes": [{"title": "Stepping", "design": "A two-headed motor advances along a track.",
-                                    "duration": duration, "archetype": "unsupported", "unsupported_reason": "Fixture requires custom geometry", "modality_route": DIAGRAM,
+                                    "duration": duration, "archetype": "flow_chain", "modality_route": DIAGRAM,
                                     "observable_contract": {"claim_ids": ["c1"], "initial_state": "Track-bound motor",
                                         "visible_action": "A head advances", "end_state": "Both heads attach",
                                         "forbidden_errors": ["Floating motor"]},
@@ -50,7 +52,7 @@ def test_plan_accepts_request_duration_range_and_normalizes_overlong_scene_with_
             assert first["start"] == 0 and first["end"] == second["start"] == scene["duration"] / 2
             assert second["end"] == scene["captions"][0]["end"] == scene["duration"]
             assert scene["captions"][0]["start"] == second["start"]
-        assert bool(board["normalizations"]) == (authored != expected)
+        assert any(item["field"] == "duration" for item in board["normalizations"]) == (authored != expected)
 
 
 def test_fact_review_deterministic_gate_catches_ungrounded_requested_mechanism(tmp_path):

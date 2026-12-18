@@ -39,7 +39,7 @@ def test_archetype_decision_boundary(choices, expected):
         assert purpose == "scene_plan" and context["selected_route"] == expected
         raise Captured
 
-    task = dict(engine="v6",backend="auto",request="Explain the structure.",duration=15)
+    task = dict(backend="auto",request="Explain the structure.",duration=15)
     with pytest.raises(Captured):
         scene_plan.plan(task,{"claims":[]},ask)
     assert len(calls) == len(choices)
@@ -48,7 +48,7 @@ def test_archetype_decision_boundary(choices, expected):
 def test_archetype_retry_exhaustion_is_bounded():
     replies = iter([{}, {"archetype":[]}, {"archetype":"unknown"}])
     with pytest.raises(ValueError,match=r"lesson_archetype failed after three responses.*Allowed archetype"):
-        scene_plan.plan(dict(engine="v6",backend="auto",request="Explain the structure.",duration=15),
+        scene_plan.plan(dict(backend="auto",request="Explain the structure.",duration=15),
                         {"claims":[]},lambda *_:next(replies))
 
 

@@ -2,24 +2,23 @@
 from pathlib import Path
 import argparse,json,sys,subprocess,hashlib
 from .contracts import schema_validate,write,digest
-from ..legacy.agent import BiologyExpertAgent
+from ..legacy.tool_registry import ToolRegistry
+from ..state import WorkflowState
 from .contract_compiler import ScientificContractCompiler
 from ..review.temporal_validator import TemporalMechanismValidator,MechanismMutationTester
 from ..planning.role_binder import ScientificRoleBinder
 from ..retrieval.observation_adapter import RuntimeObservationAdapter,SemanticObservationAdapter,ObservationMutationTester,merged_coverage
 
-class OfflineGateway:
- def request(self,*args,**kwargs):raise RuntimeError('PAID_REQUESTS_DISABLED: offline CLI')
 def audit(contract,scene,trace,output,review=None,video=None,model=None,contract_review=None):
  schema_validate(contract)
  ids=[o['object_id'] for o in scene.get('objects',[])]
  if len(ids)!=len(set(ids)):raise ValueError('INVALID_SCENE: duplicate object_id')
- agent=BiologyExpertAgent(Path(output)/'workflow',OfflineGateway())
- agent.registry.register('scientific_role_binder',ScientificRoleBinder().bind)
- agent.registry.register('runtime_observation_adapter',RuntimeObservationAdapter().execute)
- agent.registry.register('semantic_observation_adapter',SemanticObservationAdapter().adapt)
- agent.registry.register('observation_mutation_tester',ObservationMutationTester().run)
- call=lambda tool,args,reason:agent._call(tool,args,'Offline contract-to-observation audit',reason)
+ registry = ToolRegistry(WorkflowState(Path(output) / 'workflow' / 'state'), max_calls=4)
+ registry.register('scientific_role_binder',ScientificRoleBinder().bind)
+ registry.register('runtime_observation_adapter',RuntimeObservationAdapter().execute)
+ registry.register('semantic_observation_adapter',SemanticObservationAdapter().adapt)
+ registry.register('observation_mutation_tester',ObservationMutationTester().run)
+ call=lambda tool,args,reason:registry.invoke(tool,args,'Offline contract-to-observation audit',reason)
  bindings=call('scientific_role_binder',{'contract':contract,'scene':scene,'trace':trace},'Match explicit identity/metadata before observing; preserve ambiguous roles.')
  execution=call('runtime_observation_adapter',{'contract':contract,'scene':scene,'trace':trace,'bindings':bindings},'Measure actual participant lifecycle and supported registered relations; never replace full science semantics with prerequisites.')
  semantic=[]

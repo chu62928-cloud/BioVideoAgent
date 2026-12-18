@@ -50,7 +50,7 @@ class ModelGateway:
   os.environ['QWEN_CRITIC_AUDIT_DIR']=str(self.root/'qwen_raw')
   os.environ['CODE2VIDEO_STAGE']=purpose
   import uuid
-  n=len(self.rows)+1;call_id=f'v42_{n:02d}_'+uuid.uuid4().hex[:8]
+  n=len(self.rows)+1;call_id=f'provider_{n:02d}_'+uuid.uuid4().hex[:8]
   rec={'call_id':call_id,'provider':provider,'purpose':purpose,'status':'pending','started':time.time(),'retries':0,'requested_model':os.environ['DEEPSEEK_MODEL' if provider=='deepseek' else 'QWEN_MODEL']}
   self.rows.append(rec);write(self.path,self.rows);start=time.monotonic()
   (self.root/(call_id+'_prompt.txt')).write_text(prompt)

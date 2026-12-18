@@ -36,10 +36,15 @@ def proposal():
 
 def test_plan_review_receives_exact_generative_quota_and_guides_merge_when_full():
     initial = proposal()
+    for shot in initial["scenes"]:
+        shot["archetype"] = "natural_motion" if shot["modality_route"] == "GENERATIVE_VISUAL" else "spatial_gradient"
+        shot.pop("unsupported_reason", None)
+    initial["scenes"][-2]["observable_contract"]["transition"] = {
+        "kind": "view_change", "allowed_change": "Switch from diagram to external view", "cue": "View the whole limb"}
     revised = deepcopy(initial)
     revised["scenes"][2]["observable_contract"]["visible_action"] = (
         "The forelimb bends and rests on the surface in the same continuous action")
-    task = {"request": "Explain limb movement in 20 seconds.", "duration": 20, "backend": "auto"}
+    task = {"request": "Explain limb movement in 20 seconds.", "duration": 20, "backend": "auto", "require_mixed": True}
     n = {"reviews": 0}
     events = []
     def ask(stage, prompt, context):

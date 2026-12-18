@@ -57,13 +57,18 @@ def test_planner_routes_micro_organic_deformation_to_programmatic_and_strips_mac
                        "visible_action":"Transitions","end_state":"Stable shape","forbidden_errors":["No reset"]},
                        "states":[{"state_id":"s1","start":0,"end":6,"condition_label":"Visible","visual_state":"At rest"}],
                        "captions":[{"text":"Transition", "start":0,"end":6}]})
+    for shot in scenes:
+        shot["archetype"] = "natural_motion" if shot["modality_route"] == "GENERATIVE_VISUAL" else "spatial_gradient"
+        shot.pop("unsupported_reason", None)
+    scenes[-1]["observable_contract"]["transition"] = {
+        "kind": "view_change", "allowed_change": "Switch from diagram to external view", "cue": "View the whole limb"}
     def ask(stage,prompt,context):
         assert "micro_cellular" in prompt and "whole organisms or whole organs" in prompt
         if stage == "scene_plan":
             return {"entity_style_guide":guide, "scenes":scenes}
         assert "Never require their reassignment to generation" in prompt and "REVISE" in prompt
         return {"decision":"PASS","blocker_issues":[]}
-    board = scene_plan.plan({"request":"Explain synaptic vesicle budding and limb posture", "duration":18, "backend":"auto"},
+    board = scene_plan.plan({"request":"Explain synaptic vesicle budding and limb posture", "duration":18, "backend":"auto", "require_mixed": True},
                            {"claims":[{"id":"c1"}]}, ask)
     assert [scene.get("visual_scale") for scene in board["scenes"]] == [None,micro,macro]
     assert [scene["entity_style_guide"] for scene in board["scenes"]] == [[guide[0]],[guide[0]],[guide[1]]]

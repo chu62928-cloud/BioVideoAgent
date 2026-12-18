@@ -172,12 +172,13 @@ class LessonRun:
             return context | {"renderer_evidence": finding}
         return context
 
+    def research(self):
+        return Researcher().run(self.root, self.task, self.ask, self.state.event)
+
     def run(self):
         from ..planning.visual_intent import freeze_visual_intent
         from ..review.blind_fidelity import (
-            REPORT_NAME,
             bound_pass,
-            fidelity_status,
             read_report,
         )
         from ..review.evidence_review import EvidenceHold, verify
@@ -194,9 +195,9 @@ class LessonRun:
             self.state.finish(previous | {"task_state": "RESUMABLE", "release_approved": False,
                                           "release_status": "EVIDENCE_REVIEW_REQUIRED",
                                           "acceptance_status": "REVISE", "artifact_class": "UNVERIFIED_DRAFT"})
-        stage, failure, video, media = "research", None, None, None
+        stage = "research"
         try:
-            facts = Researcher().run(self.root, self.task, self.ask, self.state.event)
+            facts = self.research()
             stage = "planning"
             intent = freeze_visual_intent(self.root, self.task["request"], facts, self.ask, self.state.event)
             if not facts.get("claims"):
@@ -212,37 +213,7 @@ class LessonRun:
             stage = "render_and_review"
             storyboard = self.active_storyboard(storyboard)
             from .production import dispatch
-            managed = dispatch(self,storyboard,facts)
-            if managed is not None:
-                return managed
-            scenes = list(storyboard["scenes"])
-            ledger = self.models.ledger
-            try:
-                for index, scene in enumerate(scenes):
-                    pending = [later for later in scenes[index+1:] if not self.state.data["scenes"]
-                               .get(later["scene_id"], {}).get("video")]
-                    generated = sum(later["modality_route"] == GENERATIVE for later in pending)
-                    ledger.first_pass_reserve = {"deepseek": len(pending) * 2 + generated,
-                                                 "qwen": len(pending) + generated,
-                                                 "wan_t2i": generated, "wan_i2v": generated}
-                    ledger.protected_scenes = [later["scene_id"] for later in pending]
-                    self.future_generated_scenes = generated
-                    self.run_scene(self.with_entity_anchors(scene | {"visual_morphology_reference": blueprint}),
-                                   facts, first_pass=True)
-            finally:
-                ledger.first_pass_reserve = {}
-                self.future_generated_scenes = 0
-            for scene in sorted(scenes, key=lambda row: bool(self.state.data["scenes"]
-                                .get(row["scene_id"], {}).get("video"))):
-                self.run_scene(self.with_entity_anchors(scene | {"visual_morphology_reference": blueprint}), facts)
-            self.dispatch_diagram_followups(scenes, facts, blueprint)
-            storyboard = self.try_diagram_replacements(storyboard, facts, blueprint)
-            scenes = self.try_generated_replacements(storyboard, facts, blueprint)["scenes"]
-            if any(self.state.data["scenes"].get(s["scene_id"], {}).get("video") for s in scenes):
-                stage = "stitch"
-                video, media = self.stitch(scenes)
-                if media.get("continuity") and not media["continuity"]["passed"]:
-                    video, media = self.repair_cuts(scenes, facts, blueprint, video, media)
+            return dispatch(self, storyboard, facts)
         except EvidenceHold as error:
             issue = error.report
             outcome = {"task_state": "RESUMABLE", "release_status": issue["status"], "release_approved": False,
@@ -265,33 +236,14 @@ class LessonRun:
             failure = {"stage": stage, "type": type(error).__name__, "reason": str(error)[:1400]}
             self.state.event(stage, "FAILED", failure)
             (self.root / "failure_traceback.txt").write_text(traceback.format_exc(), encoding="utf-8")
-        if (media or {}).get("blind_fidelity", {}).get("verdict") in ("FAIL", "UNMEASURED"):
-            fidelity = media["blind_fidelity"]
-            failure = {"stage": "blind_fidelity_review", "reason": fidelity_status(fidelity), "report": REPORT_NAME}
-        working = self.state.data["scenes"]
-        approved = bool(video and video.name == "final_video.mp4" and working and
-                        all(candidate["passed"] and candidate.get("l0", {}).get("passed") is True
-                            and candidate.get("l1", {}).get("verdict") == "PASS"
-                            for candidate in working.values()))
-        fallback = any(candidate.get("render_mode") == "FALLBACK_ANIMATED_KEYFRAME"
-                       for candidate in working.values())
-        terminal_failure = not approved and self.models.ledger.remaining("deepseek") == 0 and not video
-        outcome = {
-            "task_state": "TERMINAL_APPROVED" if approved else
-                          "TERMINAL_FAILED" if terminal_failure else "RESUMABLE",
-            "release_status": failure["reason"] if failure and failure["stage"] == "blind_fidelity_review" else
-                              "FALLBACK_APPROVED" if approved and fallback else
-                              "VIDEO_APPROVED" if approved else "VIDEO_CANDIDATE" if video else "RENDER_FAILED",
-            "generation_status": "RENDERED" if video else "NOT_RENDERED",
-            "release_approved": approved,
-            "acceptance_status": "VIDEO_APPROVED" if approved and not fallback else "REVISE",
-            "artifact_class": ("APPROVED" if approved else "UNVERIFIED_DRAFT" if video else None),
-            "video_path": video.name if video else None, "video_sha256": digest(video) if video else None,
-            "media": media, "failure": failure, "scenes": working,
-            "cost": self.models.ledger.summary(),
-        }
-        self.state.finish(outcome)
-        return outcome
+            outcome = {
+                "task_state": "TERMINAL_FAILED" if self.models.ledger.remaining("deepseek") == 0 else "RESUMABLE",
+                "release_status": "RENDER_FAILED", "generation_status": "NOT_RENDERED",
+                "release_approved": False, "acceptance_status": "REVISE", "failure": failure,
+                "scenes": self.state.data["scenes"], "cost": self.models.ledger.summary(),
+            }
+            self.state.finish(outcome)
+            return outcome
 
     def try_diagram_replacements(self, board, facts, blueprint):
         return routing.try_diagram_replacements(self, board, facts, blueprint)

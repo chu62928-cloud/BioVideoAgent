@@ -8,7 +8,7 @@ from biovideoagent.agents.planner import plan
 from biovideoagent.planning.validation import validate_plan
 
 FACTS = {"claims": [{"id": "c"}]}
-TASK = {"request": "Show a change in orientation.", "duration": 18, "scene_max_duration": 6, "backend": "auto"}
+TASK = {"request": "Show a change in orientation.", "duration": 18, "scene_max_duration": 6, "backend": "auto", "require_mixed": True}
 
 
 def proposal(durations=(3, 5, 5, 5)):
@@ -16,8 +16,9 @@ def proposal(durations=(3, 5, 5, 5)):
         "entity_style_guide": [{"entity": "Structure", "geometry": "Oval", "color": "#FFFFFF"}],
         "scenes": [{
             "title": "Turning", "design": "The visible structure rotates in place.",
-            "archetype": None if index == 1 else "unsupported", "unsupported_reason": "Fixture requires custom geometry", "modality_route": GENERATIVE if index == 1 else DIAGRAM, "duration": seconds,
+            "archetype": "natural_motion" if index == 1 else "flow_chain", "modality_route": GENERATIVE if index == 1 else DIAGRAM, "duration": seconds,
             "observable_contract": {"claim_ids": ["c"], "initial_state": "The structure faces left",
+                                    **({"transition": {"kind": "view_change", "allowed_change": "Change scale", "cue": "Switch the view"}} if index in (1, 2) else {}),
                                     "visible_action": "The structure turns right", "end_state": "Faces right",
                                     "forbidden_errors": ["Motion in the wrong direction"]},
             "states": [{"state_id": "a", "start": 0, "end": seconds, "condition_label": "Turning"}],

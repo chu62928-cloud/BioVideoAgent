@@ -34,9 +34,9 @@ PROGRAMMATIC_DIAGRAM is for all microscopic mechanisms, including 2D cellular an
 subcellular cross-sections, smooth flexible boundary deformation, gradients,
 directional particle flow, force vectors, rigid boundary limits and comparisons.
 Use Manim first for a schematic or precise sequence. GENERATIVE_VISUAL fits natural macro organism, organ or tissue posture
-and realistic continuous deformation that cannot be depicted faithfully by compiled or freeform Manim.
+and realistic continuous deformation that cannot be depicted faithfully by compiled diagrams.
 State the visible property that requires generation in route_reason. Use one dominant movement.
-Use freeform Manim for anatomical cutaways with exact connected paths, named labels, directed arrows or
+Use an eligible diagram plugin for cutaways with exact connected paths, named labels, directed arrows or
 measured relationships. Declare macro_organism for organ-level explanatory diagrams. Specify view_mode=schematic for explanatory drawings and natural for natural appearance or motion."""
 
 
@@ -61,11 +61,11 @@ macro motions separate if the schedule permits. Preserve all required teaching g
 
 REGISTERED_SCOPE = """Use capability_manifest as the geometry contract for registered plugins.
 A straight single gate supports compiled forward passage and blocked return. Simplify a proposed
-series of gates to one per shot; legacy conduit_flow never demands freeform for this primitive.
+series of gates to one per shot; do not switch to freeform for this primitive.
 In a selective_membrane spatial_gradient shot, label both fixed compartments, the barrier and
 species. Show net solvent migration and retained solute. Do not promise additional nested layers,
 volume-changing organelles or separating boundaries. Explain downstream consequences in captions and the
-paired observation. Only legacy unregistered anatomy views require the nested-layer checklist."""
+paired observation. Apply the nested-layer checklist only to anatomy views that need it."""
 
 
 CAUSAL_SEQUENCE = """For observation_then_mechanism, start with the macro observation, then
@@ -83,7 +83,8 @@ windows exactly to the scene duration and align captions to what is visible.
 """
 
 
-MICROSCOPIC_STRUCTURE = """For legacy non-plugin scenes only: when the frozen facts or requested objective attributes
+TRANSPORT_GUIDANCE = """Apply only to supported features established by the evidence.
+When the frozen facts or requested objective attribute
 volume, pressure or contraction to a core internal compartment, declare that
 compartment in entity_style_guide with distinct high-contrast color and its true
 outside-to-inside layer_order. Where present, include the rigid outer boundary,
@@ -104,7 +105,7 @@ next initial_state. Accept a matching inherited opening pose without requiring
 the new shot to replay the transition already shown. Keep geometry and layer
 colors fixed across the sequence; change only the prescribed state, such as flow,
 compartment size, attachment and force direction.
-For every boundary transport shot, explicitly record the following in states and
+For osmotic transport of solvent, explicitly record the following in states and
 observable_contract: which compartment has the higher concentration of impermeant
 solute, and how the contrasted concentrations drive net flow; the solvent source
 compartment, path through the boundary, and destination compartment or main
@@ -128,7 +129,7 @@ Reject result-state adjectives that only apply after a transition and directiona
 that duplicate the condition bar or captions. Keep such wording in timed overlays."""
 
 
-PLAN_AUDIT = """Honor registered parameterized geometry over legacy freeform shape heuristics. A measurable schematic of organ motion using a matching registered mechanism is sufficient when the request does not require natural footage. Macro scale alone does not require a natural-video shot. Check every programmatic scene against the registered capability manifest. Return REVISE if a supported mechanism is declared unsupported or freeform, or if the chosen plugin cannot express the required visible changes.
+PLAN_AUDIT = """Honor registered parameterized geometry over freeform shape heuristics. A measurable schematic of organ motion using a matching registered mechanism is sufficient when the request does not require natural footage. Macro scale alone does not require a natural-video shot. Check every programmatic scene against the registered capability manifest. Return REVISE if a supported mechanism is declared unsupported or freeform, or if the chosen plugin cannot express the required visible changes.
 Review only the current_proposal against the request and frozen facts.
 Return JSON {decision:PASS|REVISE, blocker_issues:[string], minor_notes:[string], repair_targets:[{issue:1,scene_id:"scene_01",field:"captions"}]}. For a localized defect list its target fields; use [] for global redesign or PASS.
 Identify each real blocker by scene ID or missing required shot. Return PASS when
@@ -179,15 +180,6 @@ If the quota is full, do not block an abstract diagram merely to request more
 generation. Fit required macro actions within the cap by merging only adjacent
 same-subject, same-phase actions that form one continuous movement. Keep all
 microscopic mechanisms in PROGRAMMATIC_DIAGRAM regardless of free slots."""
-
-
-AUTO_TEACHING_ROUTE = """For a goal that asks for both a visible phenomenon and its internal cause,
-choose observation_then_mechanism. A visible change within a microscopic or internal structure alone is a diagram goal. A natural observation requires a separately requested external phenomenon visible in its environmental context. Start with one 4-5 second contextual natural_motion observation,
-then use one or two registered diagrams to explain the causal mechanism. For a purely internal
-mechanism use deterministic diagrams throughout. Choose a natural-only lesson only when the goal
-is solely an external observation. For each change of modality or biological scale, declare
-observable_contract.transition with kind=view_change, the specific allowed change and a brief cue
-visible at the cut. Show the same biological condition across the change of representation."""
 
 
 NATURAL_PLAN_PROMPT="""Direct a continuous natural-video lesson grounded in the supplied frozen facts and their scope.
@@ -277,7 +269,7 @@ across adjacent shots of the same mechanism. Use schematic view for compiled dia
 Use integer durations. A PROGRAMMATIC_DIAGRAM shot lasts 3–10 seconds by default; honor explicit timing limits.
 Split a 15-second all-diagram lesson into 2–3 shots (for example 8 + 7 seconds). The durations must sum exactly to
 the target unless timing supplies a duration_range. Use 1–4 contiguous states per shot, covering zero to its duration.
-Use one to three brief captions tied to existing state IDs. Match each condition and the first state to the actual pose.
+Use a condition_label of 1–48 characters per state. Use one to three brief captions tied to existing state IDs and never produce more than three. Match each condition and the first state to the actual pose.
 Keep diagram_labels as strings. If a supported diagram label must appear in a particular state, add an
 events entry {kind:"label",text:<exact diagram_labels entry>,state_id:<existing state ID>}. Use start_s
 instead of state_id only when the onset is specified directly in scene seconds. Omit events for untimed labels.
@@ -294,7 +286,7 @@ physical subjects without diagram labels. Only continuous generated footage take
 input frame. Explain each route in terms of the requested teaching goal."""
 
 
-PLUGIN_PLAN_PROMPT += SCIENCE_RULES
+PLUGIN_PLAN_PROMPT += SCIENCE_RULES + "\n" + DIAGRAM_LABEL_POLICY
 
 
 PLUGIN_AUDIT_PROMPT = """Review the current proposal against the frozen claims, request and selected capability manifest.
@@ -309,4 +301,9 @@ entity_states, inherited descriptions and the previous ending pose. Use each sta
 arrow presence and strength. Never require show_arrow or arrow_scale as structured storyboard state fields;
 the producer maps visual descriptions to the plugin parameters.
 Return {decision:PASS|REVISE,blocker_issues:[string],minor_notes:[string],repair_targets:[{issue,scene_id,field}]}.
-Give one-based blocker indices and actual editable fields for local repairs. Use [] for global redesign or PASS.""" + SCIENCE_RULES
+Give one-based blocker indices and actual editable fields for local repairs. Use [] for global redesign or PASS.""" + SCIENCE_RULES + "\n" + DIAGRAM_LABEL_POLICY
+PLUGIN_AUDIT_PROMPT += """
+Check for a premature result. A matching inherited opening pose is never a premature state. A new outcome of the current shot appearing
+before its own driving transition is a premature state. A gradient direction scientifically opposite to the net flow specified by the facts is a hard blocker.
+Put rendering implementation details in minor_notes, never blocker_issues. Allow a 0.4–0.8 s onset window and
+stationary baseline particles remaining on the source side when the mechanism permits them."""

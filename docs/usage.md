@@ -95,7 +95,9 @@ biovideoagent \
 | --- | --- |
 | `--duration` | 目标时长 15–40 秒，默认 30 秒 |
 | `--budget` | 文本请求上限 1–150 次，默认 40 次。视觉审核和图像、视频生成另计 |
-| `--render-strategy` | 默认 `auto`。另有 `grounded_schematic` 与 `natural_motion` |
+| `--render-strategy` | 默认 `auto`，由规划器选择插件。`grounded_schematic` 限定为程序示意图，`natural_motion` 限定为自然视频 |
+| `--backend manim` | 只使用程序绘图插件，适合需要精确控制标签、方向或数量的镜头 |
+| `--require-mixed` | 要求同一节课包含程序示意图和自然视频。后端与渲染策略均须为 `auto` |
 | `--freeze-only` | 完成事实核验后停止，仍会调用模型。只检查参数用 `--dry-run` |
 | `--output` | 新任务使用独立目录。续跑指定原目录 |
 

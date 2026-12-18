@@ -1,7 +1,7 @@
 """Audit the selected teaching route and detect measurement conflicts."""
 from ..rendering.diagram_ir import diagram_presentation
 from .constraints import PlanStructureError
-from .guidance import DIAGRAM, GENERATIVE
+from .guidance import DIAGRAM, GENERATIVE, SCENE_COUNTS
 
 
 def renderer_measurement_conflicts(board):
@@ -41,11 +41,11 @@ def _grade_plan_audit(response):
 def validate_teaching_route(shots,primary,mixed_observation):
     routes=[s["modality_route"] for s in shots]
     if mixed_observation:
-        valid=(len(shots) in (2,3) and routes==[GENERATIVE]+[DIAGRAM]*(len(shots)-1)
+        valid=(len(shots) in SCENE_COUNTS and len(shots) >= 2 and routes==[GENERATIVE]+[DIAGRAM]*(len(shots)-1)
                and shots[0].get("archetype")=="natural_motion" )
         if valid and not 4<=shots[0]["duration"]<=5:
             raise PlanStructureError([dict(scene_id=shots[0]["scene_id"],field="duration",got=shots[0]["duration"],expected="4-5 seconds for the opening observation")])
-        expected="one 4-5 second external observation followed by one or two internal diagrams"
+        expected="one 4-5 second external observation followed by internal diagrams within the shot limit"
     else:
         route=GENERATIVE if primary=="natural_motion" else DIAGRAM
         valid=all(value==route for value in routes)

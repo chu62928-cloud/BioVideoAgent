@@ -208,7 +208,6 @@ class Researcher:
             state["reviewed"] = sorted({row["passages_sha256"] for row in load(root / "research_rounds.json", [])
                                         if row.get("passages_sha256")})
         sources = {s["evidence_id"]: s for s in load(root / "evidence.json", [])}
-        textbook_first = task.get("engine") == "v6"
         settings = research_settings()
         guard = settings.guard
         event("research_configuration", "SELECTED", {
@@ -225,9 +224,9 @@ class Researcher:
                                    (s.get("textbook_attempted") or "sources" in s)
                                    for s in state["steps"])
             available = TOOLS.keys()-blocked
-            if textbook_first and not textbook_checked:
+            if not textbook_checked:
                 available = {"search_textbook"}
-            elif textbook_first and state["accepted"] and not state.get("core_evidence_gaps"):
+            elif state["accepted"] and not state.get("core_evidence_gaps"):
                 available.discard("search_literature")
             context = {"request": request, "tools": sorted(available), "observations": state["steps"],
                        "gap": state["gap"], "downloaded": {k: s["title"] for k,s in sources.items()}}
@@ -302,7 +301,7 @@ class Researcher:
                     save(path, state)
                     reply = review_facts(ask, REVIEW, {"request": request, "facts": draft})
                     review = grade(draft, reply)
-                    if (textbook_first and reply.get("coverage") is True and reply.get("missing_mechanisms") == []
+                    if (reply.get("coverage") is True and reply.get("missing_mechanisms") == []
                             and review["findings"] and all(f["status"] == "out_of_scope" for f in review["findings"])):
                         # A scope-only revision uses the same evidence and leaves coverage to a fresh review.
                         try:

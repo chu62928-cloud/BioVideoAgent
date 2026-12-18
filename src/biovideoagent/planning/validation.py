@@ -511,7 +511,7 @@ def compute_max_generative_scenes(budget_config, total_scenes):
 def validate_plan(value, facts, total_duration, backend="auto", scene_max_duration=None, *, budget_config=None, duration_range=None, reviewed_fallbacks=()):
     if scene_max_duration is None:
         shots=value.get("scenes") if isinstance(value,dict) else None
-        mixed=(isinstance(shots,list) and len(shots) in (2,3) and all(isinstance(s,dict) for s in shots)
+        mixed=(isinstance(shots,list) and len(shots) in SCENE_COUNTS and len(shots) >= 2 and all(isinstance(s,dict) for s in shots)
                and shots[0].get("archetype")=="natural_motion" and all(s.get("modality_route")==DIAGRAM for s in shots[1:]))
         scene_max_duration=11 if mixed else 10
     normalized, normalizations = _normalize_plan(value, duration_range, scene_max_duration)
@@ -538,7 +538,8 @@ def _validate_normalized_plan(value, normalizations, facts, total_duration, back
     cap = 0 if backend == "manim" else compute_max_generative_scenes(limits, len(scenes))
     generated_count = sum(isinstance(scene, dict) and scene.get("modality_route") == GENERATIVE
                           for scene in scenes)
-    if backend!="manim" and any(isinstance(s,dict) and s.get("archetype")=="natural_motion" for s in scenes):
+    if (backend != "manim" and generated_count == len(scenes)
+            and all(isinstance(s, dict) and s.get("archetype") == "natural_motion" for s in scenes)):
         cap=min(len(scenes),limits["wan_i2v_limit"]-1,limits["wan_t2i_limit"])
     if generated_count > cap:
         basis = ", ".join(f"{name}={value}" for name, value in limits.items())

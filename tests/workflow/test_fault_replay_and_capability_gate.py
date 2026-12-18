@@ -116,7 +116,7 @@ class PlanReached(Exception):
     pass
 
 
-TASK = dict(engine="v6", duration=15, backend="auto", render_strategy="auto")
+TASK = dict(duration=15, backend="auto", render_strategy="auto")
 
 
 @pytest.mark.parametrize("name,plugin,required,external",[
@@ -287,7 +287,7 @@ def test_plugin_visual_limits_bind_plan_validation_and_audit(tmp_path, monkeypat
         assert all(len(shot["diagram_labels"]) == 1 for shot in context["current_proposal"]["scenes"])
         return {"decision": "PASS", "blocker_issues": []}
 
-    plan(TASK | {"engine":"v6"}, FACTS, ask)
+    plan(TASK, FACTS, ask)
     assert calls == ["lesson_archetype","scene_plan","scene_plan_structure_repair","scene_plan_review"]
 
 
@@ -431,7 +431,7 @@ def test_host_blocks_explicit_extra_sprite_even_on_auditor_pass():
         assert purpose == "scene_plan_review"
         return {"decision":"PASS","blocker_issues":[]}
 
-    result = plan(PLAN_TASK | {"engine":"v6"}, FACTS, ask, lambda *event:events.append(event))
+    result = plan(PLAN_TASK, FACTS, ask, lambda *event:events.append(event))
     assert planned == 2 and result["review"]["decision"] == "PASS"
     audits = [event[1] for event in events if event[0] == "scene_plan_review"]
     assert audits == ["REVISE","PASS"]
@@ -527,7 +527,7 @@ def test_measured_single_channel_side_aligns_registry_planner_and_audit(monkeypa
         assert purpose == "scene_plan_review"
         return {"decision":"PASS","blocker_issues":[]}
 
-    result = plan(PLAN_TASK | {"engine":"v6"}, FACTS, ask, lambda *event:events.append(event))
+    result = plan(PLAN_TASK, FACTS, ask, lambda *event:events.append(event))
     assert planned == 2 and result["review"]["decision"] == "PASS"
     audits = [event[1] for event in events if event[0] == "scene_plan_review"]
     assert audits == ["REVISE","PASS"]
