@@ -1,10 +1,10 @@
 """Run the actual agent with real text calls and a fixed offline textbook source pool."""
-import sys,json,os
+import sys,json
 from pathlib import Path
 from unittest.mock import patch
 from biovideoagent.agents.researcher import ResearchTools,Researcher
 from biovideoagent.retrieval.passage_search import curated_sources
-from biovideoagent.models.gateway import PhaseModels
+from evals.research.variants import ComparisonModels, baseline
 
 def run(base):
     base.mkdir(exist_ok=False)
@@ -15,13 +15,12 @@ def run(base):
     modes=['legacy','system','native']
     for i,(key,q) in enumerate(targets):
         for mode in modes[i:]+modes[:i]:
-            os.environ['BIOVIDEO_RESEARCH_PROTOCOL']=mode
             root=base/(key+'-'+mode)
-            model=PhaseModels(root,8)
+            model=ComparisonModels(root, 8, baseline(mode))
             try:
                 with patch.object(ResearchTools,'_search',return_value=sources), patch(
                     'biovideoagent.agents.researcher.curated_sources',return_value=[]):
-                    facts=Researcher(object(),max_actions=2).run(root,dict(request=q),
+                    facts=Researcher(object(), settings=model.settings, max_actions=2).run(root,dict(request=q),
                         model.ask,lambda *args:None)
                 result=[c['evidence_id'] for c in facts['claims']]
                 print(key,mode,'PASS',result,flush=True)

@@ -6,7 +6,8 @@ from unittest.mock import patch
 
 from .routing import configure
 from biovideoagent.agents.researcher import Researcher, ResearchTools
-from biovideoagent.models.gateway import PhaseModels, BudgetExhausted
+from biovideoagent.models.gateway import BudgetExhausted
+from evals.research.variants import ComparisonModels
 from biovideoagent.retrieval.passage_search import curated_sources, bm25
 from biovideoagent.workflows.artifacts import load, save
 
@@ -51,10 +52,9 @@ def initial(pool, question, local, tried):
 
 def evaluate(job):
     base, i, arm = job
-    configure(arm)
     root = base/f'{i}-{arm}'
     root.mkdir(exist_ok=False)
-    model = PhaseModels(root,8)
+    model = ComparisonModels(root, 8, configure(arm))
     question, key, local, tried = TASKS[i]
     pool = corpus()
     target = pool[key]
@@ -66,7 +66,7 @@ def evaluate(job):
     with patch.object(ResearchTools,'_search',lambda self,tier,query:search(pool,query)), patch(
             'biovideoagent.agents.researcher.curated_sources',return_value=[]):
         try:
-            facts = Researcher(object(),max_actions=len(steps)+2).run(
+            facts = Researcher(object(), settings=model.settings, max_actions=len(steps)+2).run(
                 root,dict(request=question), model.ask,lambda *args:None)
         except BudgetExhausted:
             error = 'budget'

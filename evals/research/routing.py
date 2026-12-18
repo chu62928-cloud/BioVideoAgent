@@ -3,14 +3,14 @@ from concurrent.futures import ProcessPoolExecutor
 from itertools import chain
 from pathlib import Path
 import json
-import os
 import re
 import sys
 
 from .layout import cases, transfer_cases
 from biovideoagent.agents.researcher import eligible_context, lookup_state, CHOOSE, TEXTBOOK_PRIORITY
-from biovideoagent.models.gateway import PhaseModels
-from biovideoagent.models.research_protocol import request_options, valid_action
+from evals.research.variants import ComparisonModels
+from biovideoagent.prompts.composition import ResearchSettings
+from biovideoagent.models.research_protocol import valid_action
 
 ARMS = {'C':'action_inline','D':'layered','E':'action_task',
         'C+':'action_inline','D+':'layered','F':'action_task'}
@@ -26,9 +26,8 @@ TOPICS = [
 
 
 def configure(arm):
-    os.environ.update(BIOVIDEO_PROMPT_LAYOUT=ARMS['F' if arm=='G' else arm], BIOVIDEO_RESEARCH_GUARD=str(int(arm=='G')), BIOVIDEO_RESEARCH_PROTOCOL='system',
-                      BIOVIDEO_RESEARCH_REUSE='0', BIOVIDEO_RESEARCH_LOOKUP_STATE='1',
-                      BIOVIDEO_RESEARCH_CONDITIONAL=str(int(arm in ('C+','D+','F','G'))))
+    return ResearchSettings(profile=ARMS['F' if arm == 'G' else arm], guard=arm == 'G',
+                            conditional=arm in ('C+', 'D+', 'F', 'G'))
 
 
 def scenarios():
@@ -54,12 +53,11 @@ def scenarios():
 def decision(job):
     base, i, arm, case = job
     kind, ctx, terms, old, key = case
-    configure(arm)
     if arm == 'G':
         ctx = eligible_context(ctx)
     root = base/f'{i:02d}-{arm}'
     root.mkdir(exist_ok=False)
-    model = PhaseModels(root, 1)
+    model = ComparisonModels(root, 1, configure(arm))
     act = model.ask('research_action', STAGE, ctx)
     valid = valid_action(act, ctx)
     q = ' '.join(str(act.get('query','')).casefold().split())

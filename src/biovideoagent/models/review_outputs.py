@@ -49,9 +49,9 @@ class FootageReview(MotionReview):
     no_embedded_text_pass: bool = flag("no_embedded_text_pass")
 
 
-def vision_contract(purpose, prompt):
+def vision_contract(purpose, *, diagram):
     if purpose == "l1_review":
-        return DiagramReview if "visual_clarity_pass" in prompt else FootageReview
+        return DiagramReview if diagram else FootageReview
     return {"keyframe_review": KeyframeReview, "sprite_review": SpriteReview}.get(purpose)
 
 

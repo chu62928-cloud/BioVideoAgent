@@ -8,7 +8,7 @@
 
 C 单条用户消息，D 角色与任务同在系统消息，E 仅角色在系统消息。C+、D+ 和 F 分别加入有明确适用条件的检索规则。G 在 F 上再加执行约束和按需翻译。单步决策评测直接评价首次动作，翻译仅在执行阶段触发。
 
-生产环境不需要实验开关。显式设置 BIOVIDEO_PROMPT_LAYOUT 或 BIOVIDEO_RESEARCH_PROTOCOL 可复现旧模式。移除这两项及 BIOVIDEO_RESEARCH_CONDITIONAL、BIOVIDEO_RESEARCH_GUARD、BIOVIDEO_RESEARCH_LOOKUP_STATE 和 BIOVIDEO_RESEARCH_REUSE 可恢复默认。历史实验的比较组由评测脚本配置。
+制片固定使用分层提示词。`BIOVIDEO_RESEARCH_PROTOCOL` 默认值 `system` 表示用 JSON 返回操作，`native` 表示使用模型的原生工具调用。两种协议都保留条件检索、查阅记录和重复查阅限制。历史布局由[评测脚本](variants.py)单独构造。
 
 ## 复现
 

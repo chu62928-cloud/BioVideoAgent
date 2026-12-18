@@ -107,9 +107,9 @@ def test_static_visual_spec_accepts_omitted_or_empty_motion(tmp_path, fields):
 @pytest.mark.parametrize("purpose", ["l1_review", "l2_review"])
 def test_review_alias_recovery_keeps_explicit_failures(tmp_path, purpose):
     class Models:
-        def vision(self, requested, prompt, sheet, scene_id):
+        def vision(self, requested, prompt, sheet, scene_id, *, system_prompt, diagram):
             assert requested == purpose
-            assert "no_embedded_text_pass:bool" in prompt and "Return no_embedded_text_pass" not in prompt
+            assert "no_embedded_text_pass:bool" in system_prompt and "Return no_embedded_text_pass" not in system_prompt
             return reply
 
     video = tmp_path / "candidate.mp4"

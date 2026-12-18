@@ -97,11 +97,11 @@ def test_l1_visual_missing_action_normalizes_away_from_evidence_lock(tmp_path):
     plate.write_bytes(b"offline")
     reply = {"verdict": "REVISE", "defect_category": "EVIDENCE", "morphology_pass": True,
              "mechanism_pass": False, "visual_clarity_pass": True, "actionable_fix": "Show the missing movement across the boundary."}
-    result = critic(SimpleNamespace(vision=lambda *_: reply), shot, FACTS, plate, plate)
+    result = critic(SimpleNamespace(vision=lambda *_, **kwargs: reply), shot, FACTS, plate, plate)
     assert result["verdict"] == "REVISE" and result["defect_category"] == "MOTION"
     assert result["review_key_normalization"]["reported_category"] == "EVIDENCE"
     assert lesson_module.repair_route(result["defect_category"], shot) == "manim"
     issue = {"claim_id": "C1", "problem": "Cited passage contradicts the claim about direction."}
-    genuinely_unsupported = critic(SimpleNamespace(vision=lambda *_: reply | {"evidence_issue": issue}),
+    genuinely_unsupported = critic(SimpleNamespace(vision=lambda *_, **kwargs: reply | {"evidence_issue": issue}),
                                    shot, FACTS, plate, plate)
     assert lesson_module.repair_route(genuinely_unsupported["defect_category"], shot) == "research"

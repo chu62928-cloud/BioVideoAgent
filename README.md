@@ -32,7 +32,7 @@ python3.11 -m web
 
 ## 智能体如何工作
 
-命令行、网页工作台和批量评测共用一套多智能体制片流程。默认由规划器结合教学目标、[插件能力](src/biovideoagent/harness/archetypes.py)和剩余生成额度选择表现方式。例如，同一节课可以先用自然视频展示叶片下垂，再用程序动画解释水分移动。也可以在[制片参数](docs/usage.md#完整制片)中限定表现方式。
+命令行、网页工作台和批量评测共用一套多智能体制片流程。四个智能体采用[分层提示词](evals/research/PROMPTS.md)，将角色职责、阶段指令和本轮数据分开组织。默认由规划器结合教学目标、[插件能力](src/biovideoagent/harness/archetypes.py)和剩余生成额度选择表现方式。例如，同一节课可以先用自然视频展示叶片下垂，再用程序动画解释水分移动。也可以在[制片参数](docs/usage.md#完整制片)中限定表现方式。
 
 ![BioVideoAgent workflow. The researcher verifies textbook claims, the planner selects a renderer for each shot, and the producer combines generated footage with programmatic animation. The reviewer sends flagged shots back for revision and checks the full lesson with captions hidden and restored.](docs/assets/biovideo-pipeline.png)
 

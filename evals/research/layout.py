@@ -2,12 +2,11 @@
 from itertools import chain
 from pathlib import Path
 import json
-import os
 import re
 import sys
 
 from evals.research.actions import cases
-from biovideoagent.models.gateway import PhaseModels
+from evals.research.variants import ComparisonModels, baseline
 from biovideoagent.agents.researcher import CHOOSE, TEXTBOOK_PRIORITY
 from biovideoagent.models.research_protocol import valid_action
 from biovideoagent.prompts.composition import policy
@@ -37,17 +36,16 @@ def transfer_cases():
 
 def run(root, transfer=False):
     root.mkdir(exist_ok=False, parents=True)
-    os.environ['BIOVIDEO_RESEARCH_REUSE'] = '0'
     tasks = transfer_cases() if transfer else chain(cases(), cases(True))
     for i, (kind, context, terms, old, key) in enumerate(tasks):
         for j in range(4):
             arm = (j + i//4 + i%4) % 4
-            os.environ['BIOVIDEO_RESEARCH_PROTOCOL'] = 'system' if arm % 2 else 'legacy'
-            os.environ['BIOVIDEO_PROMPT_LAYOUT'] = 'layered' if arm == 3 else 'original'
             task = CHOOSE + TEXTBOOK_PRIORITY
             if arm == 2:
                 task = policy('research') + '\n' + task
-            gateway = PhaseModels(root / f'{i}-{arm}', 1)
+            settings = baseline('system' if arm % 2 else 'legacy',
+                                profile='layered' if arm == 3 else 'original')
+            gateway = ComparisonModels(root / f'{i}-{arm}', 1, settings)
             action = gateway.ask('research_action', task, context)
             usage = gateway.ledger.rows[-1]
             valid = valid_action(action, context)

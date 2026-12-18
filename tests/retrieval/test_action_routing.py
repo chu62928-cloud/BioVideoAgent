@@ -1,20 +1,20 @@
 from biovideoagent.agents.researcher import lookup_state
 from biovideoagent.prompts.composition import policy
-from evals.research.routing import ARMS, STAGE, configure, scenarios, request_options
+from evals.research.routing import ARMS, STAGE, configure, scenarios
+from evals.research.variants import comparison_options
+from biovideoagent.models.research_protocol import request_options
+from biovideoagent.prompts.research import CHOOSE, CONDITIONAL_PRIORITY
 import json
 import os
-from unittest.mock import patch
 
 
-@patch.dict(os.environ)
 def test_layouts_and_rule_isolation():
     cases = list(scenarios())
     assert len(cases)==60
     for kind, ctx, *_ in cases:
         joined = {}
         for arm in ARMS:
-            configure(arm)
-            msgs = request_options('research_action', STAGE, ctx)['messages']
+            msgs = comparison_options('research_action', STAGE, ctx, configure(arm))['messages']
             joined[arm] = '\n'.join(m['content'] for m in msgs)
             assert msgs[-1]['role']=='user' and ctx['request'] in msgs[-1]['content']
             if arm in ('E','F'):
@@ -73,20 +73,15 @@ def test_repeated_local_query_is_scoped_to_current_gap():
     assert duplicate_action([step], args, {"missing": ["b"]}, False)
 
 
-def test_production_default_matches_g_only_for_research(monkeypatch):
+def test_production_matches_g_and_ignores_stale_layout_flags(monkeypatch):
     from biovideoagent.prompts.composition import RESEARCH, ResearchSettings, research_settings
-    for key in list(os.environ):
-        if key.startswith('BIOVIDEO_RESEARCH_') or key == 'BIOVIDEO_PROMPT_LAYOUT':
-            monkeypatch.delenv(key)
-    ctx = list(scenarios())[37][1]
-    def wire():
-        return {purpose: request_options(purpose, STAGE, ctx) for purpose in RESEARCH}
-    expected = wire()
+    monkeypatch.delenv("BIOVIDEO_RESEARCH_PROTOCOL", raising=False)
+    monkeypatch.setenv("BIOVIDEO_PROMPT_LAYOUT", "original")
+    monkeypatch.setenv("BIOVIDEO_RESEARCH_GUARD", "0")
+    before = os.environ.copy()
+    for _, ctx, *_ in scenarios():
+        for purpose in RESEARCH:
+            instruction = CHOOSE + CONDITIONAL_PRIORITY if purpose == "research_action" else STAGE
+            assert request_options(purpose, instruction, ctx) == comparison_options(purpose, STAGE, ctx, configure("G"))
     assert research_settings() == ResearchSettings()
-    assert 'A general REVISE' in expected['research_action']['messages'][1]['content']
-    for purpose in ('scene_producer', 'scene_plan', 'scene_plan_review', 'diagram_code'):
-        assert request_options(purpose, 'PLAN', {}) == {}
-    with patch.dict(os.environ):
-        configure('G')
-        assert research_settings() == ResearchSettings()
-        assert wire() == expected
+    assert before == os.environ

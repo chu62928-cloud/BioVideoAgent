@@ -19,7 +19,7 @@ python evals/research/large.py "$X/paths" > "$X/large.json"
 以下命令调用付费文本模型，依赖已配置的环境变量，每次使用新目录。事实链的检索源使用冻结的项目资料。
 
 ```bash
-unset BIOVIDEO_RAG_MODELS BIOVIDEO_RESEARCH_REUSE
+unset BIOVIDEO_RAG_MODELS
 export DEEPSEEK_THINKING=disabled
 python evals/research/actions.py "$X/actions"
 python evals/research/actions.py "$X/holdout" --holdout

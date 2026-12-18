@@ -43,7 +43,10 @@ def test_all_fields_and_bindings_reported_together(tmp_path, gateway):
         "citations": [{"source_id": "x:0", "quote": "An invented assertion."}]}]}
     replies.extend([broken, {"checks": [CHECK]}])
     assert intent(tmp_path, models.ask)["status"] == "PASS"
-    prompt, _ = calls[1]
+    system, user = calls[1][1]["chat_options"]["messages"]
+    assert system["content"].startswith(calls[0][1]["chat_options"]["messages"][0]["content"])
+    assert "SUPPORTED in part" not in system["content"]
+    prompt = user["content"]
     correction = json.loads(prompt.split("Input JSON:\n")[-1])["format_repair"]
     assert correction["previous_output"] == broken
     errors = {item["path"]: item for item in correction["errors"]}
@@ -160,7 +163,7 @@ def test_vision_repair_remembers_rejection_across_invalid_middle_response(tmp_pa
                      "findings": [], "actionable_fix": "", "visual_clarity_pass": True}])
     monkeypatch.setattr(models.ledger, "call", lambda *args: json.dumps(next(outputs)))
     with pytest.raises(OutputError, match="Preserve prior rejection"):
-        models.vision("l1_review", "visual_clarity_pass", image, "scene")
+        models.vision("l1_review", "visual_clarity_pass", image, "scene", diagram=True)
     assert not list(models.root.glob("vision_checked_*"))
 
 
@@ -193,7 +196,7 @@ def test_retry_includes_unparsed_response_and_paths(tmp_path, gateway):
     malformed = '{"checks": ["' + ("a" * 360)
     replies.extend([malformed, {"checks": [CHECK]}])
     assert intent(tmp_path, models.ask)["status"] == "PASS"
-    retry = json.loads(calls[1][0].split("Input JSON:\n")[-1])["format_repair"]
+    retry = json.loads(calls[1][1]["chat_options"]["messages"][1]["content"].split("Input JSON:\n")[-1])["format_repair"]
     assert retry["previous_output"] == malformed
     assert retry["errors"][0]["code"] == "json"
 
@@ -205,3 +208,21 @@ def test_blank_blocker_does_not_enter_cache(tmp_path, gateway):
     with pytest.raises(ValueError, match=r"blocker_issues\[0\]"):
         models.ask("scene_plan_review", "Review", {})
     assert not list(models.root.glob("text_*.json"))
+
+
+@pytest.mark.parametrize("field,decoy", [
+    ("visual_clarity_pass", "no_embedded_text_pass"),
+    ("no_embedded_text_pass", "visual_clarity_pass"),
+])
+def test_review_contract_ignores_untrusted_fields(tmp_path, monkeypatch, field, decoy):
+    for name in ("QWEN_BASE_URL", "DASHSCOPE_API_KEY", "QWEN_MODEL"):
+        monkeypatch.setenv(name, "offline")
+    models = PhaseModels(tmp_path, 3)
+    image = tmp_path / "sample.png"
+    image.write_bytes(b"offline")
+    valid = {"verdict": "PASS", "morphology_pass": True, "mechanism_pass": True,
+             "findings": [], "actionable_fix": "", field: True}
+    monkeypatch.setattr(models.ledger, "call", lambda *args: json.dumps(valid))
+    result = models.vision("l1_review", json.dumps({"label": decoy}), image, "scene",
+                           system_prompt="Review the observed motion.", diagram=field == "visual_clarity_pass")
+    assert result[field] is True

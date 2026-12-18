@@ -11,7 +11,8 @@ def choose_enum(ask, purpose, instruction, context, field, choices, problem, *, 
     for _ in range(3):
         guidance = f"\nAllowed {field} values: {json.dumps(available)}."
         if error:
-            guidance += f" Correct the prior response: {error}"
+            guidance += " Correct the prior response using decision_error in the input."
+            request["decision_error"] = error
         try:
             reply = ask(purpose, instruction + guidance, request)
         except (ValueError, TypeError) as exc:

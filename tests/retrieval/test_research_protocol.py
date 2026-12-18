@@ -3,7 +3,7 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from biovideoagent.agents.researcher import CHOOSE, TEXTBOOK_PRIORITY, grade
+from biovideoagent.agents.researcher import CHOOSE, CONDITIONAL_PRIORITY, grade
 from biovideoagent.models.research_protocol import valid_action, request_options, decode_action
 
 CTX = dict(tools=['search_textbook','search_within_evidence'],downloaded={'E1':'Book'},request='Question')
@@ -22,9 +22,10 @@ def test_invalid_action(invalid):
 
 def test_protocols(monkeypatch):
     def options(ctx):
-        return request_options('research_action', CHOOSE + TEXTBOOK_PRIORITY, ctx)
+        return request_options('research_action', CHOOSE + CONDITIONAL_PRIORITY, ctx)
     monkeypatch.setenv('BIOVIDEO_RESEARCH_PROTOCOL','legacy')
-    assert not options(CTX)
+    with pytest.raises(ValueError, match="BIOVIDEO_RESEARCH_PROTOCOL"):
+        options(CTX)
     monkeypatch.setenv('BIOVIDEO_RESEARCH_PROTOCOL','system')
     assert [m['role'] for m in options(CTX)['messages']]==['system','user']
     assert 'tools' not in options(CTX)
@@ -33,7 +34,7 @@ def test_protocols(monkeypatch):
     assert [t['function']['name'] for t in payload['tools']]==['search_textbook']
     assert 'Return JSON {tool' not in payload['messages'][0]['content']
     assert 'tools' not in request_options('fact_review', 'Review', {})
-    assert not request_options('scene_plan_review','Review',{})
+    assert 'tools' not in request_options('scene_plan_review','Review',{})
 
 
 def test_native_decode():

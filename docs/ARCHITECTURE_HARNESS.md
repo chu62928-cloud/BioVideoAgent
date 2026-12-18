@@ -30,7 +30,7 @@
 
 [提示词](../src/biovideoagent/prompts/)定义各阶段的模型任务。[模型网关](../src/biovideoagent/models/gateway.py)管理调用预算、缓存和重试，[客户端](../src/biovideoagent/models/clients/)负责与模型服务通信。运行时读取的[教材资料](../src/biovideoagent/retrieval/resources/)、[科学约束规范](../src/biovideoagent/science/schemas/)和[模型参考图](../src/biovideoagent/models/clients/data/)随对应模块打包。
 
-[研究员](../src/biovideoagent/agents/researcher.py)根据证据缺口选择查阅已有资料、补充检索或核验事实。任务轨迹中的 `research_configuration` 记录实际配置。默认 `prompt_layout` 为 `action_task`，`protocol` 为 `system`，`conditional_action` 和 `guard` 均为 `true`。具体实验见[研究员评测](../evals/research/ROUTING.md)。
+[研究员](../src/biovideoagent/agents/researcher.py)根据证据缺口选择查阅已有资料、补充检索或核验事实。任务轨迹中的 `research_configuration` 记录实际配置。`prompt_layout` 固定为 `layered`，默认 `protocol` 为 `system`，`conditional_action` 和 `guard` 均为 `true`。具体实验见[研究员评测](../evals/research/ROUTING.md)。
 
 ## 如何修改一项能力
 

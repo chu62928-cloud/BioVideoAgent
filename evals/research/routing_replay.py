@@ -6,14 +6,13 @@ import sys
 from unittest.mock import patch
 
 from .routing import scenarios, decision, configure
-from .routing_chain import corpus, search, TASKS, PhaseModels, Researcher, ResearchTools, load, save, BudgetExhausted
+from .routing_chain import corpus, search, TASKS, ComparisonModels, Researcher, ResearchTools, load, save, BudgetExhausted
 
 
 def replay(base, attempt):
-    configure('G')
     root = base/'translation'/str(attempt)
     root.mkdir(parents=True,exist_ok=False)
-    model = PhaseModels(root,4)
+    model = ComparisonModels(root, 4, configure('G'))
     calls = base/'chain/7-F/calls'
     entry = load(calls/'model_calls.json')[attempt - 1]
     src = calls/'deepseek_raw'/f"{entry['call_id']}.response.json"
@@ -28,7 +27,7 @@ def replay(base, attempt):
     with patch.object(ResearchTools,'_search',lambda self,tier,query:search(pool,query)), patch(
             'biovideoagent.agents.researcher.curated_sources',return_value=[]):
         try:
-            facts = Researcher(object(),max_actions=1).run(
+            facts = Researcher(object(), settings=model.settings, max_actions=1).run(
                 root,dict(request=q),ask,lambda *args:None)
         except (ValueError,BudgetExhausted) as exc:
             if isinstance(exc,ValueError) and 'Research tools exhausted' not in str(exc):

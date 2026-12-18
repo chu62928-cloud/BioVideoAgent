@@ -29,7 +29,7 @@ def test_format_retry(tmp_path, monkeypatch):
     monkeypatch.setattr(model.ledger, "call", call)
     image = tmp_path/"image.png"
     image.write_bytes(b"mock")
-    assert model.vision("l1_review","visual_clarity_pass",image,"scene")==valid
+    assert model.vision("l1_review","visual_clarity_pass",image,"scene",diagram=True)==valid
     assert attempts==[False,True]
 
 

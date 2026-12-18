@@ -92,8 +92,9 @@ def test_diagram_and_critic_prompts_enforce_bilateral_labels_no_spoiler_and_l1_a
     scene = {"scene_id": "scene_01", "modality_route": "PROGRAMMATIC_DIAGRAM",
              "observable_contract": {"claim_ids": [], "initial_state": "An open binding site."}}
     received = []
-    def vision(_, prompt, *__):
-        received.append(prompt)
+    def vision(_, prompt, *__, system_prompt, diagram):
+        assert diagram is True
+        received.append(system_prompt)
         return {"morphology_pass": True, "mechanism_pass": True, "visual_clarity_pass": False,
                 "verdict": "REVISE", "defect_category": "LAYOUT"}
     plate = tmp_path / "plate"

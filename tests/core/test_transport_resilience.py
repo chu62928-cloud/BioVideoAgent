@@ -93,7 +93,7 @@ def test_conflicting_storyboard_verdict_rechecks_same_board(tmp_path, monkeypatc
     prompts = []
 
     def send(prompt, **kwargs):
-        prompts.append(prompt)
+        prompts.append(kwargs["chat_options"]["messages"])
         content = verdict if len(prompts) == 2 and retry_valid else ambiguous
         choices = [SimpleNamespace(message=SimpleNamespace(content=content))]
         return SimpleNamespace(choices=choices, model="fixture"), {}
@@ -107,4 +107,10 @@ def test_conflicting_storyboard_verdict_rechecks_same_board(tmp_path, monkeypatc
         with pytest.raises(ValueError, match="one valid verdict"):
             models.ask(*args)
         assert not list(models.root.glob("text_*.json"))
-    assert len(prompts) == 2 and prompts[1].startswith(prompts[0])
+    assert len(prompts) == 2
+    first, retry = prompts
+    assert [m["role"] for m in retry] == ["system", "user"]
+    assert retry[0]["content"].startswith(first[0]["content"])
+    assert "Repair only" in retry[0]["content"] and "direction" not in retry[0]["content"]
+    payload = json.loads(retry[1]["content"].split("\n", 1)[1])
+    assert payload["scene_id"] == "unchanged" and payload["format_repair"]["previous_output"] == ambiguous

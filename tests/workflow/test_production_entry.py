@@ -79,6 +79,7 @@ def test_research_starts_from_textbooks_without_dispatch_metadata(tmp_path):
 
     def ask(purpose, prompt, context):
         assert purpose == "research_action" and context["tools"] == ["search_textbook"]
+        assert "A general REVISE" in prompt and "lookup_state" in context
         raise Stop
 
     with pytest.raises(Stop):

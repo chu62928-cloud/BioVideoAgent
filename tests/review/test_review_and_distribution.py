@@ -109,6 +109,10 @@ def test_qwen_request_thinking_budget(tmp_path,monkeypatch,purpose):
         if purpose=="l1_review":
             expected={"enable_thinking":True,"thinking_budget":512}
         assert request["extra_body"]==expected
+        system, user = request["messages"]
+        assert system == {"role": "system", "content": "Check the image."}
+        assert user["role"] == "user" and user["content"][0]["text"] == '{"label":"example"}'
+        assert user["content"][1]["type"] == "image_url"
         assert request["response_format"]=={"type":"json_object"}
         body=dict(approved=True,reason="clear",verdict="PASS",morphology_pass=True,
                   mechanism_pass=True,visual_clarity_pass=True,findings=[],actionable_fix="")
@@ -118,4 +122,5 @@ def test_qwen_request_thinking_budget(tmp_path,monkeypatch,purpose):
     monkeypatch.setattr(openai,"OpenAI",lambda **kw:SimpleNamespace(chat=SimpleNamespace(completions=completions)))
     image=tmp_path/"test.png"
     image.write_bytes(b"mock")
-    assert models.vision(purpose,"visual_clarity_pass",image,"test")
+    assert models.vision(purpose, '{"label":"example"}', image, "test",
+                         system_prompt="Check the image.", diagram=purpose == "l1_review")

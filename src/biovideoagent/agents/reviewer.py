@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageOps
 
-from ..prompts.composition import layout, policy
+from ..prompts.composition import policy
 from ..rendering.media import probe
 from ..rendering.overlay_composer import ffmpeg, font, layout_report
 from ..planning.guidance import DIAGRAM
@@ -499,14 +499,11 @@ def critic(models, scene, facts, sheet, video, purpose="l1_review", supplement=N
     if not diagram and context.get("visual_scale") == MICRO:
         clarity_rules += "\n" + MICRO_GUIDANCE
     final_visual_flag = "visual_clarity_pass" if diagram else "no_embedded_text_pass"
-    layered = layout() != "original"
     data = {}
 
-    def attach(field, value, *, ascii_only=False):
-        if layered:
-            data[field] = value
-            return f"(see input field {field})"
-        return json.dumps(value, ensure_ascii=ascii_only)
+    def attach(field, value):
+        data[field] = value
+        return f"(see input field {field})"
 
     prompt = """Inspect four chronological timestamps from this actual composed scene.
 The controlled title and bottom subtitle tracks and the grid timestamp strips are
@@ -542,13 +539,10 @@ For a quantitative diagram, also check that
 visual encodings do not imply invented measurements. For uncertainty use a local time range.
 """.replace("VISUAL_FLAG", final_visual_flag) + clarity_rules + "\nContext: " + attach("context", context | {"supplemental_evidence": supplement})
     if references or getattr(references, "assignments", None):
-        from ..retrieval.textbook_figures import reference_guidance, reference_rules
+        from ..retrieval.textbook_figures import reference_rules
 
-        if layered:
-            data["source_assignments"] = getattr(references, "assignments", [])
-            prompt += "\n" + reference_rules(references)
-        else:
-            prompt += "\n" + reference_guidance(references)
+        data["source_assignments"] = getattr(references, "assignments", [])
+        prompt += "\n" + reference_rules(references)
     if measurements:
         # Annotate the measured geometry with its physical units and independent
         # painted-edge evidence, preserving the observations the critic may dispute.
@@ -586,7 +580,7 @@ requires REVISE. A missing comparison is uncertain. Primary visual_finding is st
     if (Path(video).parent / "object_registry.json").exists():
         registry = json.loads((Path(video).parent / "object_registry.json").read_text())
         route = Path(video).parent / "diagram_pipeline.json"
-        prompt += "\nUse target_ids from the compiled objects and events: " + attach("registry", {"archetype":json.loads(route.read_text()).get("pipeline") if route.exists() else None, **review_seconds({k:registry.get(k,[]) for k in ("objects","events")},scene["duration"])}, ascii_only=True)
+        prompt += "\nUse target_ids from the compiled objects and events: " + attach("registry", {"archetype":json.loads(route.read_text()).get("pipeline") if route.exists() else None, **review_seconds({k:registry.get(k,[]) for k in ("objects","events")},scene["duration"])})
         prompt += (" For rigid subjects, pose, facing, minor leaf shape and shared colors for equivalent edges "
                    "are WARNING only when the teaching relationship remains clear. Set blocking=false. "
                    "Pass if only warnings remain. Unrecognizable subjects, stray background strokes, reversed "
@@ -602,7 +596,7 @@ requires REVISE. A missing comparison is uncertain. Primary visual_finding is st
                    "Candidate temporal order is defined by the timestamp on each tile. Inspect the opening and final FULL tiles independently. OLD and CURRENT crops compare versions at the same time. "
                    "Judge temporal changes only across candidate frames in timestamp order. "
                    "If the crucial time is between tiles request UNCERTAIN with time_range. "
-                   "Distinguish measured geometry from perceptual legibility. Tiles: " + attach("tiles", tiles, ascii_only=True))
+                   "Distinguish measured geometry from perceptual legibility. Tiles: " + attach("tiles", tiles))
     if supplement and supplement.get("visual_conventions"):
         prompt += "\nRegistered visual conventions are binding for schematic abstraction. Never mark a finding blocking or set morphology_pass=false for omitting a layer explicitly excluded by the selected convention. Judge identity, anchors, motion and timing of the supported layers. Check actual execution, timing, readability and scientific accuracy independently."
     if (supplement or {}).get("compiler_layout") is not None:
@@ -615,9 +609,9 @@ requires REVISE. A missing comparison is uncertain. Primary visual_finding is st
         )
     prompt += "\nRespond with one full JSON review object including verdict, morphology_pass, mechanism_pass, " + final_visual_flag + ", actionable_fix and findings. Put target_ids inside findings only."
     options = {"references": references} if references else {}
-    if layered:
-        options["system_prompt"] = policy("review") + "\n" + prompt
-        prompt = json.dumps(data, ensure_ascii=False)
+    options["diagram"] = diagram
+    options["system_prompt"] = policy("review") + "\n" + prompt
+    prompt = json.dumps(data, ensure_ascii=False)
     result = models.vision(purpose, prompt, sheet, scene["scene_id"], **options)
     required_fields = ("morphology_pass", "mechanism_pass", final_visual_flag)
     normalized, conflicts = {}, []

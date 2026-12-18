@@ -5,7 +5,7 @@ from ..models.research_protocol import action_issues
 from ..models.research_outputs import draft_facts, review_facts
 from ..models.structured import OutputError, repair_context
 from ..prompts.composition import research_settings
-from ..prompts.research import TEXTBOOK_PRIORITY, CHOOSE, DRAFT, REVIEW
+from ..prompts.research import CONDITIONAL_PRIORITY, TEXTBOOK_PRIORITY, CHOOSE, DRAFT, REVIEW
 from ..science.contract_builder import ScientificEvidenceRetriever
 from ..retrieval.institutional_search import discover
 from ..retrieval.passage_search import curated_sources, configured_mode
@@ -191,7 +191,8 @@ def english_action(action, ask):
 class Researcher:
     """Collect evidence and freeze only independently verified claims."""
 
-    def __init__(self, retriever=None, *, max_actions=8):
+    def __init__(self, retriever=None, *, max_actions=8, settings=None):
+        self.settings = settings
         self.retriever = retriever
         self.max_actions = max_actions
 
@@ -208,7 +209,7 @@ class Researcher:
             state["reviewed"] = sorted({row["passages_sha256"] for row in load(root / "research_rounds.json", [])
                                         if row.get("passages_sha256")})
         sources = {s["evidence_id"]: s for s in load(root / "evidence.json", [])}
-        settings = research_settings()
+        settings = self.settings or research_settings()
         guard = settings.guard
         event("research_configuration", "SELECTED", {
             "prompt_layout": settings.profile,
@@ -235,7 +236,8 @@ class Researcher:
                 context["lookup_state"] = lookup_state(state["steps"], state["gap"], textbook_checked)
             if guard:
                 context = eligible_context(context)
-            call = ask("research_action", CHOOSE + TEXTBOOK_PRIORITY, context)
+            priority = CONDITIONAL_PRIORITY if settings.conditional else TEXTBOOK_PRIORITY
+            call = ask("research_action", CHOOSE + priority, context)
             errors = action_issues(call, context)
             if guard and not errors:
                 call = english_action(call, ask)
@@ -256,7 +258,7 @@ class Researcher:
             passages = {}
             gap = state["gap"]
             try:
-                if (guard or settings.profile != "original" or settings.protocol != "legacy") and errors:
+                if settings.validate_actions and errors:
                     step["format_repair"] = repair_context(call, errors)
                     raise OutputError(errors)
                 if duplicate or not isinstance(tool, str) or tool not in context["tools"] or not query or len(query) > 240:

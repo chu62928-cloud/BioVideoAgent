@@ -1,7 +1,7 @@
 """One decision per condition. Call only with a fresh directory to avoid cache reuse."""
 from pathlib import Path
-import sys, re, os, json
-from biovideoagent.models.gateway import PhaseModels
+import sys, re, json
+from evals.research.variants import ComparisonModels, baseline
 from biovideoagent.agents.researcher import CHOOSE, TEXTBOOK_PRIORITY
 from biovideoagent.models.research_protocol import valid_action, DESCRIPTIONS
 
@@ -38,9 +38,8 @@ def run(root,holdout=False):
         modes = ['system','reuse','native_reuse']
     for i,(kind,ctx,terms,old,key) in enumerate(cases(holdout)):
         for mode in modes[i%3:]+modes[:i%3]:
-            os.environ['BIOVIDEO_RESEARCH_PROTOCOL']={'reuse':'system','native_reuse':'native'}.get(mode,mode)
-            os.environ['BIOVIDEO_RESEARCH_REUSE']='1' if 'reuse' in mode else '0'
-            gateway=PhaseModels(root/f'{i}-{mode}',1)
+            protocol = {'reuse':'system','native_reuse':'native'}.get(mode, mode)
+            gateway = ComparisonModels(root/f'{i}-{mode}', 1, baseline(protocol, reuse='reuse' in mode))
             try:
                 action=gateway.ask('research_action',CHOOSE+TEXTBOOK_PRIORITY,ctx)
             except Exception as exc:

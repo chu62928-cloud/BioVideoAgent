@@ -232,12 +232,17 @@ def test_l1_two_format_retries(tmp_path, monkeypatch):
         assert params["extra_body"]["thinking_budget"] == 512
         assert params["max_completion_tokens"] >= 2048
         finish, content = next(responses)
+        system, user = params["messages"]
+        assert system["role"] == "system" and user["role"] == "user"
+        assert "SPECIAL_DATA" not in system["content"] and "SPECIAL_DATA" in user["content"][0]["text"]
+        assert system["content"].count("Repair only") == int(finish == "stop")
         return SimpleNamespace(model="offline",usage=None,model_dump_json=lambda **kw:"{}",
                                choices=[SimpleNamespace(finish_reason=finish,message=SimpleNamespace(content=content))])
     client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
     monkeypatch.setattr("openai.OpenAI", lambda **kw:client)
     image = tmp_path/"sheet.jpg"
     image.write_bytes(b"mock")
-    assert model.vision("l1_review","visual_clarity_pass", image, "scene_01") == valid
+    assert model.vision("l1_review", '{"label":"SPECIAL_DATA"}', image, "scene_01",
+                        system_prompt="Check clarity.", diagram=True) == valid
     assert [row["format_retry"] for row in model.ledger.rows] == [False, True, True]
     assert model.ledger.remaining("qwen","scene_01","l1_review") == 0
