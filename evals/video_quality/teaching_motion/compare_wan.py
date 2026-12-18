@@ -32,12 +32,12 @@ def run(topic, audit, output, *, source_opening=False, cases=None):
             image.convert("RGB").resize((image.width * 2, image.height * 2), Image.Resampling.LANCZOS).save(key)
         assessment = models.vision("opening", "This is the first selected source frame. Is the subject identifiable "
             "and visible at the starting stage of this event? The emerging feature may still be absent at the start. Judge whether the named subject and its starting outline can be tracked. Return JSON {passed:boolean,spatial_topology_pass:boolean,"
-            "reason:string}. " + result["event"], key, None)
+            "reason:string}.", key, None, context={"event": result["event"]})
         assessment["keyframe_source"] = "verified_source"
     else:
         key = engine.keyframe(scene, spec, output / "opening")
         assessment = models.vision("opening", "Does the illustration clearly show the prescribed OPENING anatomy and pose? "
-            "Ignore backdrop. Return JSON {passed:boolean,spatial_topology_pass:boolean,reason:string}. " + opening, key, None)
+            "Ignore backdrop. Return JSON {passed:boolean,spatial_topology_pass:boolean,reason:string}.", key, None, context={"opening": opening})
     approval = assessment | {"keyframe_sha256": digest(key)}
     save(output / "opening/review.json", approval)
     if not all(approval.get(k) is True for k in ("passed", "spatial_topology_pass")):
@@ -47,11 +47,11 @@ def run(topic, audit, output, *, source_opening=False, cases=None):
         folder.mkdir(exist_ok=True)
         prompt = ("Write one concise affirmative English sentence, under 205 characters, for an educational animator. "
                   "Describe the observable subject motion, preserving anatomy and identity. Image 1 is the opening illustration. "
-                  "Return JSON {action:string}. Target event: " + result["event"])
+                  "Return JSON {action:string}.")
         references = frames if condition == "evidence" else []
         if references:
             prompt += " Images 2–4 show the source event in temporal order. Use the observed intermediate posture and direction."
-        action = models.vision("motion_design", prompt, key, None, references=references)["action"]
+        action = models.vision("motion_design", prompt, key, None, references=references, context={"event": result["event"]})["action"]
         save(folder / "design.json", {"action": action, "source_frames": [digest(p) for p in references]})
         raw = engine.motion(scene, spec | {"single_motion_action": action}, key, approval, folder)
         # Keep exactly the same teaching text and screen geometry in both conditions.
@@ -69,8 +69,8 @@ def run(topic, audit, output, *, source_opening=False, cases=None):
             "science,continuity,caption_alignment,expressiveness, each {verdict:PASS|FAIL|UNCERTAIN,observation:string}. "
             "Evaluate visible structure and direction, same individual and causal order, caption-supported motion, and "
             "legible natural progressive movement respectively. Camera drift alone earns no motion credit. Identify "
-            "a concrete time or frame for each observation. Sampling cannot establish smoothness between frames. Target: "
-            + result["event"], sheet, None, references=frames)
+            "a concrete time or frame for each observation. Sampling cannot establish smoothness between frames.",
+            sheet, None, references=frames, context={"event": result["event"]})
         save(folder / "review.json", review)
     return "reviewed"
 

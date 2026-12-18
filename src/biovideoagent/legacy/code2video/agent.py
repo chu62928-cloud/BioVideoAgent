@@ -10,7 +10,7 @@ from pathlib import Path
 from concurrent.futures import ProcessPoolExecutor, as_completed, ThreadPoolExecutor
 
 from biovideoagent.models import clients
-from biovideoagent.models.clients.client import *
+from biovideoagent.legacy.code2video.clients import *
 from .prompts import *
 from .utils import *
 from .scope_refine import *

@@ -183,8 +183,8 @@ def try_generated_replacements(lesson, board, facts, blueprint):
                     instruction += (" Inspect image 1, actual frames from pictured_attempt. Compare any "
                                     "following textbook image for recognizable contours. Inspect the supplied "
                                     "script and measured overlap. Explain which visible defect this choice addresses.")
-                    choice = lesson.models.vision("renderer_suitability", instruction + "\n" + json.dumps(context),
-                                                image, sid, references=refs)
+                    choice = lesson.models.vision("renderer_suitability", instruction, image, sid,
+                                                context=context, references=refs)
                     choice = choice | {"frames_sha256": digest(image), "video_sha256": visual["video_sha256"],
                                        "reference_sha256": [digest(ref) for ref in refs]}
                 else:

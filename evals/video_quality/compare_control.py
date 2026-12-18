@@ -20,7 +20,7 @@ def review(mode, folders, out, duration, contract):
     run = out / mode
     run.mkdir(parents=True, exist_ok=True)
     models = PhaseModels(run, 5)
-    context = TASK + "\nTeaching requirement: " + json.dumps(contract, ensure_ascii=False)
+    context = TASK
     images = [folder / "contact_sheet.jpg" for folder in folders]
     trace = []
     for step in range(5):
@@ -36,8 +36,8 @@ You have at most four evidence requests. Avoid repeating requests."""
         elif mode == "fixed" and step == 1:
             action = {"action":"frames","times":[duration*f for f in (.04,.32,.5,.9)]}
         else:
-            action = models.vision("control_review", prompt + "\nEarlier actions and tool outputs: " +
-                                   json.dumps(trace), images[0], None, references=images[1:])
+            action = models.vision("control_review", prompt, images[0], None, references=images[1:],
+                                   context={"requirement": contract, "history": trace})
         name = action.get("action")
         entry = {"action": action}
         trace.append(entry)

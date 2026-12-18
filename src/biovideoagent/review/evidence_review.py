@@ -136,7 +136,9 @@ def verify(root, request, facts, content, ask, record, *, phase):
     sources = sources_for(facts)
     units = _units(content, sources, phase)
     payload = {"request": request, "units": units, "sources": sources}
-    identity = digest({"protocol": 2, "instruction": PROMPT, "phase": phase, "input": payload})
+    from ..prompts.composition import messages, role_for
+    purpose = "science_" + phase
+    identity = digest({"phase": phase, "messages": messages(role_for(purpose), PROMPT, payload)})
     folder = Path(root) / "science_review"
     path = folder / (identity + ".json")
     try:
@@ -172,7 +174,7 @@ def verify(root, request, facts, content, ask, record, *, phase):
 
         try:
             report["checks"], report["issues"] = ask_checked(
-                ask, "science_" + phase, PROMPT, payload, check)
+                ask, purpose, PROMPT, payload, check)
         except (APIError, BudgetExhausted, ConnectionError, TimeoutError) as error:
             report.update(status="EVIDENCE_UNMEASURED", issues=[{"reason": type(error).__name__,
                           "status_code": getattr(error, "status_code", None)}])

@@ -43,7 +43,7 @@ def run(tmp_path, monkeypatch):
 
     def invoke(*responses, scenes=SCENES):
         replies = iter(responses)
-        models = SimpleNamespace(vision=lambda *args: next(replies))
+        models = SimpleNamespace(vision=lambda *args, context: next(replies))
         return review.run_blind_fidelity_review(models, movie, "prompt", [], tmp_path, scenes=scenes)
     return invoke
 
@@ -84,7 +84,7 @@ def test_budget_exhaustion_keeps_motion(run, tmp_path):
         raise BudgetExhausted("limit")
 
     # A service exception during the comparison must leave an unapproved report.
-    def call(*_):
+    def call(*_, context):
         return next(stream)
 
     stream = interrupted()

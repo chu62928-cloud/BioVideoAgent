@@ -80,9 +80,9 @@ def test_diagram_clarity_is_required_but_labels_are_allowed(tmp_path, clarity):
     image = tmp_path / "sheet.jpg"
     image.write_bytes(b"fixture")
     scene = VESSEL | {"modality_route": "PROGRAMMATIC_DIAGRAM", "diagram_labels": ["Sphere", "O₂"]}
-    def vision(_purpose, prompt, *_args, system_prompt, diagram):
-        assert "labels and a small legend are allowed and required" in system_prompt
-        assert "opening tile around 0.15s" in system_prompt
+    def vision(_purpose, prompt, *_args, context, diagram):
+        assert "labels and a small legend are allowed and required" in prompt
+        assert "opening tile around 0.15s" in prompt
         return {"verdict": "PASS", "morphology_pass": True, "mechanism_pass": True,
                 "visual_clarity_pass": clarity}
     reviewed = critic(SimpleNamespace(vision=vision), scene, FACTS, image, image)

@@ -35,7 +35,7 @@ def test_review_request_contains_each_phase_image_and_assignment(tmp_path, monke
     sheet.write_bytes(b"candidate")
     review = dict(verdict="PASS", morphology_pass=True,mechanism_pass=True,no_embedded_text_pass=True,findings=[],actionable_fix="")
     def send(**kwargs):
-        blocks = kwargs["messages"][0]["content"]
+        blocks = kwargs["messages"][1]["content"]
         assert [base64.b64decode(b["image_url"]["url"].split(",")[1]) for b in blocks[1:]] == [
             b"candidate", b"\x01", b"\x02"]
         assert '"state_id": "inhalation"' in blocks[0]["text"] and '"image": 3' in blocks[0]["text"]
@@ -46,8 +46,8 @@ def test_review_request_contains_each_phase_image_and_assignment(tmp_path, monke
     monkeypatch.setattr("openai.OpenAI", lambda **kwargs: client)
     for name in ("DASHSCOPE_API_KEY", "QWEN_BASE_URL", "QWEN_MODEL"):
         monkeypatch.setenv(name, "mock")
-    assert PhaseModels(tmp_path, 5).vision("l1_review", reference_guidance(paths), sheet, "s1",
-                                          references=paths) == review
+    assert PhaseModels(tmp_path, 5).vision("l1_review", "Check reference assignments.", sheet, "s1",
+                                          references=paths, context={"source_assignments": paths.assignments}) == review
 
 
 def test_explicitly_paired_plate_is_sent_once(tmp_path):

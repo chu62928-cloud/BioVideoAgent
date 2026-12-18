@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image,ImageDraw
 from ..state import digest
 from ..workflows.artifacts import load,save
-from .plugins.wan_visual_engine import IMAGE_MODEL, sanitize_wan_hex_codes
+from .plugins.wan_visual_engine import image_payload, media_prompt
 
 
 def fetch(lesson,state,ref,mode,reason):
@@ -17,23 +17,20 @@ def fetch(lesson,state,ref,mode,reason):
         return current
     folder=root/digest([current.get("sha256"),state["scene_id"],reason])
     folder.mkdir(parents=True,exist_ok=True)
-    prompt=(f"Anatomically recognizable flat textbook illustration of {ref['label']} within its surrounding organ. "
-            f"Show the unobstructed, fully open baseline of the area acted on by {moving}. Face-on, centered, "
-            "landscape, generous dark #080D15 margins, no writing, leaders, symbols, arrows or borders. "+reason)
-    prompt=sanitize_wan_hex_codes(prompt)
+    prompt = media_prompt("baseplate", dict(subject=ref["label"], moving=moving, reason=reason))
     path=folder/"baseplate.png"
     if not path.is_file():
-        payload={"model":IMAGE_MODEL,"input":{"messages":[{"role":"user","content":[{"text":prompt}]}]},
-                 "parameters":{"size":"1600*900","n":1,"watermark":False,"prompt_extend":False}}
+        payload = image_payload(prompt)
         link,_=lesson.wan._request("wan_t2i",state["scene_id"],folder,payload,prompt,digest(payload))
         download=folder/"download"
         lesson.wan._download(link,download)
         with Image.open(download) as im:
             im.convert("RGB").save(path)
     review=lesson.models.vision("baseplate_review",
-        f"Is this clearly recognizable as {ref['label']} in anatomical context, open, text-free, uncluttered? "
-        f"Bound only the visible core aperture acted on by {moving}, excluding the outer organ. "
-        "Return JSON {approved:bool,anchor_box:[left,top,right,bottom] normalized to [0,1],reason:string}.",path,state["scene_id"])
+        "Is this clearly recognizable as the supplied subject in anatomical context, open, text-free, uncluttered? "
+        "Bound only the visible core aperture acted on by the moving part, excluding the outer organ. "
+        "Return JSON {approved:bool,anchor_box:[left,top,right,bottom] normalized to [0,1],reason:string}.",path,state["scene_id"],
+        context={"subject": ref["label"], "moving_part": moving})
     save(folder/"review.json",review)
     box=review.get("anchor_box")
     if (review.get("approved") is not True or not isinstance(box,list) or len(box)!=4 or

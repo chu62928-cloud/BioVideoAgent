@@ -65,8 +65,8 @@ def test_visual_review_schema_requests_located_observation(tmp_path):
     plate.write_bytes(b"fixture")
     plate.with_suffix(".tiles.json").write_text('[{"id":"FULL 1","time_s":0.1,"view":"full"}]')
     scene = {"scene_id": "s", "observable_contract": {"claim_ids": []}}
-    def vision(stage, prompt, *args, system_prompt, diagram):
-        schema = system_prompt.split("no renamed or prefixed keys:", 1)[1].split("EVIDENCE is reserved", 1)[0]
+    def vision(stage, prompt, *args, context, diagram):
+        schema = prompt.split("no renamed or prefixed keys:", 1)[1].split("EVIDENCE is reserved", 1)[0]
         assert "visual_finding" in schema and "tile_id" in schema
         return {"verdict": "PASS", "morphology_pass": True, "mechanism_pass": True,
                 "no_embedded_text_pass": True}

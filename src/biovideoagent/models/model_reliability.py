@@ -119,7 +119,7 @@ class EvidenceSufficiencyAuditor:
         if self.gateway:
             prompt='Audit evidence sufficiency against original task and retrieved passages. Do not trust past PASS or REVISE blindly. No theme-specific answer list provided. Return JSON {issues:[{issue_id,affected_process_id,affected_entity_id,requirement_id,evidence_ids,issue_type,required_evidence,allowed_repair_actions,severity,status,explanation}],requirements:[{requirement_id,requirement,covered_by_process_ids}],coverage_status:PASS|REVIEW_INCOMPLETE}. issue_type only '+str(self.TYPES)+'. Missing required actors and unsupported causality require supporting source/task evidence, not name presence. Preserve original user scope. Source disagreement must cite actual snippets. Existing schematic limits are allowed; do not require excluded molecular detail without task basis. Prior independent review is a clue not ground truth. Produce targeted evidence questions, no invented facts. Compact output.'
             sources=[{k:e[k] for k in ['evidence_id','url','title','passages']} for e in evidence]
-            out=parse_json(self.gateway.request('deepseek','evidence_sufficiency_audit',prompt+json.dumps({'task':task,'model':model,'sources':sources,'prior_review':prior_review},ensure_ascii=False)))
+            out=parse_json(self.gateway.request('deepseek','evidence_sufficiency_audit',prompt,context={'task':task,'model':model,'sources':sources,'prior_review':prior_review}))
             for i in out.get('issues',[]):
                 if i.get('issue_type') not in self.TYPES:raise ValueError('Unknown evidence gap type')
                 if not set(i.get('evidence_ids',[]))<=ids:raise ValueError('Unknown audit evidence reference')
@@ -134,7 +134,7 @@ class EvidenceGapResearch:
     def plan(self,task,issues):
         prompt='Create a targeted evidence plan, not a whole-topic restart. Return JSON {requests:[{issue_id,research_question,required_claim,biological_scope,source_preferences,search_queries:[complete contextual query],expected_evidence_type:MECHANISM_DESCRIPTION}],candidate_urls:[2 likely authoritative content URLs],scientific_queries:[one complete query]}. Include every issue_id. search_queries and scientific_queries MUST be arrays, never strings. Queries retain original scientific mechanism/organism context. Source candidates are suggestions, not evidence. No theme-specific solution list is supplied.'
         from ..retrieval.retrieval_quality import validate_queries
-        plan=parse_json(self.gateway.request('deepseek','gap_driven_research_plan',prompt+json.dumps({'task':task,'issues':issues},ensure_ascii=False)))
+        plan=parse_json(self.gateway.request('deepseek','gap_driven_research_plan',prompt,context={'task':task,'issues':issues}))
         validate_queries(plan,task)
         required={i['issue_id'] for i in issues};requests=plan.get('requests',[])
         if {q.get('issue_id') for q in requests}!=required:raise ValueError('Evidence requests must cover original gaps')

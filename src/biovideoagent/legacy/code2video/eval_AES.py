@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import time
 from threading import Lock
 
-from biovideoagent.models.clients.client import request_gemini_with_video
+from biovideoagent.legacy.code2video.clients import request_gemini_with_video
 from .prompts import get_prompt_aes
 from .utils import extract_answer_from_response, eva_video_list
 

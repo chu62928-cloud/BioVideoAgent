@@ -45,19 +45,21 @@ def test_blind_review_uses_only_media_request_and_retrieved_excerpts(tmp_path, m
         from PIL import Image
         Image.new("RGB", (1280, 392 * 4), "white").save(output)
 
-    def vision(purpose, prompt, image, scene):
+    def vision(purpose, prompt, image, scene, *, context):
         from PIL import Image
-        assert scene is None and digest(video) in prompt
+        assert scene is None and context["video_sha256"] == digest(video)
         with Image.open(image) as board:
             assert board.getpixel((15, 100)) == (255, 255, 255)
             if purpose == "blind_motion_description":
                 assert board.getpixel((15, 33)) == board.getpixel((15, 390)) == (8, 13, 21)
+                assert set(context) == {"video_sha256"}
                 assert request not in prompt and excerpts[0]["source"] not in prompt
                 calls.append(purpose)
                 return {"summary": "Two paths.", "findings": FAIL["findings"]}
             assert board.getpixel((15, 33)) == (255, 255, 255)
         assert purpose == "blind_fidelity_review"
-        inputs = json.loads(prompt.split("Input JSON:\n", 1)[-1])
+        inputs = dict(context)
+        inputs.pop("video_sha256")
         assert inputs.pop("masked_observations")["summary"] == "Two paths."
         assert inputs == {"user_prompt":request, "evidence_excerpts":excerpts}
         for key in ("allowed_simplifications", "visual_limits", "entity_style_guide", "observable_contract",

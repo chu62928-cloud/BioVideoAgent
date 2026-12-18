@@ -12,7 +12,7 @@ def test_switch_breaks_measured_identity_despite_positive_model(tmp_path):
         Image.fromarray(pixels).save(path)
         paths.append(path)
     reply = dict(before=1, during=2, after=4, ordered_event=True, same_individual=True, landmark="seed notch")
-    def anchor(*args):
+    def anchor(*args, context):
         return {"box": [300, 300, 600, 600]}
     result = review_frames(reply, list(range(4)), paths, "seed growth", anchor)
     assert not result["match"] and result["identity"]["failed_pair"] == [2, 3]
@@ -28,7 +28,7 @@ def test_switch_before_model_window_is_still_checked(tmp_path):
         Image.fromarray(np.roll(base, i, axis=0)).save(path)
         paths.append(path)
     reply = dict(before=2, during=3, after=5, ordered_event=True, same_individual=True, landmark="notch")
-    result = review_frames(reply, list(range(5)), paths, "growth", lambda *args: {"box": [250,250,750,750]})
+    result = review_frames(reply, list(range(5)), paths, "growth", lambda *args, context: {"box": [250,250,750,750]})
     assert not result["match"] and result["identity"]["failed_pair"] == [1, 2]
     still = review_frames(reply, list(range(5)), [paths[-1]] * 5, "growth", None)
     assert still["identity"]["reason"] == "repeated_frames"

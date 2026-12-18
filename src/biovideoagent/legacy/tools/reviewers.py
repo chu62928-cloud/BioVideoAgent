@@ -15,8 +15,8 @@ class ReviewTools:
  def verify_facts(self,pack):
   prompt="""Independently check the proposed scientific facts AGAINST the actual source passages. Return JSON {"facts":[{"fact_id":"...","status":"VERIFIED|CONFLICTED|INSUFFICIENT_EVIDENCE","reason":"brief source entailment and organism/stage scope judgment","evidence_ids":["..."]}],"conflicts":[]}.
 Do not use self-confidence scores. Exact quotation matching has already been checked by code, but does not prove entailment. Flag ungrounded extensions, specific details absent from passages, and misleading source statements. Textbooks may contain errors; require source entailment. Restrict to appropriate topic scope. Validate claim meaning, not merely shared keywords. Multiple pages of the same publisher are not independent cross-validation. If insufficient, retain uncertainty.
-PACK:\n"""+json.dumps(pack,ensure_ascii=False)
-  data=parse_json(self.gateway.request('deepseek','independent_fact_verification_'+pack['topic_id'],prompt))
+PACK:\n"""
+  data=parse_json(self.gateway.request('deepseek','independent_fact_verification',prompt,context=pack))
   by={f['fact_id']:f for f in data['facts']}
   for fact in pack['facts']:
    verdict=by.get(fact['fact_id'],{})
@@ -41,8 +41,8 @@ PACK:\n"""+json.dumps(pack,ensure_ascii=False)
    return review_result(stage,'REVISE' if issues else 'NEEDS_HUMAN_REVIEW',issues,artifacts,checks)
   prompt="""Scientifically review intermediate artifacts at the specified stage using the supplied verified facts and evidence only. Return JSON {"samples":[{"sample_id":"...", "decision":"PASS|REVISE|NEEDS_HUMAN_REVIEW|ERROR","issues":[{"issue_id":"...","severity":"blocker|major|minor|uncertain","category":"...","description":"...","object_ids":[],"evidence_ids":["fact id"],"artifact_evidence":{"quote":"exact artifact span"},"root_cause_stage":"SCRIPT|CAST|ASSETS|STORYBOARD|ANIMATION_CODE","suggested_repair_scope":"..."}],"checks":[]}]}.
 Evaluate each supplied sample independently, including a normal negative control. Detect actual factual contradictions, not omissions outside the stated narrow scope. Do not flag a correct sample just to find an issue. CAST checks scientific role/action/identity/continuity; ASSETS checks scientific identity/schematic-vs-real/source/license; STORYBOARD checks events/causality/polarity/topology; SCRIPT checks terms and causal order. Unsupported claims remain uncertain.
-""" + json.dumps({'stage':stage,'knowledge_pack':pack,'samples':artifacts.get('samples',[artifacts])},ensure_ascii=False)
-  data=parse_json(self.gateway.request('deepseek','artifact_review_'+stage,prompt))
+"""
+  data=parse_json(self.gateway.request('deepseek','artifact_review',prompt,context={'stage':stage,'knowledge_pack':pack,'samples':artifacts.get('samples',[artifacts])}))
   results=[]
   for sample in data['samples']:
    out=review_result(stage,sample['decision'],sample.get('issues',[]),artifacts,sample.get('checks',[]),sample_id=sample.get('sample_id'))

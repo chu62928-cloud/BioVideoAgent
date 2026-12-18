@@ -29,10 +29,10 @@ def test_vision_attachments_stay_in_user(monkeypatch, tmp_path):
     class Vision:
         def vision(self, purpose, prompt, image, scene, **kwargs):
             assert kwargs['diagram'] is False
-            system = kwargs['system_prompt']
+            system = prompt
             assert 'SPECIAL_DATA' not in system
             assert 'Inspect four chronological' in system
-            data = json.loads(prompt)
+            data = kwargs['context']
             assert data['context']['example'] == 'SPECIAL_DATA'
             assert data['tiles'][0]['name'] == 'SPECIAL_DATA'
             assert data['registry']['objects'] == []
@@ -55,7 +55,7 @@ def test_native_tools_preserve_search_policy_and_guard(monkeypatch):
     system, user = args['messages']
     assert system == {'role': 'system', 'content': policy('search')}
     assert user['content'].startswith('Task\nCall exactly one')
-    assert not request_options('diagram_code', 'Task', context)
+    assert request_options('diagram_code', 'Task', context)['messages'] == messages('drawing', 'Task', context)
 
 
 def test_inline_action_is_isolated_to_evaluations():
@@ -92,6 +92,7 @@ def test_research_only_uses_main_researcher(monkeypatch, tmp_path, capsys):
 
 @pytest.mark.parametrize("purpose", [
     "research_action", "fact_sheet", "lesson_archetype", "scene_plan", "scene_producer", "scene_plan_review",
+    "diagram_topology", "primitive_match", "primitive_synthesis", "bio_diagram_ir", "shared_path_revision", "annotation_action",
 ])
 def test_provider_receives_two_messages(tmp_path, monkeypatch, purpose):
     from types import SimpleNamespace

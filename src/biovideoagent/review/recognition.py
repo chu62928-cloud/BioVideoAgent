@@ -1,5 +1,4 @@
 """Independent recognition and reference-grounded review of anonymous picture plates."""
-import json
 import math
 
 from ..state import digest
@@ -33,7 +32,7 @@ def landmark_verdict(criteria, assessment):
 
 
 def reference_landmarks(models, goal, reference):
-    result = models.vision("recognition_reference", REFERENCE + "\n" + goal, reference, None)
+    result = models.vision("recognition_reference", REFERENCE, reference, None, context={"goal": goal})
     rows = result.get("landmarks")
     if (not isinstance(rows, list) or not 1 <= len(rows) <= 4 or
             any(not isinstance(r, dict) or not isinstance(r.get("id"), str) or not r["id"].strip()
@@ -45,9 +44,9 @@ def reference_landmarks(models, goal, reference):
 
 
 def assess_plate(models, plate, reference, criteria, target):
-    blind = models.vision("recognition_blind", BLIND, plate, None)
-    assessment = models.vision("recognition_landmarks", MATCH + "\n" + json.dumps({
-        "criteria": criteria, "blind_observation": blind}), plate, None, references=[reference])
+    blind = models.vision("recognition_blind", BLIND, plate, None, context={})
+    assessment = models.vision("recognition_landmarks", MATCH, plate, None, context={
+        "criteria": criteria, "blind_observation": blind}, references=[reference])
     verdict = landmark_verdict(criteria, assessment)
     if not blind.get("findings") and verdict == "PASS":
         verdict = "UNMEASURED"

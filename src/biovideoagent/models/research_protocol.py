@@ -48,8 +48,6 @@ def valid_action(action, context):
 
 def request_options(purpose, instruction, context):
     role = role_for(purpose)
-    if role is None:
-        return {}
     if purpose != 'research_action':
         return {'messages': messages(role, instruction, context)}
     instruction, options = action_options(instruction, context, research_settings().protocol)

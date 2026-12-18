@@ -163,7 +163,7 @@ def test_vision_repair_remembers_rejection_across_invalid_middle_response(tmp_pa
                      "findings": [], "actionable_fix": "", "visual_clarity_pass": True}])
     monkeypatch.setattr(models.ledger, "call", lambda *args: json.dumps(next(outputs)))
     with pytest.raises(OutputError, match="Preserve prior rejection"):
-        models.vision("l1_review", "visual_clarity_pass", image, "scene", diagram=True)
+        models.vision("l1_review", "visual_clarity_pass", image, "scene", context={}, diagram=True)
     assert not list(models.root.glob("vision_checked_*"))
 
 
@@ -223,6 +223,6 @@ def test_review_contract_ignores_untrusted_fields(tmp_path, monkeypatch, field, 
     valid = {"verdict": "PASS", "morphology_pass": True, "mechanism_pass": True,
              "findings": [], "actionable_fix": "", field: True}
     monkeypatch.setattr(models.ledger, "call", lambda *args: json.dumps(valid))
-    result = models.vision("l1_review", json.dumps({"label": decoy}), image, "scene",
-                           system_prompt="Review the observed motion.", diagram=field == "visual_clarity_pass")
+    result = models.vision("l1_review", "Review the observed motion.", image, "scene",
+                           context={"label": decoy}, diagram=field == "visual_clarity_pass")
     assert result[field] is True

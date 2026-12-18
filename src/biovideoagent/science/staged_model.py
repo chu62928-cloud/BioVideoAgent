@@ -68,7 +68,8 @@ def assemble(gateway, task, retrieval, cache):
             continue
         for attempt in range(2):
             try:
-                raw=gateway.request('deepseek','staged_model_'+str(i+1),json.dumps(prompt,ensure_ascii=False))
+                raw=gateway.request('deepseek','staged_model',prompt['instruction'],
+                                    context={k:v for k,v in prompt.items() if k != 'instruction'})
                 data=json.loads(raw)
                 result=validate(i,data)
             except (ValueError, __import__('jsonschema').ValidationError) as exc:

@@ -47,9 +47,9 @@ def test_locked_layer_palette_propagates_and_keyframe_review_enforces_contour_an
     image = tmp_path / "frame.png"
     image.write_bytes(b"fixture")
 
-    def vision(stage, prompt, *_):
+    def vision(stage, prompt, *_, context):
         assert "generic circle" in prompt and "missing declared layer" in prompt
-        assert "#AABBCC" in prompt
+        assert "#AABBCC" in str(context)
         return {"morphology_pass": False, "spatial_topology_pass": True, "no_embedded_text_pass": True}
 
     assert not review_keyframe(SimpleNamespace(vision=vision), scene, SPEC, image)["passed"]

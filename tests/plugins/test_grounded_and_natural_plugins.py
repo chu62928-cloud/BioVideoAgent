@@ -103,8 +103,8 @@ def test_managed_natural_course(tmp_path,monkeypatch,mixed):
         if mixed:
             from biovideoagent.workflows.video_continuity import review_cuts, DIMENSIONS
             class CutReviewer:
-                def vision(self,purpose,prompt,board,sid,references=()):
-                    assert "Inside the tissue" in prompt and references
+                def vision(self,purpose,prompt,board,sid, *, references=(), context):
+                    assert "Inside the tissue" in str(context) and references
                     from biovideoagent.workflows.video_continuity import cut_board
                     # Use the same printed frame identifiers as the physical evidence board.
                     evidence=sorted(board.parent.glob("frame_*.png"))
@@ -119,7 +119,7 @@ def test_managed_natural_course(tmp_path,monkeypatch,mixed):
     from biovideoagent.workflows.artifacts import RunState
 
     models = Models()
-    def vision(purpose, *_):
+    def vision(purpose, *_, context):
         if purpose == "blind_motion_description":
             return {"summary": "Movement", "findings": [
                 {"time_s": 0.1, "frame_evidence": "A marker moves", "explanation": "Movement visible"}]}
@@ -156,7 +156,7 @@ def test_baseplate_approval_cache(tmp_path):
         return "mock",{}
     def download(url,path):
         Image.new("RGB",(440,320),"#080D15").save(path,format="PNG")
-    def vision(purpose,prompt,path,sid):
+    def vision(purpose,prompt,path,sid, *, context):
         assert ledger.remaining("qwen",sid,purpose)>0
         calls.append("vision")
         return dict(approved=True,reason="clear",anchor_box=[.2,.3,.8,.7])

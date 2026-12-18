@@ -47,7 +47,7 @@ def test_keyframe_format_retry_uses_same_image(tmp_path,monkeypatch):
     monkeypatch.setattr(models.ledger,"call",call)
     image=tmp_path/"key.png"
     image.write_bytes(b"test")
-    assert models.vision("keyframe_review","Review initial pose",image,"a")==flags
+    assert models.vision("keyframe_review","Review initial pose",image,"a",context={})==flags
     assert attempts==[False,True]
 
 

@@ -13,7 +13,7 @@ import requests
 
 from ..state import digest
 from ..workflows.artifacts import load, save
-from .plugins.wan_visual_engine import IMAGE_MODEL
+from .plugins.wan_visual_engine import IMAGE_MODEL, image_payload, media_prompt
 
 
 def clean_alpha(alpha):
@@ -105,9 +105,8 @@ def _resolve(name,style,folder,run,scene_id,replace_sha):
         if asset:
             alpha, meta = asset
         else:
-            prompt = f"Single isolated solid black silhouette of {name}. Centered, solid filled outline on pure white background. No markings, shadows, lettering or detached strokes."
-            payload = {"model": IMAGE_MODEL, "input":{"messages":[{"role":"user","content":[{"text":prompt}]}]},
-                       "parameters":{"size":"1600*900","n":1,"watermark":False,"prompt_extend":False}}
+            prompt = media_prompt("silhouette", {"subject": name})
+            payload = image_payload(prompt)
             link, _ = run.wan._request("wan_t2i", scene_id, folder, payload, prompt, digest(payload))
             download = folder / "generated.png"
             if not download.exists():
@@ -136,10 +135,10 @@ def _resolve(name,style,folder,run,scene_id,replace_sha):
         diagnostic = dict(source=meta["source"],cc_stats=metrics,preview_sha256=digest(preview_path))
         try:
             review = run.models.vision("sprite_review",
-                f"Without labels, is this a recognizable schematic silhouette of {search_name}? "
+                "Without labels, is this a recognizable schematic silhouette of the supplied subject? "
                 "Is the silhouette clean, without unrelated background strokes or fragments? "
                 "Natural gaps between attached parts are acceptable. Return JSON {approved:boolean,reason:string}.",
-                preview_path, scene_id)
+                preview_path, scene_id, context={"subject": search_name})
         except ValueError as error:
             save(folder/"asset.json", diagnostic | dict(approved=False,reason=str(error)))
             raise

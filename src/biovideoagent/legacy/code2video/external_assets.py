@@ -199,7 +199,7 @@ def process_storyboard_with_assets(
 
 
 if __name__ == "__main__":
-    from biovideoagent.models.clients.client import request_gpt41_token
+    from biovideoagent.legacy.code2video.clients import request_gpt41_token
 
     sb = {
         "sections": [

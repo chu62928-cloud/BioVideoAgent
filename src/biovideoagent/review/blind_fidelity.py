@@ -1,5 +1,4 @@
 """Review only authored intent, retrieved excerpts, and the assembled pixels."""
-import json
 import math
 from fractions import Fraction
 from pathlib import Path
@@ -10,6 +9,7 @@ from openai import APIError
 from ..rendering.media import probe
 from ..agents.reviewer import contact_sheet
 from ..state import digest
+from ..prompts.composition import messages, role_for
 from ..workflows.artifacts import load, save
 from .blind_sampling import TILE_WIDTH, mask_explanations, sampling_plan
 
@@ -107,10 +107,10 @@ def read_report(folder):
         return None
 
 
-def _ask(models, purpose, prompt, sheet, validator, duration):
+def _ask(models, purpose, prompt, sheet, validator, duration, *, context):
     for attempt in range(2):
         try:
-            return validator(models.vision(purpose, prompt, sheet, None), duration)
+            return validator(models.vision(purpose, prompt, sheet, None, context=context), duration)
         except ValueError:
             if attempt:
                 raise
@@ -133,7 +133,9 @@ def run_blind_fidelity_review(models, video, user_prompt, evidence_excerpts, fol
         elif not scenes:
             raise ValueError("Missing scene timings for assembled lesson")
         plan = sampling_plan(scenes, duration, fps)
-        binding = digest({"input": inputs, "instructions": [MOTION, PROMPT], "model": "qwen3.8-max",
+        instructions = [messages(role_for(stage, "vision"), instruction, {}) for stage, instruction in (
+            ("blind_motion_description", MOTION), ("blind_fidelity_review", PROMPT))]
+        binding = digest({"input": inputs, "instructions": instructions, "model": "qwen3.8-max",
                           "sampling": plan, "protocol": PROTOCOL, "video_sha256": sha})
         previous = read_report(folder)
         if _completed(previous, sha) and previous["review_input_sha256"] == binding:
@@ -151,14 +153,13 @@ def run_blind_fidelity_review(models, video, user_prompt, evidence_excerpts, fol
         report.update(identity, duration=duration, sampling=plan, frame_times_s=times,
                       contact_sheet_sha256=digest(sheet))
         # Include the movie hash in both prompts so the vision cache never spans movies.
-        tag = f"\nMovie SHA-256 {sha}\n"
-        motion = _ask(models, "blind_motion_description", MOTION + tag, masked, _motion, duration)
+        movie = {"video_sha256": sha}
+        motion = _ask(models, "blind_motion_description", MOTION, masked, _motion, duration, context=movie)
         if digest(masked) != masked_sha or digest(sheet) != report["contact_sheet_sha256"]:
             raise ValueError("Review images changed during motion description")
         report["motion"] = identity | {"contact_sheet_sha256": masked_sha} | motion
-        prompt = PROMPT + tag + "Input JSON:\n" + json.dumps(inputs | {"masked_observations": motion},
-                                                              ensure_ascii=False)
-        result = _ask(models, "blind_fidelity_review", prompt, sheet, _validate, duration)
+        result = _ask(models, "blind_fidelity_review", PROMPT, sheet, _validate, duration,
+                      context=movie | inputs | {"masked_observations": motion})
         if digest(sheet) != report["contact_sheet_sha256"]:
             raise ValueError("Review image changed during comparison")
         report["comparison"] = identity | {"contact_sheet_sha256": report["contact_sheet_sha256"]} | result

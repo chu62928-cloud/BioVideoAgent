@@ -32,6 +32,12 @@
 
 [研究员](../src/biovideoagent/agents/researcher.py)根据证据缺口选择查阅已有资料、补充检索或核验事实。任务轨迹中的 `research_configuration` 记录实际配置。`prompt_layout` 固定为 `layered`，默认 `protocol` 为 `system`，`conditional_action` 和 `guard` 均为 `true`。具体实验见[研究员评测](../evals/research/ROUTING.md)。
 
+### 模型调用与提示词
+
+[阶段登记表](../src/biovideoagent/prompts/composition.py)分别管理文本、视觉、辅助模型和媒体生成。调用前按通道和阶段名查找角色。未登记的阶段会在发送请求前报错。文本与视觉对话都经过 `messages(role, instruction, context)`，具体分工见[消息示例](../evals/research/PROMPTS.md)。[万相适配器](../src/biovideoagent/rendering/plugins/wan_visual_engine.py)将画面要求与场景参数编译为生图或视频接口所需的格式。
+
+接入新阶段时，在对应通道登记用途和角色。把固定规则写进 `instruction`，将用户输入、检索结果、上轮输出和校验反馈放进 `context`。调用视觉模型时单独传入图片与有序参考图。可运行 `python -m pytest tests/workflow/test_prompt_registry.py tests/workflow/test_prompt_layers.py` 检查阶段登记、消息边界和客户端请求。
+
 ## 如何修改一项能力
 
 | 目标 | 修改位置和约束 |

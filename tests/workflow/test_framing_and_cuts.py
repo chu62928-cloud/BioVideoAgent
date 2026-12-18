@@ -105,7 +105,7 @@ def test_encoded_boundary_and_fail_closed(cut_media, tmp_path, mode, expected):
         scenes[-1]["observable_contract"] = {"transition": {"kind": "time_jump", "allowed_change": "Advance",
                                                             "cue": "Later"}}
     class Reviewer:
-        def vision(self, purpose, prompt, image, scene, *, references):
+        def vision(self, purpose, prompt, image, scene, *, references, context):
             board = Image.open(image)
             assert not references and board.getpixel((20, 68))[0] > 245
             assert board.getpixel((180, 68))[2] > 245
@@ -144,7 +144,7 @@ def test_cut_format_retry_preserves_candidate_and_repair_budget(cut_media,tmp_pa
     fx = approved_pair(root)
     scenes = [{"scene_id": sid} for sid in ("a","b")]
     calls = []
-    def vision(purpose,prompt,board,scene,*,references):
+    def vision(purpose,prompt,board,scene,*,references, context):
         assert purpose == "cut_continuity"
         calls.append((digest(board),tuple(references)))
         if len(calls) > 1:
@@ -235,13 +235,13 @@ def test_cut_review_uses_incoming_action_and_preserves_both_legal_modes(cut_medi
 
     monkeypatch.setattr(scene_critic,"sample_sheet",sample)
 
-    def vision(purpose,prompt,board,scene,*,references):
+    def vision(purpose,prompt,board,scene,*,references, context):
         assert purpose == "cut_continuity" and len(references) == 1
         assert "structure and transition_cue must both be PASS" in prompt
         assert "Never demand an instant completion in the first frame" in prompt
         assert "structural reset at the cut must be FAIL" in prompt
-        assert "Guide in the inherited pose" in prompt and "Guide advances after the boundary" in prompt
-        assert "Held start, then advances" in prompt
+        assert "Guide in the inherited pose" in str(context) and "Guide advances after the boundary" in str(context)
+        assert "Held start, then advances" in str(context)
         tags = [f"{role}-{n}-{digest(board.parent / f'frame_{n:06}.png')[:5]}"
                 for role,n in (("BEFORE",3),("AFTER",4))]
         return reviewed() | {"frame_tags":tags,"fix":""}

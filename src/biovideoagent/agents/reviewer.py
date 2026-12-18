@@ -7,7 +7,6 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageOps
 
-from ..prompts.composition import policy
 from ..rendering.media import probe
 from ..rendering.overlay_composer import ffmpeg, font, layout_report
 from ..planning.guidance import DIAGRAM
@@ -610,8 +609,7 @@ requires REVISE. A missing comparison is uncertain. Primary visual_finding is st
     prompt += "\nRespond with one full JSON review object including verdict, morphology_pass, mechanism_pass, " + final_visual_flag + ", actionable_fix and findings. Put target_ids inside findings only."
     options = {"references": references} if references else {}
     options["diagram"] = diagram
-    options["system_prompt"] = policy("review") + "\n" + prompt
-    prompt = json.dumps(data, ensure_ascii=False)
+    options["context"] = data
     result = models.vision(purpose, prompt, sheet, scene["scene_id"], **options)
     required_fields = ("morphology_pass", "mechanism_pass", final_visual_flag)
     normalized, conflicts = {}, []

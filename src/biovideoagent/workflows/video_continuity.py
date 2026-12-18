@@ -1,5 +1,4 @@
 """Verify the visible evidence on both sides of each cut in the encoded movie."""
-import json
 import subprocess
 
 from PIL import Image, ImageDraw
@@ -107,7 +106,7 @@ def cut_board(images, path, frames):
     return tags
 
 
-def _review_cut(models, prompt, board, tags, references):
+def _review_cut(models, prompt, board, tags, references, context):
     for attempt in range(3):
         instruction = prompt
         if attempt:
@@ -118,7 +117,7 @@ def _review_cut(models, prompt, board, tags, references):
                 "Transcribe the two tags in image order and reassess the same cut."
             )
         try:
-            review = models.vision("cut_continuity", instruction, board, None, references=references)
+            review = models.vision("cut_continuity", instruction, board, None, references=references, context=context)
             if not isinstance(review, dict) or review.get("frame_tags") != tags:
                 raise ValueError("Evidence order not verified")
             statuses = _check_statuses(review)
@@ -185,7 +184,7 @@ with no declared change, transition_cue may PASS with observations. Use ABSENT o
 inapplicable, UNCERTAIN for unreadable evidence. Return JSON {frame_tags:[leftTag,rightTag],checks:{distribution,structure,
 indicator,transition_cue},fix:string}. Each check is {status:PASS|FAIL|UNCERTAIN|ABSENT,
 before:string,after:string}. If a defect exists give the specific object, state and correction
-needed in the incoming scene. Context: """ + json.dumps(context, ensure_ascii=False)
+needed in the incoming scene."""
                 board = folder / f"cut_{boundary:06}.png"
                 tags = cut_board(images, board, row["frames"])
                 row["ordered_board"] = {"file": board.name, "sha256": digest(board), "tags": tags}
@@ -208,7 +207,7 @@ needed in the incoming scene. Context: """ + json.dumps(context, ensure_ascii=Fa
                                "Cite the exact adjacent frames for a discontinuity. For Mode A, cite later FULL "
                                "samples and their times as evidence of the scheduled evolution. Use the boundary "
                                "frames for inheritance and the later frames for change inside the shot.")
-                review = _review_cut(models, prompt, board, tags, references)
+                review = _review_cut(models, prompt, board, tags, references, context)
                 row.update(review=review, status=verdict(review))
                 if comparable and transition is None and abs(markers[0]["y"]-markers[1]["y"]) > max(
                         m["height"] for m in markers):

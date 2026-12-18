@@ -28,14 +28,15 @@ class Code2VideoAdapter:
         def api(prompt, **kwargs):
             if not isinstance(prompt, str):
                 raise ValueError('Upstream prompt must be text')
-            prompt += '\n\nRequired production context:\n' + json.dumps(context, ensure_ascii=False)
-            prompt += ('\nUse no external assets or TeX. Use plain Manim Text. '
-                       'Return exactly one standalone lesson section covering every required claim. '
-                       'Show dynamic mechanisms through motion or changing geometry, synchronized with labels. '
-                       'Keep all text and objects in frame. Target the specified total duration.')
+            instruction = ("Use the upstream brief and production context. Use no external assets or TeX. "
+                           "Use plain Manim Text. Return exactly one standalone lesson section covering "
+                           "every required claim. Show dynamic mechanisms through motion or changing "
+                           "geometry, synchronized with labels. Keep all text and objects in frame. "
+                           "Target the specified total duration.")
             if self.feedback:
-                prompt += '\nRevise only this scene, preserving its claim IDs and adjacent continuity:\n' + self.feedback
-            value = gateway.request('deepseek', 'adapter_' + self.phase, prompt)
+                instruction += " Revise only this scene, preserving its claim IDs and adjacent continuity."
+            value = gateway.request('deepseek', 'adapter_' + self.phase, instruction,
+                                    context=dict(brief=prompt, production=context, feedback=self.feedback))
             response = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=value))])
             return response, {}
 

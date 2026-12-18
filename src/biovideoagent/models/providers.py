@@ -2,6 +2,7 @@
 from pathlib import Path
 import json,os,time
 from ..state import write
+from ..prompts.composition import messages, role_for
 class ModelGateway:
  def __init__(self,root,limits=None,qwen_profile=None):
   self.root=Path(root);self.root.mkdir(parents=True,exist_ok=True)
@@ -24,14 +25,15 @@ class ModelGateway:
   self.limits[authorization['provider']]+=authorization['additional_requests']
   acknowledged={cid for a in rows for cid in a['acknowledged_failed_calls']}
   self.stopped=any(r['status'] in {'error','pending'} and r.get('call_id') not in acknowledged for r in self.rows)
- def request(self,provider,purpose,prompt,video=None):
+ def request(self,provider,purpose,instruction,video=None,*,context):
+  role=role_for(purpose, "auxiliary")
   import fcntl
   lock=self.root/'request.lock'
   with lock.open('a') as handle:
    fcntl.flock(handle,fcntl.LOCK_EX)
-   try:return self._request_locked(provider,purpose,prompt,video)
+   try:return self._request_locked(provider,purpose,instruction,video,role,context)
    finally:fcntl.flock(handle,fcntl.LOCK_UN)
- def _request_locked(self,provider,purpose,prompt,video=None):
+ def _request_locked(self,provider,purpose,instruction,video,role,context):
   self.rows=json.loads(self.path.read_text()) if self.path.exists() else []
   authpath=self.root/'budget_authorizations.json'
   auths=json.loads(authpath.read_text()) if authpath.exists() else []
@@ -44,7 +46,9 @@ class ModelGateway:
   if sum(r['provider']==provider for r in self.rows)>=self.limits[provider]:raise RuntimeError('Persisted model budget exhausted')
   prompts=Path(__file__).parents[1]/'prompts'
   extra='knowledge_review.md' if 'knowledge' in purpose or 'fact_verification' in purpose else ('video_review.md' if provider=='qwen' else ('repair_planning.md' if 'repair' in purpose else 'artifact_review.md'))
-  prompt=(prompts/'system.md').read_text()+'\n'+(prompts/extra).read_text()+'\n'+prompt
+  prompt=(prompts/'system.md').read_text()+'\n'+(prompts/extra).read_text()+'\n'+instruction
+  turns=messages(role,prompt,context)
+  prompt=json.dumps(turns,ensure_ascii=False)
   from biovideoagent.models.clients.client import request_deepseek_token,request_qwen_video_img
   os.environ['CODE2VIDEO_AUDIT_DIR']=str(self.root/'deepseek_raw')
   os.environ['QWEN_CRITIC_AUDIT_DIR']=str(self.root/'qwen_raw')
@@ -55,14 +59,14 @@ class ModelGateway:
   self.rows.append(rec);write(self.path,self.rows);start=time.monotonic()
   (self.root/(call_id+'_prompt.txt')).write_text(prompt)
   try:
-   if provider=='deepseek':response,usage=request_deepseek_token(prompt,log_id=call_id,max_tokens=9000,max_retries=1,json_mode=purpose.startswith(('staged_model_', 'harness_')))
+   if provider=='deepseek':response,usage=request_deepseek_token(prompt,chat_options={'messages':turns},log_id=call_id,max_tokens=9000,max_retries=1,json_mode=purpose=='staged_model')
    else:
     grid=Path(__file__).resolve().parent/"clients/data/GRID.png"
     if self.qwen_profile:
      from ..review.qwen_science import request_qwen_science
-     response=request_qwen_science(prompt,str(video),str(grid),call_id,self.qwen_profile,self.root/'qwen_raw')
+     response=request_qwen_science(turns,str(video),str(grid),call_id,self.qwen_profile,self.root/'qwen_raw')
      rec['request_profile']=self.qwen_profile
-    else:response=request_qwen_video_img(prompt,str(video),str(grid),log_id=call_id,max_tokens=9000,max_retries=1)
+    else:response=request_qwen_video_img(turns,str(video),str(grid),log_id=call_id,max_tokens=9000,max_retries=1)
     usage=response.usage.model_dump() if response.usage else None
    rec.update(status='ok',usage=usage,response_model=response.model)
    (self.root/(call_id+'_response.json')).write_text(response.model_dump_json(indent=2))

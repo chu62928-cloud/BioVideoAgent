@@ -148,8 +148,8 @@ class LessonRun:
                     "minimum distinguishing profile and landmarks a learner would need without labels. Infer biological "
                     "scale from the subject and references independently of the script scale label and drawing style. "
                     "Explicit contour measurements require bound geometry; arbitrary freeform shapes and "
-                    "generated plates cannot currently prove those measurements. Ground each recommendation in an identifiable structure or motion. " + json.dumps(brief),
-                    refs[0], None, references=refs[1:])
+                    "generated plates cannot currently prove those measurements. Ground each recommendation in an identifiable structure or motion.",
+                    refs[0], None, context=brief, references=refs[1:])
                 rows = finding.get("scenes")
                 if (isinstance(rows, list) and len(rows) == len(board["scenes"])
                         and all(isinstance(row, dict) and row.get("preferred_renderer") in {"MANIM", "WAN"}

@@ -117,15 +117,15 @@ def test_keyframe_review_prompt_blocks_preconsumed_end_state_and_no_topic_hardco
                  "visible_action":"The whole outline gradually contracts",
                  "end_state":"Contracted gray sponge","forbidden_errors":[]}}
     flags = {"morphology_pass":True,"no_embedded_text_pass":True,"spatial_topology_pass":True}
-    def vision(purpose, prompt, *_):
+    def vision(purpose, prompt, *_, context):
         assert purpose == "keyframe_review"
-        assert all(scene["observable_contract"][field] in prompt
+        assert all(scene["observable_contract"][field] in str(context)
                    for field in ("initial_state", "visible_action", "end_state"))
         assert "Hard blocker" in prompt and "baseline hue" in prompt
         return flags | {"initial_state_pass": False}
     spec = {"entity_morphology":"Porous outline"}
     result = review_keyframe(SimpleNamespace(vision=vision), scene, spec, key)
     assert result["passed"] is False and result["morphology_pass"] is False
-    assert not review_keyframe(SimpleNamespace(vision=lambda *_: flags), scene, spec, key)["passed"]
-    assert review_keyframe(SimpleNamespace(vision=lambda *_: flags | {"initial_state_pass":True}),
+    assert not review_keyframe(SimpleNamespace(vision=lambda *_, context: flags), scene, spec, key)["passed"]
+    assert review_keyframe(SimpleNamespace(vision=lambda *_, context: flags | {"initial_state_pass":True}),
                            scene, spec, key)["passed"]

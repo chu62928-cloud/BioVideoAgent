@@ -1026,7 +1026,7 @@ def inspect_frame(objects, safe_box, time_s):
 
 def diagram_prompt(labels=None):
     nodes = ", ".join(x.__name__ for x in NODES)
-    literals = "See the input scene diagram_labels." if labels is None else repr(list(labels))
+    literals = "Use diagram_labels in the input." if labels is None else repr(list(labels))
     return f"""Return exactly one JSON object {{code: string}} with a complete Python scene.
 Put raw Python in the string, with no Markdown fences or explanations. Aim for 45–85
 lines; prefer simple shapes, bounded loops, and a small number of animations.

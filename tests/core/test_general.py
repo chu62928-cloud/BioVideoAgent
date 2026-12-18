@@ -59,8 +59,8 @@ def test_cross_scene_entity_visual_anchor_locks_same_entity_and_isolates_other_s
               "material": "Matte", "layer_palette": ["#ABBBDD"]}
     prompts = []
 
-    def vision(stage, prompt, *_):
-        prompts.append(prompt)
+    def vision(stage, prompt, *_, context):
+        prompts.append(json.dumps(context))
         return {"morphology_pass": True, "no_embedded_text_pass": True,
                 "spatial_topology_pass": True, "entity_appearances": [
                     {"entity": "COCHLEAR_HAIR_BUNDLES", **anchor, "size": "Large", "motion": "Left"}]}

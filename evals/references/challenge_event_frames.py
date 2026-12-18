@@ -40,7 +40,7 @@ def compare(run, output, vision):
         path = output / (variant + ".jpg")
         canvas.save(path)
         event = "The same rice seed develops a protrusion that grows beyond its initial outline."
-        reply = vision("event_localization", REVIEW_PROMPT.format(event=event), path, None)
+        reply = vision("event_localization", REVIEW_PROMPT, path, None, context={"event": event})
         review = review_frames(reply, list(range(1, len(files)+1)), paths, event, vision)
         save(output / (variant + ".json"), {"variant": variant, "expected": variant == "original",
              "accepted": bool(review["match"]), "reply": reply, **review})

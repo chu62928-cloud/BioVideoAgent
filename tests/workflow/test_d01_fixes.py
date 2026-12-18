@@ -113,7 +113,7 @@ def test_keyframe_topology_must_be_boolean_true(tmp_path, flag):
     image.write_bytes(b"image")
     scene = {"scene_id": "scene_03", "observable_contract": {
         "initial_state": "Red blood cell inside capillary lumen", "forbidden_errors": []}}
-    def vision(stage, prompt, *_):
+    def vision(stage, prompt, *_, context):
         assert stage == "keyframe_review"
         assert "For a stated containment or connection" in prompt
         return {"morphology_pass": True, "no_embedded_text_pass": True, "spatial_topology_pass": flag}

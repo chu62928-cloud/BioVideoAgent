@@ -94,7 +94,8 @@ def evaluate(lesson, scene, facts, folder, before=None, route=None):
                     lesson.state.event("diagram_code", "REUSED_INTERRUPTED_CODE",
                                      {"source_sha256": digest(code)}, sid)
                 else:
-                    prompt = diagram_prompt(scene.get("diagram_labels", ()))
+                    prompt = diagram_prompt()
+                    inputs["diagram_labels"] = scene.get("diagram_labels", [])
                     reference = lesson.geometry_reference(scene)
                     if reference:
                         inputs["verified_geometry_reference"] = reference

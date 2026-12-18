@@ -20,7 +20,7 @@ REVIEW_PROMPT = ("Inspect the numbered images in supplied order. Track one ident
               "Reject a single endpoint, reversed movement, cuts, or switches between specimens. "
               "Infer nothing from captions, pointers or clocks. Return JSON with ordered_event and "
               "same_individual booleans, before,during,after (1-based image numbers, null if absent), "
-              "landmark and reason. Event: " + "{event}")
+              "landmark and reason.")
 
 
 def samples(start, end, count):
@@ -65,8 +65,8 @@ def review_frames(reply, frames, paths, event, vision, *, video=None):
     if len({digest(p) for p in paths}) < 3:
         return {"match": [], "identity": {"confirmed": False, "reason": "repeated_frames"}}
     anchor_index = reply["before"] - 1
-    prompt = ANCHOR_PROMPT + "\nEvent: " + event + "\nLandmark: " + reply["landmark"]
-    anchor = vision("specimen_landmark", prompt, paths[anchor_index], None)
+    anchor = vision("specimen_landmark", ANCHOR_PROMPT, paths[anchor_index], None,
+                    context={"event": event, "landmark": reply["landmark"]})
     # A model can select an interval entirely after a splice. Anchor both passes
     # to the same annotated frame and verify every boundary in the supplied clip.
     identity = track(paths[anchor_index:], anchor.get("box"))
@@ -121,7 +121,7 @@ def locate(video, event, source, output, vision):
         directory = output / stage
         directory.mkdir()
         image, frames = sheet(video, samples(start, end, 9 if stage == "coarse" else 13), directory)
-        reply = vision("event_localization", REVIEW_PROMPT.format(event=event), image, None)
+        reply = vision("event_localization", REVIEW_PROMPT, image, None, context={"event": event})
         paths = [directory / f"frame-{f['frame']}.jpg" for f in frames]
         review = review_frames(reply, frames, paths, event, vision, video=video)
         match = review["match"]

@@ -242,7 +242,7 @@ def test_l1_two_format_retries(tmp_path, monkeypatch):
     monkeypatch.setattr("openai.OpenAI", lambda **kw:client)
     image = tmp_path/"sheet.jpg"
     image.write_bytes(b"mock")
-    assert model.vision("l1_review", '{"label":"SPECIAL_DATA"}', image, "scene_01",
-                        system_prompt="Check clarity.", diagram=True) == valid
+    assert model.vision("l1_review", "Check clarity.", image, "scene_01",
+                        context={"label": "SPECIAL_DATA"}, diagram=True) == valid
     assert [row["format_retry"] for row in model.ledger.rows] == [False, True, True]
     assert model.ledger.remaining("qwen","scene_01","l1_review") == 0

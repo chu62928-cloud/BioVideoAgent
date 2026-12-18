@@ -12,7 +12,7 @@ import functools
 import random
 
 from .utils import extract_answer_from_response, eva_video_list
-from biovideoagent.models.clients.client import request_gemini_with_video, request_gemini
+from biovideoagent.legacy.code2video.clients import request_gemini_with_video, request_gemini
 from .prompts import get_unlearning_and_video_learning_prompt, get_unlearning_prompt
 
 

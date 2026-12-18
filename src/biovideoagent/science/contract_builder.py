@@ -202,7 +202,7 @@ class ScientificContractBuilder:
  def __init__(self,gateway,root,retriever):self.gateway=gateway;self.root=Path(root);self.retriever=retriever
  def plan(self,user_request):
   prompt='''Plan evidence discovery for this educational scientific task. Do not use historical project rules, facts, examples or blueprints. Return JSON {"topic_id":"user supplied ID","scientific_queries":["precise literature query"],"candidate_urls":["2-3 likely direct authoritative textbook/science webpages covering the actual process; suggestions not evidence"],"visual_queries":["objects+states+relations+motion+high school schematic"],"visual_objects":[],"visual_states":[],"scope":{"included":[],"excluded":[]}}. Prefer accessible authoritative mechanism descriptions with figure captions. URLs will be truly fetched and verified; do not pretend retrieval occurred.'''
-  return parse_json(self.gateway.request('deepseek','contract_discovery_plan',prompt+json.dumps(user_request,ensure_ascii=False)))
+  return parse_json(self.gateway.request('deepseek','contract_discovery_plan',prompt,context=user_request))
  def build(self,scope,retrieval,visual):
   if not retrieval['evidence']:return {'status':'INSUFFICIENT_EVIDENCE','reason':'No real source content','contract':None}
   schema=load_schema("scientific_contract")
@@ -213,7 +213,7 @@ class ScientificContractBuilder:
   for ev in retrieval['evidence']:
    selected=sorted(ev['passages'],key=lambda p:-len(tokens&set(re.findall('[a-z]+',p['text'].lower()))))[:16]
    evidence.append({k:ev[k] for k in ['evidence_id','url','title','source_type','trust_limitations'] }|{'passages':selected})
-  data=parse_json(self.gateway.request('deepseek','scientific_contract_build',prompt+json.dumps({'scope':scope,'schema':schema,'capabilities':sorted(ConstraintExecutor.METHODS),'actual_evidence':evidence,'visual_reference_captions':[{k:v for k,v in x.items() if k in ['reference_id','caption','alt','source_page','image_retrieved']} for x in visual]},ensure_ascii=False)))
+  data=parse_json(self.gateway.request('deepseek','scientific_contract_build',prompt,context={'scope':scope,'schema':schema,'capabilities':sorted(ConstraintExecutor.METHODS),'actual_evidence':evidence,'visual_reference_captions':[{k:v for k,v in x.items() if k in ['reference_id','caption','alt','source_page','image_retrieved']} for x in visual]}))
   schema_validate(data);return data
  def verify(self,contract,retrieval,scope):
   schema_validate(contract);evidence={e['evidence_id']:e for e in retrieval['evidence']};errors=[]
@@ -229,7 +229,7 @@ class ScientificContractBuilder:
   for ev in retrieval['evidence']:
    needed=[p for p in ev['passages'] if any(s['evidence_id']==ev['evidence_id'] and s['quote'] in p['text'] for c in contract['constraints'] for s in c['support'])]
    excerpts.append({'evidence_id':ev['evidence_id'],'url':ev['url'],'title':ev['title'],'passages':needed})
-  semantic=parse_json(self.gateway.request('deepseek','independent_contract_verification',prompt+json.dumps({'user_request':scope,'contract':contract,'source_excerpts':excerpts,'deterministic_quote_errors':errors},ensure_ascii=False)))
+  semantic=parse_json(self.gateway.request('deepseek','independent_contract_verification',prompt,context={'user_request':scope,'contract':contract,'source_excerpts':excerpts,'deterministic_quote_errors':errors}))
   verdicts={v['constraint_id']:v for v in semantic.get('constraint_reviews',[])}
   for c in contract['constraints']:
    bad=any(x['constraint_id']==c['constraint_id'] for x in errors)

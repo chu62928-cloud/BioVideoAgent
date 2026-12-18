@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .providers import parse_json
 from .structured import REPAIR, OutputError, checked_call, decode_object
+from ..prompts.composition import role_for, messages as compose_messages
 from .review_outputs import PlanReview, review_validator, vision_contract
 from ..state import digest
 from biovideoagent.models.clients.transport import http_status, retry_transport
@@ -247,15 +248,13 @@ class PhaseModels:
         needed = ("DEEPSEEK_API_KEY", "DEEPSEEK_BASE_URL", "DEEPSEEK_MODEL")
         if architect_model and purpose != "primitive_synthesis":
             raise ValueError("Architect model overrides require primitive_synthesis")
-        _require(needed[:2] if architect_model else needed)
         from .research_protocol import decode_action
         options = self.request_options(purpose, instruction, context)
-        if options:
-            identity = digest([purpose, options, os.getenv("DEEPSEEK_MODEL"), os.getenv("DEEPSEEK_THINKING")])
-            prompt = json.dumps(options, ensure_ascii=False)
-        else:
-            prompt = instruction + "\nInput JSON:\n" + json.dumps(context, ensure_ascii=False)
-            identity = digest({"model": architect_model, "prompt": prompt}) if architect_model else digest(prompt)
+        expects_code = purpose in {"diagram_code", "diagram_repair"}
+        _require(needed[:2] if architect_model else needed)
+        identity = digest([purpose, options, architect_model or os.getenv("DEEPSEEK_MODEL"),
+                           os.getenv("DEEPSEEK_THINKING")])
+        prompt = json.dumps(options, ensure_ascii=False)
         # Responses with downstream-only checks are never reusable merely because
         # they parsed. Their owners persist verified artifacts (facts, intent, board).
         cache_key = digest(["checked-v1", purpose, identity, os.getenv("DEEPSEEK_MODEL"),
@@ -266,9 +265,9 @@ class PhaseModels:
             try:
                 response, usage = request_deepseek_token(
                     prompt, log_id=call_id, max_tokens=12288 if architect_model else
-                    6144 if purpose.startswith("diagram_") or purpose=="primitive_synthesis" else 4600,
-                    max_retries=1, json_mode=not purpose.startswith("diagram_") and "tools" not in options,
-                    **({"chat_options": options} if options else {}),
+                    6144 if expects_code or purpose=="primitive_synthesis" else 4600,
+                    max_retries=1, json_mode=not expects_code and "tools" not in options,
+                    chat_options=options,
                     **({"model": architect_model} if architect_model else {})
                 )
             except ValueError as error:
@@ -291,12 +290,9 @@ class PhaseModels:
         def request(feedback):
             nonlocal prompt, options
             if feedback is not None:
-                if options:
-                    options = self.request_options(purpose, instruction + "\n" + REPAIR,
-                                                   context | {"format_repair": feedback})
-                    prompt = json.dumps(options, ensure_ascii=False)
-                else:
-                    prompt += "\n" + REPAIR + "\nRepair data:\n" + json.dumps(feedback, ensure_ascii=False)
+                options = self.request_options(purpose, instruction + "\n" + REPAIR,
+                                               context | {"format_repair": feedback})
+                prompt = json.dumps(options, ensure_ascii=False)
                 metadata.update(prompt_sha256=digest(prompt), format_retry=True)
             if "format_repair" in context:
                 metadata["format_retry"] = True
@@ -310,7 +306,7 @@ class PhaseModels:
                 raise ValueError(f"Expected one valid verdict after retry: {error}") from error
 
         raw = request(None)
-        if purpose.startswith("diagram_"):
+        if expects_code:
             return decode_diagram_response(raw)
         try:
             return decode_object(raw)
@@ -321,7 +317,10 @@ class PhaseModels:
             # Existing agent loops handle missing fields within their own action budget.
             return {}
 
-    def vision(self, purpose, prompt, image, scene, *, references=(), system_prompt=None, diagram=False):
+    def vision(self, purpose, instruction, image, scene, *, context, references=(), diagram=False):
+        role = role_for(purpose, "vision")
+        turns = compose_messages(role, instruction, context)
+        system_prompt, prompt = (turn["content"] for turn in turns)
         from openai import OpenAI
 
         _require(("DASHSCOPE_API_KEY", "QWEN_BASE_URL", "QWEN_MODEL"))
@@ -330,16 +329,14 @@ class PhaseModels:
         if thinking["enable_thinking"]:
             thinking["thinking_budget"]=512
         identity = digest({"model": model, **thinking, "image_sha256": digest(image), "prompt": prompt, "purpose": purpose})
-        if system_prompt:
-            identity = digest({"request": identity, "system": system_prompt})
+        identity = digest({"request": identity, "system": system_prompt})
         if references:
             identity = digest({"request": identity, "ordered_references": [digest(path) for path in references]})
         contract = vision_contract(purpose, diagram=diagram)
         if contract is not None:
             identity = digest([identity, contract.__name__])
-        original, original_system = prompt, system_prompt
         def send(call_id):
-            audit = json.dumps({"system": system_prompt, "user": prompt}, ensure_ascii=False) if system_prompt else prompt
+            audit = json.dumps({"system": system_prompt, "user": prompt}, ensure_ascii=False)
             (self.root / f"{call_id}_prompt.txt").write_text(audit, encoding="utf-8")
             content = [{"type": "text", "text": prompt}]
             for path in (image, *references):
@@ -349,9 +346,8 @@ class PhaseModels:
                 }})
             client = OpenAI(api_key=os.environ["DASHSCOPE_API_KEY"], base_url=os.environ["QWEN_BASE_URL"],
                             max_retries=0, timeout=180)
-            messages = [{"role": "user", "content": content}]
-            if system_prompt:
-                messages.insert(0, {"role": "system", "content": system_prompt})
+            messages = [{"role": "system", "content": system_prompt},
+                        {"role": "user", "content": content}]
             response = client.chat.completions.create(
                 model=model, messages=messages,
                 max_completion_tokens=4096 if purpose in {"visual_morphology_reference","l1_review","blind_motion_description","blind_fidelity_review"} else 1600, response_format={"type": "json_object"},
@@ -388,11 +384,9 @@ class PhaseModels:
         def request(feedback):
             nonlocal prompt, system_prompt
             if feedback is not None:
-                if system_prompt:
-                    system_prompt = original_system + "\n" + REPAIR
-                    prompt = original + "\nRepair data:\n" + json.dumps(feedback, ensure_ascii=False)
-                else:
-                    prompt = original + "\n" + REPAIR + "\nRepair data:\n" + json.dumps(feedback, ensure_ascii=False)
+                retry = compose_messages(role, instruction + "\n" + REPAIR,
+                                         context | {"format_repair": feedback})
+                system_prompt, prompt = (turn["content"] for turn in retry)
             return self.ledger.call("qwen", purpose, scene, {"requested_model": model, **thinking,
                 "request_sha256": identity if feedback is None else digest([identity, system_prompt, prompt]),
                 "format_retry": feedback is not None,

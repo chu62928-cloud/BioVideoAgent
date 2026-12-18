@@ -15,7 +15,8 @@ def baseline(protocol, *, reuse=False, profile="original"):
 
 def comparison_options(purpose, instruction, context, settings):
     if purpose not in RESEARCH or settings.protocol == "legacy":
-        return {}
+        content = instruction + "\nInput JSON:\n" + json.dumps(context, ensure_ascii=False)
+        return {"messages": [{"role": "user", "content": content}]}
     if purpose != "research_action" and settings.profile != "original":
         return {"messages": messages("research", instruction, context)}
     options = {}

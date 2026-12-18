@@ -1,5 +1,4 @@
 """Audit endpoint width change of one visible subject against a stable reference."""
-import json
 import math
 
 import av
@@ -71,16 +70,16 @@ def audit(models, scene, raw, folder):
             path = folder / f"width_endpoint_{i}.png"
             image.save(path)
             images.append(path)
-        names = json.dumps({k:rule[k] for k in ("subject","reference")}, ensure_ascii=False)
+        names = {k:rule[k] for k in ("subject","reference")}
         prompt = ("Locate the same subject and size reference in every image in input order. "
                   "For each, report the widest visible horizontal diameter between its own boundaries, on one row. "
                   "Coordinates normalized 0..1000 relative to each entire image. "
                   "Return JSON {same_subject:bool,comparable_view:bool,frames:[{subject:[left,right,y],"
                   "reference:[left,right,y]}, ...]}. Include exactly one row per image. "
-                  "Use null for ambiguous, occluded or unidentifiable spans. Ignore labels. Objects: "+names)
+                  "Use null for ambiguous, occluded or unidentifiable spans. Ignore labels.")
         views = [image for _, image in frames]
         for attempt in range(2):
-            loc = models.vision("width_landmarks", prompt, images[0], scene["scene_id"], references=images[1:])
+            loc = models.vision("width_landmarks", prompt, images[0], scene["scene_id"], references=images[1:], context=names)
             report.setdefault("localizations", []).append(loc)
             rows = loc.get("frames")
             if loc.get("same_subject") is not True or loc.get("comparable_view") is not True or not isinstance(rows,list) or len(rows)!=len(frames):

@@ -250,13 +250,14 @@ Extract visible contours, proportions, anatomical landmarks, nesting and state c
 Choose entities that depict requested core mechanisms supported by the frozen claims.
 Omit optional or forbidden subject matter, callouts, labels and decorative features.
 Do not infer unseen anatomy.
-Frozen claim statements: """ + json.dumps([row["statement"] for row in facts["claims"]], ensure_ascii=False)
+"""
+        context = {"claims": [row["statement"] for row in facts["claims"]]}
         for attempt in (1, 2):
             try:
                 instruction = prompt if attempt == 1 else prompt + (
                     "\nFormat retry: output only the JSON object, using brief phrases and omitting optional fields."
                 )
-                reply = models.vision("visual_morphology_reference", instruction, paths[0], None, references=paths[1:])
+                reply = models.vision("visual_morphology_reference", instruction, paths[0], None, context=context, references=paths[1:])
                 blueprint = _blueprint_rows(reply, downloaded)
                 break
             except (ValueError, TypeError) as exc:

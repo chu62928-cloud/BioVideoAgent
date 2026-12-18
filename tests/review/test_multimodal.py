@@ -43,7 +43,7 @@ def test_multimodal_morphology_blueprint_distillation_and_no_raw_figure_to_wan(t
     Image.new("RGB", (30,30), "blue").save(image, "PNG")
 
     class Models:
-        def vision(self, role, prompt, path, scene, *, references):
+        def vision(self, role, prompt, path, scene, *, references, context):
             assert role == "visual_morphology_reference" and path.is_file()
             return {"entities":[{"entity":"enzyme", "geometry":"concave", "figure_index":1}]}
 

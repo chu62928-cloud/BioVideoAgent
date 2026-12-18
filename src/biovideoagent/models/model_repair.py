@@ -71,7 +71,7 @@ class ScientificModelRepairTransaction:
         for e in evidence:
             passages=sorted(e['passages'],key=lambda p:-len(tokens&set(re.findall(r'[a-z]+',p['text'].lower()))))[:10]
             sources.append({k:e.get(k) for k in ['evidence_id','url','title','evidence_level']}|{'passages':passages})
-        patch=parse_json(self.gateway.request('deepseek','local_scientific_model_patch',prompt+json.dumps({'task':task,'model':model,'repair_tasks':tasks,'sources':sources,'feedback':feedback,'schema':schema,'allowed_fields':{k:sorted(v) for k,v in ALLOWED_FIELDS.items()}},ensure_ascii=False)))
+        patch=parse_json(self.gateway.request('deepseek','local_scientific_model_patch',prompt,context={'task':task,'model':model,'repair_tasks':tasks,'sources':sources,'feedback':feedback,'schema':schema,'allowed_fields':{k:sorted(v) for k,v in ALLOWED_FIELDS.items()}}))
         return tasks,patch
     def run(self,task,model,issues,evidence,attempt=0,feedback=None,prepared=None):
         folder=self.root/('attempt_'+str(attempt));folder.mkdir(exist_ok=True);write(folder/'before.json',model);before_hash=digest(model)

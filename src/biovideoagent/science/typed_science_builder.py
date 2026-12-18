@@ -59,12 +59,12 @@ class TypedScienceModelBuilder:
   for e in retrieval['evidence']:
    sources.append({k:e[k] for k in ['evidence_id','url','title']}|{'passages':e['passages'][:28]})
   prompt+=' New production proposals use schema_version1.1, states and clip_start. State references must explicitly map each prerequisite and produced result to subject/property/value, evidence and producer; do not automatically seed all prerequisites as initial. Do not omit user-required mechanism.'
-  model=parse_json(self.gateway.request('deepseek','typed_scientific_model_build',prompt+json.dumps({'task':task,'schema':schema,'sources':sources},ensure_ascii=False)))
+  model=parse_json(self.gateway.request('deepseek','typed_scientific_model_build',prompt,context={'task':task,'schema':schema,'sources':sources}))
   try:validate_typed_model(model,retrieval['evidence'])
   except Exception as error:
    # A separate bounded repair request changes the candidate, never a frozen model.
    repair='Repair this candidate JSON against the SAME evidence and schema. Return complete JSON only. Fix structural reference/quote errors, do not invent scientific facts. input_roles/output_roles must be participant role strings declared in that process, not entity IDs. Exact support quotes/locations required. Error: '+str(error)
-   model=parse_json(self.gateway.request('deepseek','typed_model_schema_repair',repair+json.dumps({'candidate':model,'schema':schema,'sources':sources},ensure_ascii=False)))
+   model=parse_json(self.gateway.request('deepseek','typed_model_schema_repair',repair,context={'candidate':model,'schema':schema,'sources':sources}))
    validate_typed_model(model,retrieval['evidence'])
   return model
 
@@ -75,7 +75,7 @@ class TypedScienceModelReviewer:
   prompt='''Independently review the proposed typed scientific model against original source excerpts and original task. Do NOT trust generator assurances. Return JSON {"decision":"PASS|REVISE|NEEDS_HUMAN_REVIEW|INSUFFICIENT_EVIDENCE","issues":[{"target_id":"...","reason":"...","evidence_ids":[]}],"observable_reviews":[{"constraint_id":"...","decision":"PASS|REVISE|INSUFFICIENT_EVIDENCE","reason":"source entails this exact scope/persistence/order and computational observable preserves meaning"}],"scope_review":"..."}. Check every observable, participant identity/types, organism context, input/output, causal state changes, required actors, omissions, exceptions and whether narrow observable semantics are source-supported. A fully formal but biologically false model must fail. A schematic need not simulate molecular chemistry but must honestly delimit what it proves. Require direct source entailment, not merely matching words. No approval from model self-explanation. At most5 main issues, concise.'''
   used={x['evidence_id'] for i in model['entities']+model['relations']+model['processes']+[o for p in model['processes'] for o in p['observables']]+model.get('states',[]) for x in i['support']}
   excerpts=[{k:e[k] for k in ['evidence_id','url','title']}|{'passages':[q for q in e['passages'] if any(s['quote'] in q['text'] for i in model['entities']+model['relations']+model['processes']+[o for p in model['processes'] for o in p['observables']]+model.get('states',[]) for s in i['support'] if s['evidence_id']==e['evidence_id'])]} for e in evidence if e['evidence_id'] in used]
-  out=parse_json(self.gateway.request('deepseek','independent_typed_science_review',prompt+json.dumps({'task':task,'model':model,'actual_evidence':excerpts},ensure_ascii=False)))
+  out=parse_json(self.gateway.request('deepseek','independent_typed_science_review',prompt,context={'task':task,'model':model,'actual_evidence':excerpts}))
   expected={o['constraint_id'] for p in model['processes'] for o in p['observables']};reviewed={x['constraint_id'] for x in out.get('observable_reviews',[]) if x['decision']=='PASS'}
   if out['decision']=='PASS' and expected!=reviewed:out['decision']='INSUFFICIENT_EVIDENCE';out.setdefault('issues',[]).append({'reason':'Missing independent PASS for every proposed observable'})
   out.update(model_hash=digest(model),separate_request=True,independent_provider=False);return out

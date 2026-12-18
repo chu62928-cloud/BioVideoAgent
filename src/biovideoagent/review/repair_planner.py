@@ -51,8 +51,8 @@ class CoderAdapter:
 Do not return a module, class or construct. Keep all existing register_object IDs, role/strand/material metadata, FadeIn duration, self.add and fill_children append calls. Keep all other events and code outside this loop unchanged.
 Use the CURRENT actual variable names. The lower blue TEMPLATE has 5prime at left and 3prime at right, so newly filled lower nascent DNA must grow toward the LEFT. Within the existing RNA-removed gap [lag1_primer_start, lag1_primer_start+lag1_primer_len], add fill_dna_00 at the RIGHTMOST segment, then 01 then 02 successively LEFT. Calculate segment endpoints accordingly; do not reverse visible labels or just arrows.
 During each addition move pol_fill adjacent to that segment (above the strand, roughly0.55 scene units), using existing Mobject methods; keep labels following appropriately. Do not add new imports or access file/network/processes.
-Task:\n"""+json.dumps(task,ensure_ascii=False)+'\nCURRENT VERIFIED MODULE:\n'+code
-  return self.gateway.request('deepseek','scientific_event5_repair',prompt)
+"""
+  return self.gateway.request('deepseek','scientific_event5_repair',prompt,context={'task':task,'current_module':code})
 
 def plan_model_repairs(issues,model):
  from ..science.contracts import digest

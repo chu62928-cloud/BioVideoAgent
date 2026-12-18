@@ -136,6 +136,34 @@ def compact_wan_negative_prompt(negative_prompt, max_chars=450):
     return _compact(negative_prompt, max_chars, ", ")
 
 
+def media_prompt(purpose, context):
+    """Compile a registered media task to Wan's native prompt format."""
+    from ...prompts.composition import role_for
+
+    role = role_for(purpose, "media")
+    if purpose == "baseplate":
+        template = ("Anatomically recognizable flat textbook illustration of {subject} within its surrounding organ. "
+                    "Show the unobstructed, fully open baseline of the area acted on by {moving}. Face-on, centered, "
+                    "landscape, generous dark #080D15 margins, no writing, leaders, symbols, arrows or borders. {reason}")
+        return sanitize_wan_hex_codes(template.format_map(context))
+    if purpose == "silhouette":
+        return ("Single isolated solid black silhouette of {subject}. Centered, solid filled outline on pure white "
+                "background. No markings, shadows, lettering or detached strokes.").format_map(context)
+    if purpose not in {"opening_frame", "animate_frame"}:
+        raise ValueError(f"No Wan template for {purpose}")
+    moving = role == "production"
+    return _compile_prompt(context["scene"], context["spec"], moving,
+                           550 if moving and context.get("strict") else 750, opening=context.get("opening", ""))
+
+
+def image_payload(prompt, *, negative=None):
+    parameters = {"size": "1600*900", "n": 1, "watermark": False, "prompt_extend": False}
+    if negative is not None:
+        parameters["negative_prompt"] = negative
+    return {"model": IMAGE_MODEL, "input": {"messages": [{"role": "user", "content": [{"text": prompt}]}]},
+            "parameters": parameters}
+
+
 def _compile_prompt(scene, spec, moving, limit, *, opening=""):
     style, morphology, anchors, action, camera, framing = map(
         sanitize_wan_hex_codes, visual_prompt_parts(spec, moving, scene))
@@ -217,15 +245,12 @@ class WanVisualEngine:
     def opening_request(self, scene, spec):
         initial, scoped, removed = opening_prompt_state(scene, spec)
         opening = sanitize_wan_hex_codes(initial)
-        prompt = _compile_prompt(scene, scoped, False, 750, opening=opening)
+        prompt = media_prompt("opening_frame", dict(scene=scene, spec=scoped, opening=opening))
         underscore_free = sanitize_wan_hex_codes(negative_prompt(scoped, scene))
         negative = compact_wan_negative_prompt(underscore_free)
         if opening and opening.rstrip(".") not in prompt:
             raise ValueError("The final image request lost its opening-state declaration")
-        payload = {"model": IMAGE_MODEL,
-                   "input": {"messages": [{"role": "user", "content": [{"text": prompt}]}]},
-                   "parameters": {"size": "1600*900", "n": 1, "watermark": False,
-                                  "prompt_extend": False, "negative_prompt": negative}}
+        payload = image_payload(prompt, negative=negative)
         anchors = scene.get("entity_visual_anchor", {})
         audit = {"initial_state": initial, "initial_state_source": "observable_contract.initial_state",
                  "anchor_sources": {key: row.get("source_scene_id") for key, row in anchors.items()},
@@ -236,7 +261,7 @@ class WanVisualEngine:
     def video_request(self, scene, spec, keyframe, *, strict=False):
         # Wan3.0 does not document a negative_prompt parameter.
         return {"model": VIDEO_MODEL,
-                "input": {"prompt": _compile_prompt(scene, spec, True, 550 if strict else 750),
+                "input": {"prompt": media_prompt("animate_frame", dict(scene=scene, spec=spec, strict=strict)),
                           "media": [{"type": "first_frame", "url":
                                      "data:image/png;base64," + base64.b64encode(keyframe.read_bytes()).decode()}]},
                 "parameters": {"resolution": "480P", "duration": 5, "ratio": "adaptive",
@@ -415,7 +440,7 @@ integrity or degraded color that should develop during the action, or the baseli
 cannot be verified, set initial_state_pass and morphology_pass to false. In
 actionable_fix, specify the baseline pose, geometry and hue to restore. If the
 contract declares a steady state, verify that baseline with no required change.
-Context: """ + json.dumps(context, ensure_ascii=False)
+"""
     prompt += "\n" + MORPHOLOGY_FIDELITY + (
         " Set morphology_pass = false if the actual image violates that geometry, topology or appearance."
     )
@@ -433,10 +458,11 @@ Context: """ + json.dumps(context, ensure_ascii=False)
     else:
         prompt += "\n" + (NATURAL_CONTEXT if natural else MACRO_GUIDANCE)
     if references or getattr(references, "assignments", None):
-        from ...retrieval.textbook_figures import reference_guidance
+        from ...retrieval.textbook_figures import reference_rules
 
-        prompt += "\n" + reference_guidance(references)
-    review = models.vision("keyframe_review", prompt, keyframe, scene["scene_id"],
+        prompt += "\n" + reference_rules(references)
+        context = context | {"source_assignments": getattr(references, "assignments", [])}
+    review = models.vision("keyframe_review", prompt, keyframe, scene["scene_id"], context=context,
                            **({"references": references} if references else {}))
     flags = ("morphology_pass", "no_embedded_text_pass", "spatial_topology_pass")
     if contract.get("visible_action") and contract.get("end_state"):
