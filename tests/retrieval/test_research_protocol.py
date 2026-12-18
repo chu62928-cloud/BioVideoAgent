@@ -3,8 +3,8 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from biology_expert.agents.researcher import CHOOSE, TEXTBOOK_PRIORITY, grade
-from biology_expert.models.research_protocol import valid_action, request_options, decode_action
+from biovideoagent.agents.researcher import CHOOSE, TEXTBOOK_PRIORITY, grade
+from biovideoagent.models.research_protocol import valid_action, request_options, decode_action
 
 CTX = dict(tools=['search_textbook','search_within_evidence'],downloaded={'E1':'Book'},request='Question')
 GOOD = dict(tool='search_textbook',query='plants')
@@ -55,7 +55,7 @@ def test_fake_quote_and_missing_review_fail():
 
 
 def test_configured_mode(monkeypatch):
-    from biology_expert.retrieval.passage_search import configured_mode
+    from biovideoagent.retrieval.passage_search import configured_mode
     monkeypatch.delenv('BIOVIDEO_RAG_MODELS', raising=False)
     assert configured_mode() == 'bm25'
     monkeypatch.setenv('BIOVIDEO_RAG_MODELS','models')

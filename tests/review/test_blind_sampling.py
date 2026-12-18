@@ -4,10 +4,10 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image
 
-from biology_expert.review import blind_fidelity as review
-from biology_expert.review.blind_sampling import sampling_plan
-from biology_expert.state import digest
-from biology_expert.workflows.artifacts import load
+from biovideoagent.review import blind_fidelity as review
+from biovideoagent.review.blind_sampling import sampling_plan
+from biovideoagent.state import digest
+from biovideoagent.workflows.artifacts import load
 
 SCENES = [{"duration": 4, "states": [{"start": 0, "end": 4}]},
           {"duration": 2, "events": [{"start": .1, "end": .5}], "symbol_legend": [1]}]
@@ -77,7 +77,7 @@ def test_teacher_record_and_invalid_motion(run, tmp_path):
 
 
 def test_budget_exhaustion_keeps_motion(run, tmp_path):
-    from biology_expert.models.gateway import BudgetExhausted
+    from biovideoagent.models.gateway import BudgetExhausted
 
     def interrupted():
         yield MOTION

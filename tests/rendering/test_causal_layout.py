@@ -4,10 +4,10 @@ import re
 
 import pytest
 
-from biology_expert.rendering.diagram_renderer import diagram_prompt, validate_manim
-from biology_expert.planning.guidance import DIAGRAM, GENERATIVE
-from biology_expert.planning.style import MACRO, MICRO
-from biology_expert.agents.planner import plan
+from biovideoagent.rendering.diagram_renderer import diagram_prompt, validate_manim
+from biovideoagent.planning.guidance import DIAGRAM, GENERATIVE
+from biovideoagent.planning.style import MACRO, MICRO
+from biovideoagent.agents.planner import plan
 
 
 def test_ast_label_validator_resolves_constant_loops_and_lists():
@@ -91,7 +91,7 @@ def test_plan_prompts_enforce_contiguous_micro_before_macro_and_causal_phases():
 
 
 def test_no_topic_hardcoding_in_prompts_and_code():
-    sources = Path(__file__).resolve().parents[2] / "src" / "biology_expert"
+    sources = Path(__file__).resolve().parents[2] / "src" / "biovideoagent"
     banned = re.compile(r"\b(?:plant cells?|vacuoles?|cell walls?|turgor|plasmolysis|wilting|potted plants?|"
                         r"synaptic cleft|forelimb flexion)\b|植物细胞|质壁分离|萎蔫|液泡|细胞壁|膨压", re.I)
     assert not [p for p in sources.rglob("*.py") if banned.search(p.read_text(encoding="utf-8"))]

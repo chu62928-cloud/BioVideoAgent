@@ -4,12 +4,12 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image, ImageDraw
 
-from biology_expert.rendering.diagram_renderer import validate_manim
-from biology_expert.planning.validation import validate_plan
-from biology_expert.retrieval.textbook_figures import build_morphology_reference
-from biology_expert.workflows.artifacts import save
-from biology_expert.planning.visual_spec import VisualSpecCompiler, visual_prompt
-from biology_expert.renderers.wan_visual_engine import review_keyframe
+from biovideoagent.rendering.diagram_renderer import validate_manim
+from biovideoagent.planning.validation import validate_plan
+from biovideoagent.retrieval.textbook_figures import build_morphology_reference
+from biovideoagent.workflows.artifacts import save
+from biovideoagent.planning.visual_spec import VisualSpecCompiler, visual_prompt
+from biovideoagent.rendering.plugins.wan_visual_engine import review_keyframe
 
 
 def test_manim_label_validator_allows_declared_chemical_formulas_blocks_measurements():

@@ -1,1 +1,0 @@
-from scientific_scene.models import ProcessRegistry

@@ -1,8 +1,8 @@
 import pytest
 
-from biology_expert.agents.researcher import freeze_facts, bind_claims, grade
-from biology_expert.retrieval.figure_gap import approved_sources
-from biology_expert.workflows.artifacts import load
+from biovideoagent.agents.researcher import freeze_facts, bind_claims, grade
+from biovideoagent.retrieval.figure_gap import approved_sources
+from biovideoagent.workflows.artifacts import load
 
 TEXT = "Energy is transferred from one organism to another as one organism consumes the other."
 SOURCE = {"evidence_id":"E1","url":"https://example.org/energy","title":"Energy transfer",
@@ -50,7 +50,7 @@ def test_agent_dispatch_recovery_dedup_and_resume(tmp_path):
     def ask(purpose, prompt, context):
         if purpose == "research_action":
             tool,query=next(actions)
-            return {"tool":tool,"query":query,"evidence_id":"E1"}
+            return {"tool":tool,"query":query} | ({"evidence_id":"E1"} if tool=="search_within_evidence" else {})
         if purpose == "source_relevance":
             return {"sources":[{"id":k,"accepted":True} for k in context["sources"]]}
         if purpose == "fact_sheet":

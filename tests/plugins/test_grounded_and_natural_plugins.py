@@ -4,12 +4,12 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image,ImageDraw,ImageChops
 
-from biology_expert.renderers import hinge_valve_aperture as hinge, natural_motion
-from biology_expert.harness.archetypes import ArchetypeRegistry
-from biology_expert.workflows.production import LessonServices,dispatch
-from biology_expert.rendering.overlay_composer import OverlayComposer, ffmpeg
-from biology_expert.state import digest
-from biology_expert.workflows.artifacts import save,load
+from biovideoagent.rendering.plugins import hinge_valve_aperture as hinge, natural_motion
+from biovideoagent.harness.archetypes import ArchetypeRegistry
+from biovideoagent.workflows.production import LessonServices,dispatch
+from biovideoagent.rendering.overlay_composer import OverlayComposer, ffmpeg
+from biovideoagent.state import digest
+from biovideoagent.workflows.artifacts import save,load
 from tests.plugins.test_phase2b_plugins import aperture, field
 
 
@@ -101,11 +101,11 @@ def test_managed_natural_course(tmp_path,monkeypatch,mixed):
         out=assembly/"combined.mp4"
         ffmpeg("-y","-i",paths[0],"-i",paths[1],"-filter_complex","[0:v][1:v]concat=n=2:v=1:a=0",out)
         if mixed:
-            from biology_expert.workflows.video_continuity import review_cuts, DIMENSIONS
+            from biovideoagent.workflows.video_continuity import review_cuts, DIMENSIONS
             class CutReviewer:
                 def vision(self,purpose,prompt,board,sid,references=()):
                     assert "Inside the tissue" in prompt and references
-                    from biology_expert.workflows.video_continuity import cut_board
+                    from biovideoagent.workflows.video_continuity import cut_board
                     # Use the same printed frame identifiers as the physical evidence board.
                     evidence=sorted(board.parent.glob("frame_*.png"))
                     numbers=[int(p.stem.split("_")[-1]) for p in evidence]
@@ -116,7 +116,7 @@ def test_managed_natural_course(tmp_path,monkeypatch,mixed):
             assert checked["passed"],checked
             return out,dict(continuity=checked)
         return out,dict(continuity=dict(passed=True))
-    from biology_expert.workflows.artifacts import RunState
+    from biovideoagent.workflows.artifacts import RunState
 
     models = Models()
     def vision(purpose, *_):
@@ -128,7 +128,7 @@ def test_managed_natural_course(tmp_path,monkeypatch,mixed):
     lesson=SimpleNamespace(root=tmp_path,task={"request":"Show a visible movement"},ask=None,
                            relative=lambda p:str(p.relative_to(tmp_path)),state=RunState(tmp_path),
                            overlay=OverlayComposer(),wan=Wan(),models=models,stitch=stitch)
-    monkeypatch.setattr("biology_expert.workflows.preflight.preflight_env_check",lambda *_:None)
+    monkeypatch.setattr("biovideoagent.workflows.preflight.preflight_env_check",lambda *_:None)
     monkeypatch.setattr(natural_motion,"review_keyframe",lambda *args:{"passed":True})
     monkeypatch.setattr(LessonServices,"review",lambda *args:{"verdict":"PASS"})
     result=dispatch(lesson,board,{})
@@ -146,8 +146,8 @@ def test_cross_section_modes(tmp_path,mode):
 
 
 def test_baseplate_approval_cache(tmp_path):
-    from biology_expert.rendering.baseplate import fetch
-    from biology_expert.models.gateway import CallLedger
+    from biovideoagent.rendering.baseplate import fetch
+    from biovideoagent.models.gateway import CallLedger
     ledger=CallLedger(tmp_path)
     calls=[]
     def request(*args):
@@ -182,8 +182,8 @@ def test_retired_baseplate_does_not_affect_new_section(tmp_path):
 
 
 def test_natural_plugin_controls_route_before_validation():
-    from biology_expert.planning.guidance import GENERATIVE, NATURAL_PLAN_PROMPT
-    from biology_expert.planning.validation import _normalize_scene
+    from biovideoagent.planning.guidance import GENERATIVE, NATURAL_PLAN_PROMPT
+    from biovideoagent.planning.validation import _normalize_scene
     shot,changes=_normalize_scene(dict(archetype="natural_motion",view_mode="schematic",
                                        modality_route=GENERATIVE),"scene_01")
     assert shot["modality_route"]==GENERATIVE and shot["view_mode"]=="natural"
@@ -191,7 +191,7 @@ def test_natural_plugin_controls_route_before_validation():
 
 
 def test_cut_evidence_samples_within_each_state(tmp_path):
-    from biology_expert.agents.reviewer import sample_sheet
+    from biovideoagent.agents.reviewer import sample_sheet
     raw=tmp_path/"moving.mp4"
     ffmpeg("-y","-f","lavfi","-i","testsrc2=size=320x180:rate=30","-t","3",raw)
     target=tmp_path/"cut.jpg"

@@ -36,26 +36,28 @@ python3.11 -m web
 
 | 角色 | 负责的决策 | 可检查的记录 |
 | --- | --- | --- |
-| [研究员](src/biology_expert/agents/researcher.py) | 教材支持哪些事实？还需要补查什么？ | 引用原文、事实编号和核验结果 |
-| [规划器](src/biology_expert/agents/planner.py) | 学生必须看到哪些变化？每个镜头用程序绘制还是视频生成？ | 分镜、渲染方式和证据关联 |
-| [制作智能体](src/biology_expert/agents/producer.py) | 根据前镜末态、工具反馈和剩余预算，下一步是制作、送审还是返修？ | 工具调用、候选视频和返修记录 |
-| [审核器](src/biology_expert/agents/reviewer.py) | 实际画面中的主体、动作方向和时序是否符合分镜？ | 采样画面、运动测量和逐镜审核意见 |
+| [研究员](src/biovideoagent/agents/researcher.py) | 教材支持哪些事实？还需要补查什么？ | 引用原文、事实编号和核验结果 |
+| [规划器](src/biovideoagent/agents/planner.py) | 学生必须看到哪些变化？每个镜头用程序绘制还是视频生成？ | 分镜、渲染方式和证据关联 |
+| [制作智能体](src/biovideoagent/agents/producer.py) | 根据前镜末态、工具反馈和剩余预算，下一步是制作、送审还是返修？ | 工具调用、候选视频和返修记录 |
+| [审核器](src/biovideoagent/agents/reviewer.py) | 实际画面中的主体、动作方向和时序是否符合分镜？ | 采样画面、运动测量和逐镜审核意见 |
 
-[课程工作流](src/biology_expert/workflows/lesson.py)组织查证、规划和整片交付。[镜头工作流](src/biology_expert/workflows/scenes.py)按顺序推进分镜，校验制作智能体从 [7 个工具](src/biology_expert/harness/tool_registry.py)中选出的操作，记录审核意见并安排局部返修。全部镜头通过后，系统检查跨镜衔接，再对[整片](src/biology_expert/review/blind_fidelity.py)进行遮挡字幕和恢复字幕两轮复核。教师可通过 [LangGraph 复核入口](scripts/review_lesson.py)接受指定版本或提出退修。
+[课程工作流](src/biovideoagent/workflows/lesson.py)组织查证、规划和整片交付。[镜头工作流](src/biovideoagent/workflows/scenes.py)按顺序推进分镜，校验制作智能体从 [7 个工具](src/biovideoagent/harness/tool_registry.py)中选出的操作，记录审核意见并安排局部返修。全部镜头通过后，系统检查跨镜衔接，再对[整片](src/biovideoagent/review/blind_fidelity.py)进行遮挡字幕和恢复字幕两轮复核。教师可通过 [LangGraph 复核入口](scripts/review_lesson.py)接受指定版本或提出退修。
 
-从代码入手可先看[目录与调用关系](docs/ARCHITECTURE_HARNESS.md#从哪里开始读代码)。网页演示、制片接口和队列工作进程都在 [web/](web/)，[evals/](evals/) 集中存放评测方法、题单和可公开的结果。
+从代码入手可先看[源码包导航](src/README.md)、[提示词分层实验](evals/research/PROMPTS.md)和[目录与调用关系](docs/ARCHITECTURE_HARNESS.md#从哪里开始读代码)。网页演示、制片接口和队列工作进程都在 [web/](web/)，[evals/](evals/) 集中存放评测方法、题单和可公开的结果。
 
 ### 智能体如何保留上下文与复用能力
 
 - **工作记忆**保留当前镜头最近 4 条工具反馈。相邻镜头复用同一程序绘图插件时，后一个镜头可以继承前镜获批的配色和运动终值，并按自己的时长重新安排动作。
-- **任务记忆**由 [SQLite 账本](src/biology_expert/harness/ledger.py)持久化。它记录分镜、候选视频、工具调用和审核结论，供中断恢复和局部返修使用。
-- **能力复用**依靠[渲染插件注册表](src/biology_expert/harness/archetypes.py)。制作时只引入当前插件的输入规范、视觉约定和参数示例。遇到现有插件无法表达的动作，可从失败记录启动[离线插件生成与验证](src/biology_expert/evolution/evolution.py)。
+- **任务记忆**由 [SQLite 账本](src/biovideoagent/harness/ledger.py)持久化。它记录分镜、候选视频、工具调用和审核结论，供中断恢复和局部返修使用。
+- **能力复用**依靠[渲染插件注册表](src/biovideoagent/harness/archetypes.py)。制作时只引入当前插件的输入规范、视觉约定和参数示例。遇到现有插件无法表达的动作，可从失败记录启动[离线插件生成与验证](src/biovideoagent/evolution/evolution.py)。
 
 ### 研究员怎样查证
 
+研究员先查教材，随后根据缺失的证据选择已有资料或重新搜索。若刚查过的文档仍未补足同一缺口，且还有其他选择，系统会将该文档暂时移出下一轮候选。缺口改变后可以重新查阅。外部查询只有中文关键词时，系统会尝试改写为英文，额外请求计入原有文本预算。详见[条件检索与对照评测](evals/research/ROUTING.md)。
+
 研究员默认用 BM25 对资料段落排序。为制片工作进程安装[检索依赖和模型](evals/retrieval/README.md)，并在启动前设置 `BIOVIDEO_RAG_MODELS`，即可启用关键词与向量混合召回、倒数排名融合和交叉编码器重排。可通过任务轨迹中的 `research_configuration` 核对实际配置。
 
-[研究员评测](evals/research/RESULTS.md)在 120 个英文候选段落中比较了 6 种排序方案。12 道题中，BM25 有 5 道将目标段落排在首位，向量检索加重排有 10 道，混合检索加重排有 11 道。该指标衡量证据排序，成片审核结果见下表。[调用协议与复现方法](evals/research/)介绍了独立系统消息、原生工具调用和 JSON Schema 参数校验的启用方式。
+[研究员评测](evals/research/RESULTS.md)在 120 个英文候选段落中比较了 6 种排序方案。12 道题中，BM25 有 5 道将目标段落排在首位，向量检索加重排有 10 道，混合检索加重排有 11 道。该指标衡量证据排序，成片审核结果见下表。[调用协议与复现方法](evals/research/)介绍了默认的分层提示词和参数校验，以及原生工具调用对照。
 
 ## 评测概览
 
@@ -142,7 +144,7 @@ python -m web.api --port 8765
 
 - [分镜参考图的选择与核验](docs/参考图选用.md) · [视频审核设计依据](docs/视频审核设计依据.md)
 - [段落检索实验](evals/retrieval/) · [时序证据实验](evals/references/) · [自然动作实验](evals/video_quality/teaching_motion/)
-- [核心实现](src/biology_expert/) · [测试用例](tests/)
+- [核心实现](src/biovideoagent/) · [测试用例](tests/)
 
 ## 上游项目与许可
 

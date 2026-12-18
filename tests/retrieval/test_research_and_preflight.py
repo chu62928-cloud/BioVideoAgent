@@ -3,11 +3,11 @@ from pathlib import Path
 
 import pytest
 
-from biology_expert.retrieval import sources as research
-from biology_expert.rendering.diagram_compiler import DiagramCompiler
-from biology_expert.rendering.diagram_ir import validate_diagram_ir
-from biology_expert.rendering.diagram_renderer import preflight_diagram_contract
-from biology_expert.retrieval.textbook_discovery import chapter_groups
+from biovideoagent.retrieval import sources as research
+from biovideoagent.rendering.diagram_compiler import DiagramCompiler
+from biovideoagent.rendering.diagram_ir import validate_diagram_ir
+from biovideoagent.rendering.diagram_renderer import preflight_diagram_contract
+from biovideoagent.retrieval.textbook_discovery import chapter_groups
 
 EXPERIMENTS = Path(__file__).resolve().parent
 fixtures = runpy.run_path(str(EXPERIMENTS.parent / "rendering/test_geometry_alignment.py"))
@@ -81,7 +81,7 @@ def test_ir_contract_preflight_catches_missing_trace_and_required_region_labels_
              "diagram_labels": ["Duct lumen", "Basal region"]}
     with pytest.raises(ValueError, match="missing state_trace.*missing structure callouts"):
         preflight_diagram_contract(validate_diagram_ir(split()), scene)
-    from biology_expert.workflows.lesson import LessonRun
+    from biovideoagent.workflows.lesson import LessonRun
 
     scene.update(scene_id="scene_01", duration=4, modality_route="PROGRAMMATIC_DIAGRAM")
     run = LessonRun(tmp_path, {"budget": 45})
@@ -107,14 +107,14 @@ def test_no_topic_hardcoding_in_prompts_and_code():
     previous = runpy.run_path(str(EXPERIMENTS.parent / "rendering/test_diagram_ir.py"))
     previous["test_no_topic_hardcoding_in_prompts_and_code"]()
     import re
-    root = EXPERIMENTS.parents[1] / "src" / "biology_expert"
+    root = EXPERIMENTS.parents[1] / "src" / "biovideoagent"
     for name in ("retrieval/sources.py", "rendering/diagram_compiler.py", "rendering/diagram_renderer.py"):
         assert not re.search(r"\bChapter +5\b|5\.2 Passive Transport", (root / name).read_text(), re.I)
 
 
 def test_freeform_repair_reuses_capability_until_contract_changes(tmp_path, monkeypatch):
-    from biology_expert.workflows.lesson import LessonRun
-    from biology_expert.workflows.artifacts import load
+    from biovideoagent.workflows.lesson import LessonRun
+    from biovideoagent.workflows.artifacts import load
 
     run = LessonRun(tmp_path, {"budget": 45})
     scene = {"scene_id": "scene_01", "duration": 4, "modality_route": "PROGRAMMATIC_DIAGRAM",

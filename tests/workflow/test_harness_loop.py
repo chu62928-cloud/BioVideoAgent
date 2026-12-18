@@ -3,9 +3,9 @@ from types import SimpleNamespace
 import json
 import pytest
 
-from biology_expert.harness.archetypes import ArchetypePlugin, ArchetypeRegistry
-from biology_expert.workflows.scenes import LessonHarnessRunner
-from biology_expert.workflows.artifacts import load,save
+from biovideoagent.harness.archetypes import ArchetypePlugin, ArchetypeRegistry
+from biovideoagent.workflows.scenes import LessonHarnessRunner
+from biovideoagent.workflows.artifacts import load,save
 
 
 class Fixture:
@@ -186,7 +186,7 @@ def test_modified_approved_bytes_block_publication(fx):
 
 
 def test_approved_handoff_reaches_producer_and_cut_director(fx, monkeypatch):
-    from biology_expert.workflows.production import LessonServices
+    from biovideoagent.workflows.production import LessonServices
 
     board = {"scenes":[{"scene_id":sid,"archetype":"mock_aperture"} for sid in ("a", "b")]}
     save(fx.root/"storyboard.json", board)

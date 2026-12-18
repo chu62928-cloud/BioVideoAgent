@@ -1,4 +1,4 @@
-from biology_expert.review.recognition import landmark_verdict
+from biovideoagent.review.recognition import landmark_verdict
 
 def test_landmark_coverage_and_pixel_coordinates():
     criteria = [{"id": "outline"}, {"id": "junction"}]

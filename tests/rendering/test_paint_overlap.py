@@ -1,5 +1,5 @@
 import numpy as np
-from biology_expert.rendering.paint_overlap import overlap_reading
+from biovideoagent.rendering.paint_overlap import overlap_reading
 
 
 def test_opaque_overlap_versus_touch_containment_and_reviewed_projection():

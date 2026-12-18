@@ -3,8 +3,8 @@ import subprocess
 
 from PIL import Image
 
-from biology_expert.agents.reviewer import l0_feedback, sample_sheet
-from biology_expert.retrieval.sources import _complete_fact_review
+from biovideoagent.agents.reviewer import l0_feedback, sample_sheet
+from biovideoagent.retrieval.sources import _complete_fact_review
 
 
 def test_tail_window_uses_real_video_frame(tmp_path):
@@ -59,7 +59,7 @@ def test_review_reasks_only_disputed_or_missing_items():
 
 def test_visual_review_schema_requests_located_observation(tmp_path):
     from types import SimpleNamespace
-    from biology_expert.agents.reviewer import critic
+    from biovideoagent.agents.reviewer import critic
 
     plate = tmp_path / "plate.jpg"
     plate.write_bytes(b"fixture")
@@ -86,7 +86,7 @@ def test_plain_text_evidence_gap_remains_a_rejection():
 
 
 def test_label_only_repair_preserves_candidate_and_enforces_length():
-    from biology_expert.planning.validation import _apply_label_repairs, _label_repair_targets
+    from biovideoagent.planning.validation import _apply_label_repairs, _label_repair_targets
     scene = {"states":[{"condition_label": "Long label " * 5, "visual_state":"Open."}]}
     proposal = {"scenes":[scene]}
     targets = _label_repair_targets(proposal, [{"scene_id":"scene_01","field":"states[0].condition_label"}])

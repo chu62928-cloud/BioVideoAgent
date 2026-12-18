@@ -3,9 +3,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from biology_expert.retrieval.textbook_discovery import OpenStaxCatalog, rank_chapters
-from biology_expert.retrieval.sources import freeze_facts
-from biology_expert.workflows.artifacts import load
+from biovideoagent.retrieval.textbook_discovery import OpenStaxCatalog, rank_chapters
+from biovideoagent.retrieval.sources import freeze_facts
+from biovideoagent.workflows.artifacts import load
 
 
 def test_fact_review_accepts_pass_with_extra_lo_ids_and_normalizes_objectives(tmp_path):

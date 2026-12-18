@@ -6,13 +6,13 @@ import numpy as np
 from PIL import Image, ImageDraw
 import pytest
 
-from biology_expert.harness.archetypes import ArchetypeRegistry
-from biology_expert.evolution.behavior_checks import build_stage_roi_mask
-from biology_expert.harness.draft_validation import validate_draft
-from biology_expert.rendering.overlay_composer import BG, HEIGHT, WIDTH, OverlayComposer, measure_layout
-from biology_expert.parametric_scene import Samples, _managed_leader_line, allocate_label_slots, compile_scene, mask
-from biology_expert.agents.reviewer import l0_check
-from biology_expert.workflows.artifacts import save
+from biovideoagent.harness.archetypes import ArchetypeRegistry
+from biovideoagent.evolution.behavior_checks import build_stage_roi_mask
+from biovideoagent.harness.draft_validation import validate_draft
+from biovideoagent.rendering.overlay_composer import BG, HEIGHT, WIDTH, OverlayComposer, measure_layout
+from biovideoagent.parametric_scene import Samples, _managed_leader_line, allocate_label_slots, compile_scene, mask
+from biovideoagent.agents.reviewer import l0_check
+from biovideoagent.workflows.artifacts import save
 from tests.workflow.test_harness_loop import Fixture
 
 

@@ -6,8 +6,8 @@ import openai
 import pytest
 import requests
 
-from biology_expert.retrieval.textbook_discovery import OpenStaxCatalog
-from biology_expert.models.gateway import CallLedger
+from biovideoagent.retrieval.textbook_discovery import OpenStaxCatalog
+from biovideoagent.models.gateway import CallLedger
 
 
 def test_model_transport_retries_transient_connection_error_then_succeeds(tmp_path):
@@ -83,8 +83,8 @@ def test_openstax_toc_shared_cache_and_read_timeout_retry(tmp_path, monkeypatch)
 
 @pytest.mark.parametrize("retry_valid", [True, False])
 def test_conflicting_storyboard_verdict_rechecks_same_board(tmp_path, monkeypatch, retry_valid):
-    from biology_expert.models.gateway import PhaseModels
-    import video_generation.client as gpt_request
+    from biovideoagent.models.gateway import PhaseModels
+    import biovideoagent.models.clients.client as gpt_request
 
     for name in ("DEEPSEEK_API_KEY", "DEEPSEEK_BASE_URL", "DEEPSEEK_MODEL"):
         monkeypatch.setenv(name, "unit-test")

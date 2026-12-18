@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from biology_expert.rendering.diagram_renderer import validate_manim
-from biology_expert.planning.visual_spec import VisualSpecCompiler, negative_prompt, visual_prompt
+from biovideoagent.rendering.diagram_renderer import validate_manim
+from biovideoagent.planning.visual_spec import VisualSpecCompiler, negative_prompt, visual_prompt
 
 
 def test_manim_ast_allows_paired_target_and_handles_apply_method():
@@ -60,7 +60,7 @@ def test_generative_visual_aesthetics_guards_against_fleshy_hollow_artifacts(tmp
 
 def test_no_topic_hardcoding_in_prompts_and_code():
     root = Path(__file__).resolve().parents[2]
-    source = root / "src/biology_expert"
+    source = root / "src/biovideoagent"
     banned = re.compile(r"\b(?:erythrocyte|red blood cells?|plant cells?|plasmolysis|wilting|turgor)\b", re.I)
     files = [*source.rglob("*.py"), *source.rglob("*.md"), root / "generate_biology_video.py"]
     assert not [path for path in files if banned.search(path.read_text(encoding="utf-8"))]

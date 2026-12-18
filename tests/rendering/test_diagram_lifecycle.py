@@ -5,12 +5,12 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from biology_expert.rendering.diagram_compiler import DiagramCompiler, compile_diagram_ir_to_manim, geometry
-from biology_expert.rendering.diagram_ir import validate_diagram_ir
-from biology_expert.rendering.diagram_renderer import render_diagram
-from biology_expert.agents.reviewer import ffmpeg, l0_check
-from biology_expert.workflows.artifacts import load
-from biology_expert.renderers.wan_visual_engine import review_keyframe
+from biovideoagent.rendering.diagram_compiler import DiagramCompiler, compile_diagram_ir_to_manim, geometry
+from biovideoagent.rendering.diagram_ir import validate_diagram_ir
+from biovideoagent.rendering.diagram_renderer import render_diagram
+from biovideoagent.agents.reviewer import ffmpeg, l0_check
+from biovideoagent.workflows.artifacts import load
+from biovideoagent.rendering.plugins.wan_visual_engine import review_keyframe
 
 
 def transport():

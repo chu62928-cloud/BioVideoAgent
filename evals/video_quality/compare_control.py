@@ -3,10 +3,10 @@ import argparse
 import json
 from pathlib import Path
 
-from biology_expert.agents.reviewer import contact_sheet
-from biology_expert.state import digest
-from biology_expert.models.gateway import PhaseModels
-from biology_expert.workflows.artifacts import load, save
+from biovideoagent.agents.reviewer import contact_sheet
+from biovideoagent.state import digest
+from biovideoagent.models.gateway import PhaseModels
+from biovideoagent.workflows.artifacts import load, save
 
 TASK = """Compare earlier and later versions of the same teaching shot. Inspect scientific morphology,
 direction, causal timing, labels, captions and layout. Report all distinct supported issues together.

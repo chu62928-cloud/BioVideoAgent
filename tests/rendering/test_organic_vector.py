@@ -4,11 +4,11 @@ import re
 
 import pytest
 
-from biology_expert.workflows import lesson as lesson_module
-from biology_expert.agents import planner as scene_plan
-from biology_expert.rendering.diagram_renderer import validate_manim
-from biology_expert.agents.reviewer import critic
-from biology_expert.renderers.wan_visual_engine import WanVisualEngine
+from biovideoagent.workflows import lesson as lesson_module
+from biovideoagent.agents import planner as scene_plan
+from biovideoagent.rendering.diagram_renderer import validate_manim
+from biovideoagent.agents.reviewer import critic
+from biovideoagent.rendering.plugins.wan_visual_engine import WanVisualEngine
 
 
 FACTS = {"claims": [{"id": "C1", "statement": "The depicted boundary bends in a continuous motion."}]}

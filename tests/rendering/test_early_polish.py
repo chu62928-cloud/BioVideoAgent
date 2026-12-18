@@ -5,11 +5,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from biology_expert.rendering.diagram_renderer import diagram_prompt, validate_manim
-from biology_expert.agents.reviewer import critic
-from biology_expert.models.gateway import CallLedger, add_limit_arguments, limit_overrides
-from biology_expert.planning.visual_spec import VisualSpecCompiler
-from biology_expert.renderers.wan_visual_engine import WanVisualEngine
+from biovideoagent.rendering.diagram_renderer import diagram_prompt, validate_manim
+from biovideoagent.agents.reviewer import critic
+from biovideoagent.models.gateway import CallLedger, add_limit_arguments, limit_overrides
+from biovideoagent.planning.visual_spec import VisualSpecCompiler
+from biovideoagent.rendering.plugins.wan_visual_engine import WanVisualEngine
 
 VESSEL = {"scene_id": "scene_03", "modality_route": "GENERATIVE_VISUAL",
           "observable_contract": {"claim_ids": ["C1"], "initial_state": "A red cell inside a vessel"}}

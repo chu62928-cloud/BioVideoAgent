@@ -1,5 +1,5 @@
 import pytest
-from biology_expert.rendering.diagram_ir import validate_diagram_ir
+from biovideoagent.rendering.diagram_ir import validate_diagram_ir
 
 
 def nested():
@@ -38,10 +38,10 @@ def test_compiler_nested_compartments_renders_and_passes_l0_with_host_bound_part
 def render_and_check(ir, tmp_path):
     from pathlib import Path
     from tempfile import TemporaryDirectory
-    from biology_expert.rendering.diagram_compiler import compile_diagram_ir_to_manim
-    from biology_expert.rendering.diagram_renderer import render_diagram
-    from biology_expert.agents.reviewer import l0_check
-    from biology_expert.workflows.artifacts import load
+    from biovideoagent.rendering.diagram_compiler import compile_diagram_ir_to_manim
+    from biovideoagent.rendering.diagram_renderer import render_diagram
+    from biovideoagent.agents.reviewer import l0_check
+    from biovideoagent.workflows.artifacts import load
 
     output = Path(__file__).resolve().parents[2] / "outputs"
     output.mkdir(exist_ok=True)
@@ -98,8 +98,8 @@ def test_compiler_molecular_interaction_renders_and_passes_l0(tmp_path):
 
 
 def test_shared_diagram_registry_locks_cross_scene_geometry_and_auto_callout_never_crosses():
-    from biology_expert.rendering.diagram_compiler import compile_diagram_ir_to_manim
-    from biology_expert.rendering.diagram_ir import SharedDiagramRegistry
+    from biovideoagent.rendering.diagram_compiler import compile_diagram_ir_to_manim
+    from biovideoagent.rendering.diagram_ir import SharedDiagramRegistry
 
     ir = nested()
     shared = [{"entity": row["label"], "layer_order": row["layer_order"], "color": row["color"]} for row in ir["compartments"]]
@@ -124,7 +124,7 @@ def test_no_topic_hardcoding_in_prompts_and_code():
     banned = re.compile(r"\b(?:plant cells?|cell walls?|vacuoles?|plasmolysis|turgor|wilting|action potentials?|"
                         r"neurons?|axons?|sodium ions?|potassium ions?|enzymes?|interstitium|ligand mimic)\b"
                         r"|植物细胞|质壁分离|液泡|细胞壁|膨压|萎蔫|神经元|轴突|钠离子|钾离子|动作电位", re.I)
-    paths = [root / "generate_biology_video.py", *(root / "src/biology_expert").rglob("*.py")]
+    paths = [root / "generate_biology_video.py", *(root / "src/biovideoagent").rglob("*.py")]
     for path in paths:
         hits = [match.group().lower() for match in banned.finditer(path.read_text(encoding="utf-8"))]
         # Existing generic category normalization in the legacy role binder.

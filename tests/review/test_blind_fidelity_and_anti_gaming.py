@@ -4,15 +4,15 @@ from types import SimpleNamespace
 
 import pytest
 
-from biology_expert.review import blind_fidelity
-from biology_expert.evolution import evolution
-from biology_expert.harness.archetypes import ArchetypeRegistry
-from biology_expert.workflows.production import LessonServices
-from biology_expert.planning.visual_limits import CapabilityGap
-from biology_expert.agents.planner import plan
-from biology_expert.state import digest
-from biology_expert.workflows.artifacts import save
-from biology_expert.planning.visual_intent import freeze_visual_intent, omission_blockers
+from biovideoagent.review import blind_fidelity
+from biovideoagent.evolution import evolution
+from biovideoagent.harness.archetypes import ArchetypeRegistry
+from biovideoagent.workflows.production import LessonServices
+from biovideoagent.planning.visual_limits import CapabilityGap
+from biovideoagent.agents.planner import plan
+from biovideoagent.state import digest
+from biovideoagent.workflows.artifacts import save
+from biovideoagent.planning.visual_intent import freeze_visual_intent, omission_blockers
 from tests.plugins.test_primitive_evolution import NAME, SHA, make_published, stage
 
 INTENT = {
@@ -117,7 +117,7 @@ def test_blind_failure_blocks_release_after_a_passing_cut(tmp_path, monkeypatch)
     save(tmp_path/"storyboard.json", {"scenes":[]})
     lesson = SimpleNamespace(root=tmp_path, stitch=lambda *_, **__: (video, {"continuity":{"passed":True}}))
     services = LessonServices(lesson,{})
-    monkeypatch.setattr("biology_expert.workflows.production.review_lesson_fidelity",
+    monkeypatch.setattr("biovideoagent.workflows.production.review_lesson_fidelity",
                         lambda _,facts,movie,**kwargs: FAIL | {"video_sha256":digest(movie)})
     result = services.continuity([])
     assert result["passed"] is False and result["cut_continuity_passed"] is True

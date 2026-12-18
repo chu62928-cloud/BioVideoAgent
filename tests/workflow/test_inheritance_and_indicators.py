@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from biology_expert.rendering.diagram_compiler import DiagramCompiler, compile_diagram_ir_to_manim, luminance
-from biology_expert.rendering.diagram_ir import SharedDiagramRegistry, validate_diagram_ir
-from biology_expert.rendering.diagram_renderer import preflight_diagram_contract, validate_manim
+from biovideoagent.rendering.diagram_compiler import DiagramCompiler, compile_diagram_ir_to_manim, luminance
+from biovideoagent.rendering.diagram_ir import SharedDiagramRegistry, validate_diagram_ir
+from biovideoagent.rendering.diagram_renderer import preflight_diagram_contract, validate_manim
 
 EXPERIMENTS = Path(__file__).resolve().parent
 fixtures = runpy.run_path(str(EXPERIMENTS.parent / "rendering/test_geometry_alignment.py"))

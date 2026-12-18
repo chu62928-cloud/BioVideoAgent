@@ -2,14 +2,14 @@ from types import SimpleNamespace
 
 import pytest
 
-from biology_expert.harness.archetypes import ArchetypeRegistry
-from biology_expert.workflows.plan_patch import structure_scope
-from biology_expert.workflows.lesson import LessonRun
-from biology_expert.planning.guidance import DIAGRAM, GENERATIVE
-from biology_expert.planning.style import MICRO
-from biology_expert.planning.constraints import PlanStructureError
-from biology_expert.planning.validation import _normalize_plan, validate_plan
-from biology_expert.planning.audit import validate_teaching_route
+from biovideoagent.harness.archetypes import ArchetypeRegistry
+from biovideoagent.workflows.plan_patch import structure_scope
+from biovideoagent.workflows.lesson import LessonRun
+from biovideoagent.planning.guidance import DIAGRAM, GENERATIVE
+from biovideoagent.planning.style import MICRO
+from biovideoagent.planning.constraints import PlanStructureError
+from biovideoagent.planning.validation import _normalize_plan, validate_plan
+from biovideoagent.planning.audit import validate_teaching_route
 from tests.planning.test_plan_normalization import FACTS, proposal
 
 

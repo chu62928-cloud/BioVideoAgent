@@ -42,8 +42,8 @@
 
 | 变更 | 验证方式 | 观察到的结果 |
 | --- | --- | --- |
-| [独立整片复核](../src/biology_expert/review/blind_fidelity.py) | 重审 6 部历史获批影片，只向审核模型提供原题、教材证据与带时间戳的抽帧 | 食物链、瞳孔、透析膜和植物萎蔫通过。旧版 DNA 复制和 PCR 两片被退回 |
-| [绘图能力验证](../src/biology_expert/evolution/evolved_runtime.py) | 在隔离环境验证新的绘图模块，再尝试跨主题生成 | 模块通过 11 项检查，仍在试用阶段。新版 DNA 复制片通过整片复核，PCR 任务可续跑，花粉转移报告能力缺口 |
+| [独立整片复核](../src/biovideoagent/review/blind_fidelity.py) | 重审 6 部历史获批影片，只向审核模型提供原题、教材证据与带时间戳的抽帧 | 食物链、瞳孔、透析膜和植物萎蔫通过。旧版 DNA 复制和 PCR 两片被退回 |
+| [绘图能力验证](../src/biovideoagent/evolution/evolved_runtime.py) | 在隔离环境验证新的绘图模块，再尝试跨主题生成 | 模块通过 11 项检查，仍在试用阶段。新版 DNA 复制片通过整片复核，PCR 任务可续跑，花粉转移报告能力缺口 |
 | [标注与时序修复](https://github.com/chu62928-cloud/biovideo/commit/77decca8bc0375e5e1b3c571e24c3bd2f3c92375) | 复查引线指向、文字出现时间与画面状态，执行四组离线回归 | 167、184、151、216 项通过，共 718 项。后续 PCR 任务遇到审核服务中断，状态为 `RESUMABLE` |
 
 ### 模型通过后仍值得复查的一个例子

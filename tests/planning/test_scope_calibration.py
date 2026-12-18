@@ -1,10 +1,10 @@
 import pytest
 
-from biology_expert.planning.guidance import DIAGRAM
-from biology_expert.agents.planner import plan
-from biology_expert.planning.validation import validate_plan
-from biology_expert.retrieval.textbook_discovery import rank_chapters
-from biology_expert.retrieval.sources import freeze_facts
+from biovideoagent.planning.guidance import DIAGRAM
+from biovideoagent.agents.planner import plan
+from biovideoagent.planning.validation import validate_plan
+from biovideoagent.retrieval.textbook_discovery import rank_chapters
+from biovideoagent.retrieval.sources import freeze_facts
 
 
 TASK = {"request": "Show how a stimulus triggers contraction.", "duration": 18, "backend": "auto"}

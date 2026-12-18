@@ -5,8 +5,8 @@ import sys
 
 import pytest
 
-from biology_expert.state import digest
-from biology_expert.workflows.artifacts import save, load
+from biovideoagent.state import digest
+from biovideoagent.workflows.artifacts import save, load
 from scripts.review_lesson import prepare_revision, review
 
 

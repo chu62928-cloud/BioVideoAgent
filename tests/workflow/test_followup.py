@@ -3,10 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from biology_expert.workflows import lesson as lesson_module
-from biology_expert.agents import planner as scene_plan
-from biology_expert.rendering.diagram_renderer import diagram_prompt, validate_manim
-from biology_expert.workflows.artifacts import save
+from biovideoagent.workflows import lesson as lesson_module
+from biovideoagent.agents import planner as scene_plan
+from biovideoagent.rendering.diagram_renderer import diagram_prompt, validate_manim
+from biovideoagent.workflows.artifacts import save
 
 
 def diagram(body):
@@ -45,8 +45,8 @@ def test_diagram_followup_receives_prior_rolled_back_errors_and_never_replays_fa
         raise RuntimeError("Stop fixture after observing the render input")
 
     monkeypatch.setattr(run, "ask", ask)
-    monkeypatch.setattr("biology_expert.workflows.scene_review.scene_context", lambda *_: {})
-    monkeypatch.setattr("biology_expert.workflows.scene_review.render_diagram", render)
+    monkeypatch.setattr("biovideoagent.workflows.scene_review.scene_context", lambda *_: {})
+    monkeypatch.setattr("biovideoagent.workflows.scene_review.render_diagram", render)
     run.dispatch_diagram_followups([scene], {}, [])
     assert renders == [fresh]
     assert len(requests) == 2 and all(purpose == "diagram_repair" for purpose, _ in requests)
@@ -97,5 +97,5 @@ def test_no_topic_hardcoding_in_prompts_and_code():
     banned = re.compile(r"\b(?:plant cells?|vacuoles?|cell walls?|turgor|plasmolysis|wilting|"
                         r"semipermeable membranes?|renal tracer)\b"
                         r"|植物细胞|质壁分离|萎蔫|液泡|细胞壁|膨压|半透膜", re.I)
-    files = [root / "generate_biology_video.py", *(root / "src/biology_expert").rglob("*.py")]
+    files = [root / "generate_biology_video.py", *(root / "src/biovideoagent").rglob("*.py")]
     assert not [path for path in files if banned.search(path.read_text(encoding="utf-8"))]

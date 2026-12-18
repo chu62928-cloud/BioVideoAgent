@@ -8,16 +8,16 @@ import cv2
 import numpy as np
 import pytest
 
-from biology_expert.harness.archetypes import ArchetypeRegistry
-from biology_expert.evolution.conformance import (
+from biovideoagent.harness.archetypes import ArchetypeRegistry
+from biovideoagent.evolution.conformance import (
     PROBE_NAMES, TIMES, build_stage_roi_mask, compare_single_changes, connector_integrity,
     counterfactual_control, delayed_onset_gating, midstate_hold, multi_frame_disjoint_groups, read_probe,
     single_side_exclusivity, substate_absence,
 )
-from biology_expert.evolution.evolved_runtime import DEFAULT_PRIMITIVES, sandbox_call
-from biology_expert.evolution.primitive_module import read_primitive_metadata
-from biology_expert.planning.visual_limits import CapabilityGap
-from biology_expert.agents.planner import plan
+from biovideoagent.evolution.evolved_runtime import DEFAULT_PRIMITIVES, sandbox_call
+from biovideoagent.evolution.primitive_module import read_primitive_metadata
+from biovideoagent.planning.visual_limits import CapabilityGap
+from biovideoagent.agents.planner import plan
 
 FROZEN = "semiconservative_strand_separation"
 FROZEN_SHA = "687eea3857850215b7476f6a7b6c8550380bf8d0a943aafbc8eee78ca3831527"
@@ -139,7 +139,7 @@ def test_supported_capabilities_reach_storyboard_planning(name,plugin,required,e
 
 @pytest.mark.parametrize("required",[["continuous_track","local_opening","template_guided_growth"],["contact_transfer"]])
 def test_missing_capability_stops_before_storyboard(required, tmp_path, monkeypatch):
-    from biology_expert.harness import archetypes
+    from biovideoagent.harness import archetypes
 
     monkeypatch.setattr(archetypes, "ArchetypeRegistry", lambda: ArchetypeRegistry(primitive_dir=tmp_path))
 
@@ -176,12 +176,12 @@ def test_detects_same_role_collision_in_middle_of_animation():
 
 def test_lesson_returns_structured_gap_before_dispatch(tmp_path, monkeypatch):
     from types import SimpleNamespace
-    from biology_expert.workflows import lesson as lesson_module
+    from biovideoagent.workflows import lesson as lesson_module
 
     monkeypatch.setattr(lesson_module.Researcher, "run", lambda *args: {})
     monkeypatch.setattr(lesson_module, "build_morphology_reference",
                         lambda *args: {"visual_morphology_reference": []})
-    monkeypatch.setattr("biology_expert.retrieval.event_references.verified_events", lambda *args: [])
+    monkeypatch.setattr("biovideoagent.retrieval.event_references.verified_events", lambda *args: [])
     lesson = lesson_module.LessonRun(tmp_path, TASK | {"request":"Show a contact transfer", "budget":3},
                                  models=SimpleNamespace(ledger=SimpleNamespace(summary=lambda: {})))
 
@@ -247,8 +247,8 @@ def test_fragmented_primary_tracks_report_painter_order():
 
 
 def test_plugin_visual_limits_bind_plan_validation_and_audit(tmp_path, monkeypatch):
-    from biology_expert.harness import archetypes
-    from biology_expert.harness.visual_limits import visual_limits
+    from biovideoagent.harness import archetypes
+    from biovideoagent.harness.visual_limits import visual_limits
     from tests.plugins.test_primitive_evolution import NAME, stage
     from tests.planning.test_scope_calibration import FACTS, TASK, proposal
 
@@ -325,7 +325,7 @@ def test_connector_integrity_rejects_missing_final_flanks():
 
 @pytest.mark.parametrize("failures,opens,success",[(1,False,True),(1,True,True),(4,False,False),(4,True,False)])
 def test_samples_retries_without_leaking_capture(monkeypatch, failures, opens, success):
-    from biology_expert import parametric_scene as raster
+    from biovideoagent import parametric_scene as raster
 
     opened = []
     delays = []
@@ -404,7 +404,7 @@ def test_optional_arrow_does_not_exclude_a_matching_mechanism():
 
 def test_host_blocks_explicit_extra_sprite_even_on_auditor_pass():
     from tests.planning.test_scope_calibration import FACTS, TASK as PLAN_TASK, proposal
-    from biology_expert.harness.visual_limits import explicit_extra_sprite
+    from biovideoagent.harness.visual_limits import explicit_extra_sprite
 
     assert explicit_extra_sprite("Draw a separate detached block")
     assert not explicit_extra_sprite("Do not draw a separate detached block.")
@@ -439,7 +439,7 @@ def test_host_blocks_explicit_extra_sprite_even_on_auditor_pass():
 
 def test_static_delayed_pair_blocks_before_plugin_validation():
     from types import SimpleNamespace
-    from biology_expert.harness.draft_validation import validate_draft
+    from biovideoagent.harness.draft_validation import validate_draft
 
     calls = []
     plugin = SimpleNamespace(validate=lambda ir: calls.append(ir) or ir)
@@ -454,7 +454,7 @@ def test_static_delayed_pair_blocks_before_plugin_validation():
 
 def test_color_validation_suggests_legal_contrasting_replacements():
     from types import SimpleNamespace
-    from biology_expert.harness.draft_validation import validate_draft
+    from biovideoagent.harness.draft_validation import validate_draft
 
     def reject(ir):
         raise ValueError("colors.reference and colors.output must be distinct (RGB channel diff >= 60)")
@@ -491,7 +491,7 @@ def test_measured_single_channel_side_aligns_registry_planner_and_audit(monkeypa
     source = DEFAULT_PRIMITIVES/(name+".py")
     sha = "ae6cbabaa13204f9ebb84476cb5e7fa8be2e0271033d4c90ffc6a2442a73f267"
     assert hashlib.sha256(source.read_bytes()).hexdigest() == sha
-    from biology_expert.harness import archetypes
+    from biovideoagent.harness import archetypes
 
     monkeypatch.setattr(archetypes, "DEFAULT_PRIMITIVES", paired_window_directory)
     monkeypatch.setenv("BIOVIDEO_INCLUDE_STAGING", "1")
@@ -546,7 +546,7 @@ def test_single_channel_measurement_checks_declared_side():
 
 
 def test_visual_limits_ignore_negative_lists_and_still_block_affirmative_promises():
-    from biology_expert.harness.visual_limits import explicit_extra_sprite, explicit_object_translation
+    from biovideoagent.harness.visual_limits import explicit_extra_sprite, explicit_object_translation
 
     exclusions = "No detached sprites, overlays, envelopes, direction arrows or independent object translation are drawn."
     assert explicit_extra_sprite(exclusions) is None
@@ -559,7 +559,7 @@ def test_visual_limits_ignore_negative_lists_and_still_block_affirmative_promise
 @pytest.fixture
 def evolved_draft_host(tmp_path, paired_window_directory):
     from tests.workflow.test_harness_loop import Fixture
-    from biology_expert.workflows.artifacts import save
+    from biovideoagent.workflows.artifacts import save
 
     host = Fixture(tmp_path)
     host.registry = ArchetypeRegistry(include_staging=True, primitive_dir=paired_window_directory)
@@ -649,7 +649,7 @@ def test_evolved_producer_first_prompt_anchors_schema(evolved_draft_host, monkey
 
 def test_failed_color_adjustment_keeps_every_original_error(evolved_draft_host):
     from dataclasses import replace
-    from biology_expert.harness.draft_validation import validate_draft
+    from biovideoagent.harness.draft_validation import validate_draft
 
     host = evolved_draft_host
     spec = host.plugin.example_specs["default"] | {"colors":host.colors,"growth":[0]}
@@ -692,7 +692,7 @@ def test_check_13_detects_closed_flank_output_in_frozen_renderer(tmp_path):
 
 
 def test_check_13_limits_tolerance_to_the_open_side_of_closed_connectors():
-    from biology_expert.evolution.behavior_checks import local_output_confinement
+    from biovideoagent.evolution.behavior_checks import local_output_confinement
 
     ref_color, product_color, rung_color = "#AAAAAA", "#2288FF", "#667777"
     frames = _probe_frames()
@@ -721,7 +721,7 @@ LABEL_TIMING_SCENE = {
 
 def test_copied_label_fraction_is_blocked_before_plugin_validation():
     from types import SimpleNamespace
-    from biology_expert.harness.draft_validation import validate_draft
+    from biovideoagent.harness.draft_validation import validate_draft
 
     calls = []
     plugin = SimpleNamespace(validate=lambda ir: calls.append(ir) or ir)
@@ -743,8 +743,8 @@ def test_copied_label_fraction_is_blocked_before_plugin_validation():
 ])
 def test_label_contract_blocks_an_early_valid_anchor(declarations):
     from types import SimpleNamespace
-    from biology_expert.harness.context import scene_timing_context
-    from biology_expert.harness.draft_validation import validate_draft
+    from biovideoagent.harness.context import scene_timing_context
+    from biovideoagent.harness.draft_validation import validate_draft
 
     scene = LABEL_TIMING_SCENE | declarations
     assert scene_timing_context(scene)["label_time_anchors"] == [
@@ -762,7 +762,7 @@ def test_label_contract_blocks_an_early_valid_anchor(declarations):
     ("The local span opens ahead while the trailing flank closes.", "asymmetric_flank_rewinding"),
 ])
 def test_visual_contract_rejects_unsupported_movement_and_preserves_omissions(action, capability, frozen_local_span_plugin):
-    from biology_expert.planning.visual_limits import visual_limit_blockers
+    from biovideoagent.planning.visual_limits import visual_limit_blockers
 
     name = "paired_local_span_growth"
     plugin = frozen_local_span_plugin
@@ -787,8 +787,8 @@ def test_visual_contract_rejects_unsupported_movement_and_preserves_omissions(ac
 def test_one_reconciliation_for_two_distinct_l1_rejections(tmp_path, decision):
     from dataclasses import replace
     from types import SimpleNamespace
-    from biology_expert.workflows.production import LessonServices
-    from biology_expert.workflows.artifacts import save
+    from biovideoagent.workflows.production import LessonServices
+    from biovideoagent.workflows.artifacts import save
     from tests.workflow.test_harness_loop import Fixture
 
     host = Fixture(tmp_path)
@@ -867,8 +867,8 @@ def test_one_reconciliation_for_two_distinct_l1_rejections(tmp_path, decision):
       {"entity":"Reference track","geometry":"paired path","color":"#2F6DB3"}], None),
 ])
 def test_visual_limits_bind_active_side_and_exclude_independent_region_fill(design, states, style, expected):
-    from biology_expert.harness.visual_limits import visual_limits
-    from biology_expert.planning.visual_limits import visual_limit_blockers
+    from biovideoagent.harness.visual_limits import visual_limits
+    from biovideoagent.planning.visual_limits import visual_limit_blockers
 
     limits = visual_limits(1, 1, 2) | {"single_channel_side":"upper"}
     scene = {"scene_id":"scene_01", "archetype":"fixture", "modality_route":"PROGRAMMATIC_DIAGRAM",
@@ -888,7 +888,7 @@ def test_visual_limits_bind_active_side_and_exclude_independent_region_fill(desi
 ])
 def test_schema_example_gray_cannot_override_locked_reference_color(palette):
     from types import SimpleNamespace
-    from biology_expert.harness.draft_validation import validate_draft
+    from biovideoagent.harness.draft_validation import validate_draft
 
     calls = []
     draft = {"colors":{"reference":"#a8a8a8","output":"#2588EB"}}
@@ -905,7 +905,7 @@ def test_schema_example_gray_cannot_override_locked_reference_color(palette):
 
 
 def test_coordinated_passive_omission_does_not_promise_extra_sprites():
-    from biology_expert.harness.visual_limits import explicit_extra_sprite
+    from biovideoagent.harness.visual_limits import explicit_extra_sprite
 
     assert explicit_extra_sprite("Extra sprites and direction arrows are omitted.") is None
     assert explicit_extra_sprite("Extra sprites, direction arrows and markers are not rendered.") is None

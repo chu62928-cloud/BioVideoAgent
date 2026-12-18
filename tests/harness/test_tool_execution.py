@@ -5,10 +5,10 @@ from types import SimpleNamespace
 import pytest
 from jsonschema import ValidationError
 
-from biology_expert.harness.ledger import Ledger
-from biology_expert.harness.tool_executor import ToolExecutor
-from biology_expert.harness.tool_registry import TOOL_SCHEMAS
-from biology_expert.harness.tools import SceneTools
+from biovideoagent.harness.ledger import Ledger
+from biovideoagent.harness.tool_executor import ToolExecutor
+from biovideoagent.harness.tool_registry import TOOL_SCHEMAS
+from biovideoagent.harness.tools import SceneTools
 
 
 @pytest.fixture

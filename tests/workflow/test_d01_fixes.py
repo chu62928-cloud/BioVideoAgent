@@ -2,13 +2,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from video_generation.client import resolve_api_config
-from biology_expert.rendering.diagram_renderer import diagram_prompt, validate_manim
-from biology_expert.workflows.lesson import LessonRun, repair_route
-from biology_expert.planning.guidance import GENERATIVE
-from biology_expert.state import digest
-from biology_expert.models.gateway import BudgetExhausted, CallLedger
-from biology_expert.renderers.wan_visual_engine import review_keyframe
+from biovideoagent.models.clients.client import resolve_api_config
+from biovideoagent.rendering.diagram_renderer import diagram_prompt, validate_manim
+from biovideoagent.workflows.lesson import LessonRun, repair_route
+from biovideoagent.planning.guidance import GENERATIVE
+from biovideoagent.state import digest
+from biovideoagent.models.gateway import BudgetExhausted, CallLedger
+from biovideoagent.rendering.plugins.wan_visual_engine import review_keyframe
 
 
 def test_api_config_precedence_and_checked_paths(tmp_path, monkeypatch):
@@ -98,8 +98,8 @@ def test_wan_repair_uses_feedback_before_static_fallback(tmp_path, monkeypatch):
         calls.append((spec["feedback"], actual, approval))
         return result
     monkeypatch.setattr(run.wan, "motion", generated)
-    monkeypatch.setattr("biology_expert.workflows.visuals.probe", lambda _: {"duration": 5})
-    monkeypatch.setattr("biology_expert.agents.reviewer.media_metrics",
+    monkeypatch.setattr("biovideoagent.workflows.visuals.probe", lambda _: {"duration": 5})
+    monkeypatch.setattr("biovideoagent.agents.reviewer.media_metrics",
                         lambda _: {"motion_score": .2, "jump_times": []})
     assert repair_route("MORPHOLOGY", scene) == "visual_spec"
     assert run.generate_visual(scene, {}, tmp_path / "repair", before, repair=True) == ("WAN_I2V", result)

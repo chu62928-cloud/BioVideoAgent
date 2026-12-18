@@ -2,11 +2,11 @@ from collections import Counter
 from types import SimpleNamespace
 
 import pytest
-from biology_expert.renderers import hinge_valve_aperture as hinge
-from biology_expert.harness.archetypes import ArchetypeRegistry
-from biology_expert.workflows.production import LessonServices
-from biology_expert.rendering.overlay_composer import OverlayComposer
-from biology_expert.agents.reviewer import review_seconds
+from biovideoagent.rendering.plugins import hinge_valve_aperture as hinge
+from biovideoagent.harness.archetypes import ArchetypeRegistry
+from biovideoagent.workflows.production import LessonServices
+from biovideoagent.rendering.overlay_composer import OverlayComposer
+from biovideoagent.agents.reviewer import review_seconds
 from tests.plugins.test_phase2b_plugins import aperture
 from tests.workflow.test_harness_loop import Fixture
 
@@ -100,7 +100,7 @@ def test_migrate_old_review(tmp_path):
 def test_qwen_request_thinking_budget(tmp_path,monkeypatch,purpose):
     import json
     import openai
-    from biology_expert.models.gateway import PhaseModels
+    from biovideoagent.models.gateway import PhaseModels
     for key in ("DASHSCOPE_API_KEY","QWEN_BASE_URL","QWEN_MODEL"):
         monkeypatch.setenv(key,"offline")
     models=PhaseModels(tmp_path,10)

@@ -1,9 +1,9 @@
 from pathlib import Path
 import re
 
-from biology_expert.rendering.diagram_renderer import diagram_prompt
-from biology_expert.planning.guidance import DIAGRAM
-from biology_expert.agents.planner import plan
+from biovideoagent.rendering.diagram_renderer import diagram_prompt
+from biovideoagent.planning.guidance import DIAGRAM
+from biovideoagent.agents.planner import plan
 
 
 def test_plan_prompts_enforce_compartment_localization_solute_contrast_and_geometry_lock():
@@ -63,7 +63,7 @@ def test_diagram_prompts_enforce_internal_arrows_stroke_clearance_and_ast_hygien
 
 def test_no_topic_hardcoding_in_prompts_and_code():
     root = Path(__file__).resolve().parents[2]
-    sources = [root / "generate_biology_video.py", *(root / "src/biology_expert").rglob("*.py")]
+    sources = [root / "generate_biology_video.py", *(root / "src/biovideoagent").rglob("*.py")]
     banned = re.compile(r"\b(?:plant cells?|vacuoles?|cell walls?|turgor|plasmolysis|wilting|"
                         r"cell nucleus|contractile vesicles?)\b"
                         r"|植物细胞|质壁分离|萎蔫|液泡|细胞壁|膨压|细胞核", re.I)

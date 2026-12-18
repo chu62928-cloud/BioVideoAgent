@@ -2,8 +2,8 @@ import cv2
 import numpy as np
 import pytest
 
-from biology_expert.renderers.natural_motion import audit
-from biology_expert.planning.visual_spec import visual_prompt_parts
+from biovideoagent.rendering.plugins.natural_motion import audit
+from biovideoagent.planning.visual_spec import visual_prompt_parts
 
 
 @pytest.mark.parametrize("zoom",[False,True])
@@ -35,7 +35,7 @@ def test_natural_prompt_keeps_environment_and_locked_camera():
 
 def test_keyframe_format_retry_uses_same_image(tmp_path,monkeypatch):
     import json
-    from biology_expert.models.gateway import PhaseModels
+    from biovideoagent.models.gateway import PhaseModels
     for key in ("DASHSCOPE_API_KEY","QWEN_BASE_URL","QWEN_MODEL"):
         monkeypatch.setenv(key,"offline")
     models=PhaseModels(tmp_path,10)
@@ -59,9 +59,9 @@ def test_keyframe_format_retry_uses_same_image(tmp_path,monkeypatch):
     ("ND",(5,10),"hinge_valve_aperture",False,False),
 ])
 def test_teaching_route_contract(order,durations,primary,mixed,valid):
-    from biology_expert.planning.guidance import DIAGRAM, GENERATIVE
-    from biology_expert.planning.constraints import PlanStructureError
-    from biology_expert.planning.audit import validate_teaching_route
+    from biovideoagent.planning.guidance import DIAGRAM, GENERATIVE
+    from biovideoagent.planning.constraints import PlanStructureError
+    from biovideoagent.planning.audit import validate_teaching_route
     shots=[dict(scene_id=str(i),duration=duration,modality_route=GENERATIVE if m=="N" else DIAGRAM,
                 archetype="natural_motion" if m=="N" else "spatial_gradient")
            for i,(m,duration) in enumerate(zip(order,durations))]

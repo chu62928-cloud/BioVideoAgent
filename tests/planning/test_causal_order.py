@@ -1,5 +1,5 @@
 import pytest
-from biology_expert.review.causal_order import causal_findings
+from biovideoagent.review.causal_order import causal_findings
 
 
 @pytest.mark.parametrize("effect,visible,valid", [(0.7, True, True), (0.3, True, False),
@@ -16,7 +16,7 @@ def test_legacy_contract_without_links():
 
 
 def test_only_declared_ties_move_inside_the_next_event_interval():
-    from biology_expert.review.causal_order import separate_tied_beats
+    from biovideoagent.review.causal_order import separate_tied_beats
     rows = {name: {"events": [{"at_frac": t, "to_state": "active"}]} for name, t in
             [("driver", .3), ("response", .3), ("next", .34)]}
     c = {"entity_states": rows, "causal_links": [{"claim_id": "C1", "cause": ["driver", "active"],
@@ -28,7 +28,7 @@ def test_only_declared_ties_move_inside_the_next_event_interval():
 
 
 def test_event_causes_compile_into_immediate_dependencies_once():
-    from biology_expert.review.causal_order import expand_event_causes
+    from biovideoagent.review.causal_order import expand_event_causes
     rows = {"a": {"opening": "on"}, "b": {"events": [
         {"at_frac": .3, "to_state": "released", "claim_id": "c1", "caused_by": ["a", "on"]}]},
         "c": {"events": [{"at_frac": .7, "to_state": "changed", "claim_id": "c2",

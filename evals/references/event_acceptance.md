@@ -44,7 +44,7 @@ PYTHONPATH=.:src python evals/references/challenge_event_frames.py seed-review s
 
 ```bash
 python generate_biology_video.py --request "$REQUEST" --output "$TASK_DIR" --freeze-only
-PYTHONPATH=src python -m biology_expert.event_references "$TASK_DIR" "$AUDIT_DIR" "$SOURCE_VIDEO" "$CLAIM_ID"
+PYTHONPATH=src python -m biovideoagent.retrieval.event_references "$TASK_DIR" "$AUDIT_DIR" "$SOURCE_VIDEO" "$CLAIM_ID"
 python generate_biology_video.py --output "$TASK_DIR" --resume
 ```
 

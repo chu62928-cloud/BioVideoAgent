@@ -3,13 +3,13 @@ from pathlib import Path
 
 import pytest
 
-from biology_expert.canvas_geometry import inspect_frame, luminance
-from biology_expert.rendering.diagram_renderer import diagram_prompt, sanitize_python_code, validate_manim
-from biology_expert.planning.guidance import DIAGRAM, GENERATIVE
-from biology_expert.agents.planner import plan
-from biology_expert.planning.style import scene_context
-from biology_expert.planning.validation import validate_plan
-from biology_expert.models.gateway import decode_diagram_response
+from biovideoagent.canvas_geometry import inspect_frame, luminance
+from biovideoagent.rendering.diagram_renderer import diagram_prompt, sanitize_python_code, validate_manim
+from biovideoagent.planning.guidance import DIAGRAM, GENERATIVE
+from biovideoagent.agents.planner import plan
+from biovideoagent.planning.style import scene_context
+from biovideoagent.planning.validation import validate_plan
+from biovideoagent.models.gateway import decode_diagram_response
 
 STYLE = [{"entity": "Primary structure", "geometry": "rounded shape", "color": "#E2E8F0"}]
 FACTS = {"claims": [{"id": "C", "statement": "Membranes enclose particles in the model."}]}
@@ -28,8 +28,8 @@ def scene(route=DIAGRAM, title="Process"):
 
 def test_no_topic_hardcoding_in_prompts():
     root = Path(__file__).resolve().parents[2]
-    files = [*root.joinpath("src/biology_expert").rglob("*.py"),
-             *root.joinpath("src/biology_expert").rglob("*.md"),
+    files = [*root.joinpath("src/biovideoagent").rglob("*.py"),
+             *root.joinpath("src/biovideoagent").rglob("*.md"),
              root / "generate_biology_video.py"]
     banned = re.compile(r"\b(?:erythrocyte|red blood cell|red cell|plasmolysis|plant cells?|"
                         r"biconcave|capillary|turgor|oxygen|o2|o₂|spectrin)\b", re.I)
@@ -137,7 +137,7 @@ def test_in_canvas_l0_overlap_bounds_and_contrast():
 
 
 def test_source_relevance_matches_original_evidence_id():
-    from biology_expert.retrieval.sources import _source_index
+    from biovideoagent.retrieval.sources import _source_index
 
     source = {"evidence_id": "E_a12b", "url": "https://example.edu/chapter",
               "title": "Cell structure", "evidence_level": "TEXTBOOK",
@@ -155,7 +155,7 @@ def test_source_relevance_matches_original_evidence_id():
 
 
 def test_l1_schema_recheck_does_not_override_visual_failure():
-    from biology_expert.workflows.lesson import l1_schema_needs_recheck
+    from biovideoagent.workflows.lesson import l1_schema_needs_recheck
 
     generated = {"modality_route": "GENERATIVE_VISUAL"}
     review = {"verdict": "UNCERTAIN", "checks": {"morphology_pass": True, "mechanism_pass": True}}

@@ -4,9 +4,9 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from biology_expert.rendering.diagram_compiler import presentation_callouts
-from biology_expert.rendering.overlay_composer import content_crop, ffmpeg, measure_layout, symbol_legend
-from biology_expert.workflows.video_continuity import DIMENSIONS, review_cuts, verdict
+from biovideoagent.rendering.diagram_compiler import presentation_callouts
+from biovideoagent.rendering.overlay_composer import content_crop, ffmpeg, measure_layout, symbol_legend
+from biovideoagent.workflows.video_continuity import DIMENSIONS, review_cuts, verdict
 
 
 def test_identity_legend_and_timed_structural_leaders_preserve_bound_callouts():
@@ -110,7 +110,7 @@ def test_encoded_boundary_and_fail_closed(cut_media, tmp_path, mode, expected):
             assert not references and board.getpixel((20, 68))[0] > 245
             assert board.getpixel((180, 68))[2] > 245
             review = reviewed()
-            from biology_expert.state import digest
+            from biovideoagent.state import digest
             review["frame_tags"] = [f"{role}-{n}-{digest(image.parent / f'frame_{n:06}.png')[:5]}"
                                     for role, n in (("BEFORE", 3), ("AFTER", 4))]
             if mode == "reversed":
@@ -133,8 +133,8 @@ def test_encoded_boundary_and_fail_closed(cut_media, tmp_path, mode, expected):
 @pytest.mark.parametrize("bad_attempts", [1, 2, 3])
 def test_cut_format_retry_preserves_candidate_and_repair_budget(cut_media,tmp_path,monkeypatch,bad_attempts):
     from types import SimpleNamespace
-    from biology_expert.workflows.production import LessonServices
-    from biology_expert.state import digest
+    from biovideoagent.workflows.production import LessonServices
+    from biovideoagent.state import digest
     from tests.workflow.test_cross_scene_loop_and_gradient import approved_pair
 
     movie, _, clips = cut_media
@@ -169,7 +169,7 @@ def test_cut_format_retry_preserves_candidate_and_repair_budget(cut_media,tmp_pa
     def review_fidelity(lesson, facts, assembly, *, scenes):
         blind_calls.append(assembly)
         return {"verdict":"PASS","video_sha256":digest(assembly)}
-    monkeypatch.setattr("biology_expert.workflows.production.review_lesson_fidelity", review_fidelity)
+    monkeypatch.setattr("biovideoagent.workflows.production.review_lesson_fidelity", review_fidelity)
     fx.continuity = services.continuity
     result = fx.runner.run()
     assert result["release_status"] == ("CUT_REVIEW_REQUIRED" if bad_attempts == 3 else "VIDEO_APPROVED")
@@ -180,7 +180,7 @@ def test_cut_format_retry_preserves_candidate_and_repair_budget(cut_media,tmp_pa
 
 
 def test_symbol_style_persists_without_a_scoped_guide():
-    from biology_expert.rendering.diagram_ir import SharedDiagramRegistry
+    from biovideoagent.rendering.diagram_ir import SharedDiagramRegistry
 
     registry = SharedDiagramRegistry()
     pop = {"id": "marker", "label": "Marker", "shape": "diamond", "color": "#1AA4CC"}
@@ -194,8 +194,8 @@ def test_symbol_style_persists_without_a_scoped_guide():
 @pytest.mark.parametrize("neighbor", ["PASS", "REVISE", "UNMEASURED"])
 def test_repair_commits_only_after_target_and_neighbors_pass(tmp_path, monkeypatch, neighbor):
     from types import SimpleNamespace
-    from biology_expert.workflows.lesson import LessonRun
-    from biology_expert.workflows.artifacts import save
+    from biovideoagent.workflows.lesson import LessonRun
+    from biovideoagent.workflows.artifacts import save
 
     run = LessonRun(tmp_path, {"duration": 6, "budget": 45})
     scenes = [{"scene_id": key, "modality_route": "PROGRAMMATIC_DIAGRAM"} for key in ("a", "b", "c")]
@@ -217,8 +217,8 @@ def test_repair_commits_only_after_target_and_neighbors_pass(tmp_path, monkeypat
 
 def test_cut_review_uses_incoming_action_and_preserves_both_legal_modes(cut_media, tmp_path, monkeypatch):
     from types import SimpleNamespace
-    from biology_expert.agents import reviewer as scene_critic
-    from biology_expert.state import digest
+    from biovideoagent.agents import reviewer as scene_critic
+    from biovideoagent.state import digest
 
     movie, scenes, clips = cut_media
     scenes[-1].update(modality_route="PROGRAMMATIC_DIAGRAM", duration=.4,

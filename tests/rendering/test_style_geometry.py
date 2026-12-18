@@ -2,12 +2,12 @@ import re
 from pathlib import Path
 from types import SimpleNamespace
 
-from biology_expert.canvas_geometry import inspect_frame
-from biology_expert.rendering.diagram_renderer import diagram_prompt
-from biology_expert.planning.guidance import GENERATIVE
-from biology_expert.planning.style import scene_context
-from biology_expert.planning.visual_spec import VisualSpecCompiler
-from biology_expert.renderers.wan_visual_engine import WanVisualEngine, review_keyframe
+from biovideoagent.canvas_geometry import inspect_frame
+from biovideoagent.rendering.diagram_renderer import diagram_prompt
+from biovideoagent.planning.guidance import GENERATIVE
+from biovideoagent.planning.style import scene_context
+from biovideoagent.planning.visual_spec import VisualSpecCompiler
+from biovideoagent.rendering.plugins.wan_visual_engine import WanVisualEngine, review_keyframe
 
 SPEC = {"entity_morphology": "Glossy glass molecular complex", "camera_and_lighting": "Orthographic",
         "single_motion_action": "A lobe shifts", "negative_constraints": [], "no_text_constraint": True}
@@ -57,7 +57,7 @@ def test_locked_layer_palette_propagates_and_keyframe_review_enforces_contour_an
 
 def complex_section(marker_x, transit=False):
     from manim import Ellipse, Rectangle, Scene, Triangle
-    from biology_expert.rendering.canvas_probe import drawing_objects
+    from biovideoagent.rendering.canvas_probe import drawing_objects
 
     outer = Rectangle(width=8, height=5)
     active_site = Ellipse(width=3, height=2)
@@ -86,6 +86,6 @@ def test_prompts_include_exclusion_legend_and_zero_topic_hardcoding():
     prompt = diagram_prompt(["Proteasome complex"])
     for requirement in ("exclusion zone", "compact legend", "External label rail", "short thin straight Line leaders"):
         assert requirement in prompt
-    source = Path(__file__).resolve().parents[2] / "src/biology_expert"
+    source = Path(__file__).resolve().parents[2] / "src/biovideoagent"
     banned = re.compile(r"\b(?:plant cells?|plasmolysis|turgor|wilting|vacuoles?|proteasome|forelimb flexion)\b", re.I)
     assert not [path for path in source.rglob("*.py") if banned.search(path.read_text(encoding="utf-8"))]

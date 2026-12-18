@@ -3,9 +3,9 @@ from dataclasses import replace
 
 import pytest
 
-from biology_expert.renderers import hinge_valve_aperture as hinge
-from biology_expert.agents.researcher import ResearchTools
-from biology_expert.retrieval.textbook_discovery import rank_chapters,bind_index_terms
+from biovideoagent.rendering.plugins import hinge_valve_aperture as hinge
+from biovideoagent.agents.researcher import ResearchTools
+from biovideoagent.retrieval.textbook_discovery import rank_chapters,bind_index_terms
 from tests.workflow.test_harness_loop import Fixture
 from tests.plugins.test_phase2b_plugins import aperture
 
@@ -62,7 +62,7 @@ def test_empty_long_query_retries_once(monkeypatch):
 
 
 def test_gradient_reports_expected_region_sides():
-    from biology_expert.renderers import spatial_gradient
+    from biovideoagent.rendering.plugins import spatial_gradient
     from tests.plugins.test_phase2b_plugins import field
 
     spec = field("open_medium")

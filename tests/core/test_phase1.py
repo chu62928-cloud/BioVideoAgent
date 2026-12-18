@@ -4,19 +4,19 @@ import shutil
 import pytest
 from PIL import Image
 
-from biology_expert.rendering.media import probe
-from biology_expert.rendering.diagram_renderer import validate_manim
-from biology_expert.rendering.overlay_composer import (OverlayComposer, animated_keyframe, encode_args,
+from biovideoagent.rendering.media import probe
+from biovideoagent.rendering.diagram_renderer import validate_manim
+from biovideoagent.rendering.overlay_composer import (OverlayComposer, animated_keyframe, encode_args,
                                              ffmpeg, layout_report, measure_layout)
-from biology_expert.workflows.lesson import LessonRun, repair_route
-from biology_expert.agents.reviewer import l0_check, media_metrics, sample_sheet
-from biology_expert.planning.guidance import DIAGRAM, GENERATIVE
-from biology_expert.planning.validation import validate_plan
-from biology_expert.models.gateway import BudgetExhausted, CallLedger
-from biology_expert.retrieval.sources import freeze_facts
-from biology_expert.workflows.artifacts import RunState, advance_working, load, save
-from biology_expert.planning.visual_spec import CLEAN_VISUAL, VisualSpecCompiler, visual_prompt
-from biology_expert.renderers.wan_visual_engine import WanVisualEngine
+from biovideoagent.workflows.lesson import LessonRun, repair_route
+from biovideoagent.agents.reviewer import l0_check, media_metrics, sample_sheet
+from biovideoagent.planning.guidance import DIAGRAM, GENERATIVE
+from biovideoagent.planning.validation import validate_plan
+from biovideoagent.models.gateway import BudgetExhausted, CallLedger
+from biovideoagent.retrieval.sources import freeze_facts
+from biovideoagent.workflows.artifacts import RunState, advance_working, load, save
+from biovideoagent.planning.visual_spec import CLEAN_VISUAL, VisualSpecCompiler, visual_prompt
+from biovideoagent.rendering.plugins.wan_visual_engine import WanVisualEngine
 
 
 def scene(route=GENERATIVE, claim="C1"):
@@ -200,7 +200,7 @@ def test_resume_does_not_return_old_failed_result(tmp_path, monkeypatch):
     save(tmp_path / "result.json", {"task_state": "RESUMABLE", "failure": "old"})
     def observed(*args):
         raise ValueError("fresh attempt reached")
-    monkeypatch.setattr("biology_expert.workflows.lesson.Researcher.run", observed)
+    monkeypatch.setattr("biovideoagent.workflows.lesson.Researcher.run", observed)
     result = LessonRun(tmp_path, {"budget": 30}).run()
     assert result["task_state"] == "RESUMABLE"
     assert result["failure"]["reason"] == "fresh attempt reached"

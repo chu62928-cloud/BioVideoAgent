@@ -1,8 +1,8 @@
 import json
-from biology_expert.retrieval.textbook_figures import rank_state_figures, scene_phases
-from biology_expert.retrieval.textbook_figures import scoped_references, reference_guidance, select_scene_figures
-from biology_expert.state import digest
-from biology_expert.models.gateway import PhaseModels
+from biovideoagent.retrieval.textbook_figures import rank_state_figures, scene_phases
+from biovideoagent.retrieval.textbook_figures import scoped_references, reference_guidance, select_scene_figures
+from biovideoagent.state import digest
+from biovideoagent.models.gateway import PhaseModels
 import base64
 from types import SimpleNamespace
 

@@ -4,10 +4,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from biology_expert.review.evidence_review import EvidenceHold, require_checklists, verify
-from biology_expert.review.time_claims import apply_time_claims
-from biology_expert.retrieval.scene_evidence import attach_evidence_questions
-from biology_expert.workflows.artifacts import load
+from biovideoagent.review.evidence_review import EvidenceHold, require_checklists, verify
+from biovideoagent.review.time_claims import apply_time_claims
+from biovideoagent.retrieval.scene_evidence import attach_evidence_questions
+from biovideoagent.workflows.artifacts import load
 
 QUOTE = "The two threads separate and each acts as a guide."
 FACTS = {"claims": [{"id": "x", "support": QUOTE, "statement": "The threads separate.",
@@ -131,7 +131,7 @@ def test_quantity_claims_measure_the_display_interval_and_respect_net_motion():
 
 
 def test_production_holds_expanded_intent_before_rendering(tmp_path, monkeypatch):
-    from biology_expert.workflows import lesson as lesson_module
+    from biovideoagent.workflows import lesson as lesson_module
     monkeypatch.setattr(lesson_module.Researcher, "run", lambda *_: FACTS)
     run = lesson_module.LessonRun(tmp_path, {"request": "Show two threads", "budget": 5},
                                models=SimpleNamespace(ledger=SimpleNamespace(summary=lambda: {})))
@@ -144,7 +144,7 @@ def test_production_holds_expanded_intent_before_rendering(tmp_path, monkeypatch
 
 
 def test_outcome_does_not_imply_whole_span_separation():
-    from biology_expert.review.evidence_review import assertions
+    from biovideoagent.review.evidence_review import assertions
     assert assertions({"description": "Pairs held apart. Each contains a full-length copy."}) == []
     assert assertions({"captions": ["The iris relaxes."], "labels": ["Iris"]}) == ["effector:iris:relax"]
     assert assertions({"captions": ["A ring contracts."], "labels": ["Ring"]}) == ["effector:ring:contract"]
@@ -170,7 +170,7 @@ def test_semantic_interruption_can_resume_without_a_false_rejection(tmp_path):
 
 
 def test_repair_keeps_claim_identity_and_never_uses_an_unrelated_source():
-    from biology_expert.retrieval.scene_evidence import _repair_questions
+    from biovideoagent.retrieval.scene_evidence import _repair_questions
     shot = deepcopy(SHOT)
     facts = {"claims": FACTS["claims"] + [FACTS["claims"][0] | {"id": "y"}]}
     base = {"role": "structure", "kind": "appearance", "claim_id": "y", "slots": {"subject": "threads"}}
@@ -185,7 +185,7 @@ def test_repair_keeps_claim_identity_and_never_uses_an_unrelated_source():
 
 
 def test_publication_needs_both_review_stages(tmp_path):
-    from biology_expert.review.blind_fidelity import bound_pass
+    from biovideoagent.review.blind_fidelity import bound_pass
     old = {"verdict": "PASS", "failure_types": [], "video_sha256": "a"*64}
     assert bound_pass(old, "a"*64, allow_legacy=True)
     assert not bound_pass(old, "a"*64)

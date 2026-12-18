@@ -4,8 +4,8 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
-from biology_expert.shared_paths import compile_paths
-from biology_expert.review.visible_relations import contract_error, observe
+from biovideoagent.rendering.shared_paths import compile_paths
+from biovideoagent.review.visible_relations import contract_error, observe
 
 
 def test_terminal_requires_connection_and_entry_into_each_region():
@@ -70,7 +70,7 @@ def test_pixel_gap_counts_empty_cells_between_adjacent_pixels():
 def test_time_window_must_be_covered_even_when_visible_samples_pass(monkeypatch):
     from contextlib import nullcontext
     from types import SimpleNamespace
-    from biology_expert.review import visible_relations as module
+    from biovideoagent.review import visible_relations as module
     frame = SimpleNamespace(time=0.,width=640,height=360)
     frame.reformat = lambda **kw: SimpleNamespace(to_ndarray=lambda: np.zeros((1,1,3)))
     stream = SimpleNamespace(streams=SimpleNamespace(video=[SimpleNamespace(average_rate=30)]),
@@ -84,8 +84,8 @@ def test_time_window_must_be_covered_even_when_visible_samples_pass(monkeypatch)
 
 
 def test_relation_entity_ids_survive_scoping_without_verbatim_caption():
-    from biology_expert.planning.style import scene_context
-    from biology_expert.planning.guidance import DIAGRAM
+    from biovideoagent.planning.style import scene_context
+    from biovideoagent.planning.guidance import DIAGRAM
     guide = [{"entity":"edge group","color":"#776641","geometry":"two contours"},
              {"entity":"inner pipe","color":"#287987","geometry":"forked line"}]
     scene = {"title":"Flow","modality_route":DIAGRAM,"entity_style_guide":guide,
@@ -94,9 +94,9 @@ def test_relation_entity_ids_survive_scoping_without_verbatim_caption():
 
 
 def test_review_can_edit_one_path_without_regenerating_passed_geometry(tmp_path, monkeypatch):
-    from biology_expert.workflows.lesson import LessonRun
-    from biology_expert.workflows.artifacts import save,load
-    from biology_expert.planning.guidance import DIAGRAM
+    from biovideoagent.workflows.lesson import LessonRun
+    from biovideoagent.workflows.artifacts import save,load
+    from biovideoagent.planning.guidance import DIAGRAM
     scene={"scene_id":"s","duration":3,"diagram_labels":[],"modality_route":DIAGRAM,
            "observable_contract":{"claim_ids":[],"visible_relations":[{"id":"edge"}]},
            "entity_style_guide":[{"entity":"r","geometry":"surface","color":"#cc9944"}]}

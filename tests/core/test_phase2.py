@@ -3,15 +3,15 @@ from pathlib import Path
 
 import pytest
 
-from biology_expert.rendering.diagram_renderer import diagram_prompt, render_error, unwrap_code_fence, validate_manim
-from biology_expert.rendering.overlay_composer import measure_layout
-from biology_expert.planning.guidance import DIAGRAM_CLARITY
-from biology_expert.agents.planner import plan
-from biology_expert.planning.validation import validate_plan
-from biology_expert.retrieval.sources import freeze_facts
-from biology_expert.models.gateway import decode_diagram_response
-from biology_expert.workflows.artifacts import load
-from biology_expert.planning.visual_spec import PREFLIGHT_TEMPLATES, VisualSpecCompiler
+from biovideoagent.rendering.diagram_renderer import diagram_prompt, render_error, unwrap_code_fence, validate_manim
+from biovideoagent.rendering.overlay_composer import measure_layout
+from biovideoagent.planning.guidance import DIAGRAM_CLARITY
+from biovideoagent.agents.planner import plan
+from biovideoagent.planning.validation import validate_plan
+from biovideoagent.retrieval.sources import freeze_facts
+from biovideoagent.models.gateway import decode_diagram_response
+from biovideoagent.workflows.artifacts import load
+from biovideoagent.planning.visual_spec import PREFLIGHT_TEMPLATES, VisualSpecCompiler
 
 STYLE = [{"entity": "shape", "geometry": "circle", "color": "#FFFFFF"}]
 FACTS = {"claims": [{"id": "C1", "statement": "An entity moves during the process."}]}
@@ -50,7 +50,7 @@ def test_shared_diagram_rules_and_no_seed_path():
     assert DIAGRAM_CLARITY in prompt
     assert all(phrase in prompt for phrase in ("Causal bridge", "one exact color", "Avoid ambiguous",
                                                "frame zero", "never show stale state labels"))
-    from biology_expert.workflows import lesson as lesson_module
+    from biovideoagent.workflows import lesson as lesson_module
     source = "\n".join(Path(m.__file__).read_text() for m in (lesson_module, lesson_module.diagrams, lesson_module.scene_review))
     assert "polish_seed" not in source and "diagram_template.py" not in source
     assert '"diagram_code"' in source

@@ -5,12 +5,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from biology_expert.renderers import hinge_valve_aperture as hinge
-from biology_expert.agents import planner as scene_plan
-from biology_expert.harness.archetypes import ArchetypeRegistry
-from biology_expert.workflows.production import LessonServices
-from biology_expert.rendering.overlay_composer import OverlayComposer
-from biology_expert.agents.reviewer import FIXED_LAYOUT_SCOPE
+from biovideoagent.rendering.plugins import hinge_valve_aperture as hinge
+from biovideoagent.agents import planner as scene_plan
+from biovideoagent.harness.archetypes import ArchetypeRegistry
+from biovideoagent.workflows.production import LessonServices
+from biovideoagent.rendering.overlay_composer import OverlayComposer
+from biovideoagent.agents.reviewer import FIXED_LAYOUT_SCOPE
 from tests.workflow.test_harness_loop import Fixture
 from tests.plugins.test_phase2b_plugins import aperture
 
@@ -73,9 +73,9 @@ def test_production_review_preserves_semantic_blockers(tmp_path,monkeypatch,case
         assert supplement["compiler_layout"]["target_ids"] == ["part_leader"]
         return report
 
-    monkeypatch.setattr("biology_expert.agents.reviewer.critic",critic)
-    monkeypatch.setattr("biology_expert.agents.reviewer.sample_sheet",lambda *args:None)
-    monkeypatch.setattr("biology_expert.agents.reviewer.scoped_references",lambda *args:[])
+    monkeypatch.setattr("biovideoagent.agents.reviewer.critic",critic)
+    monkeypatch.setattr("biovideoagent.agents.reviewer.sample_sheet",lambda *args:None)
+    monkeypatch.setattr("biovideoagent.agents.reviewer.scoped_references",lambda *args:[])
     services = LessonServices(SimpleNamespace(root=tmp_path,models=None,morphology_report={}),{})
     result = services.review({"contract":{"archetype":hinge.NAME}},
                              {"video_path":str(tmp_path/"scene.mp4"),"l0_report_json":json.dumps(l0)})

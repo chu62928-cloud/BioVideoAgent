@@ -2,9 +2,9 @@ from copy import deepcopy
 
 import pytest
 
-from biology_expert.planning import validation as plan_validation
-from biology_expert.agents import planner as planning
-from biology_expert.retrieval.textbook_figures import rank_figures, terms
+from biovideoagent.planning import validation as plan_validation
+from biovideoagent.agents import planner as planning
+from biovideoagent.retrieval.textbook_figures import rank_figures, terms
 
 
 FACTS = {"claims": [{"id": "C1"}]}

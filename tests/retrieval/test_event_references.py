@@ -1,10 +1,10 @@
 import pytest
 
-from biology_expert.retrieval.event_references import attach_events, bind_event, verified_events
-from biology_expert.planning.style import scene_context
-from biology_expert.state import digest
-from biology_expert.retrieval.textbook_figures import scoped_references
-from biology_expert.workflows.artifacts import save
+from biovideoagent.retrieval.event_references import attach_events, bind_event, verified_events
+from biovideoagent.planning.style import scene_context
+from biovideoagent.state import digest
+from biovideoagent.retrieval.textbook_figures import scoped_references
+from biovideoagent.workflows.artifacts import save
 
 
 def test_frozen_event_integrity_and_shot_scope(tmp_path):

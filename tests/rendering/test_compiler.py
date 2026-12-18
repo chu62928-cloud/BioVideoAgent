@@ -4,11 +4,11 @@ from tempfile import TemporaryDirectory
 
 import pytest
 
-from biology_expert.rendering.diagram_compiler import DiagramCompiler, compile_diagram_ir_to_manim, geometry
-from biology_expert.rendering.diagram_ir import validate_diagram_ir
-from biology_expert.rendering.diagram_renderer import render_diagram, validate_manim
-from biology_expert.agents.reviewer import l0_check
-from biology_expert.workflows.artifacts import load
+from biovideoagent.rendering.diagram_compiler import DiagramCompiler, compile_diagram_ir_to_manim, geometry
+from biovideoagent.rendering.diagram_ir import validate_diagram_ir
+from biovideoagent.rendering.diagram_renderer import render_diagram, validate_manim
+from biovideoagent.agents.reviewer import l0_check
+from biovideoagent.workflows.artifacts import load
 
 
 def proton_transfer():
@@ -107,7 +107,7 @@ def test_thylakoid_trace_and_channel_pass_render_audit(orientation):
 
 
 def test_thylakoid_callouts_clear_full_pore_and_particle_sweeps():
-    from biology_expert.rendering.diagram_compiler import _crosses, segment_distance
+    from biovideoagent.rendering.diagram_compiler import _crosses, segment_distance
 
     ir = validate_diagram_ir(proton_transfer())
     compiler = DiagramCompiler(ir, 4)

@@ -4,8 +4,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from biology_expert.models.gateway import PhaseModels
-from biology_expert.workflows.artifacts import save
+from biovideoagent.models.gateway import PhaseModels
+from biovideoagent.workflows.artifacts import save
 if __package__:
     from .localize_event import REVIEW_PROMPT, review_frames
 else:

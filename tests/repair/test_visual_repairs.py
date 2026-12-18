@@ -3,10 +3,10 @@ from types import SimpleNamespace
 
 import pytest
 from PIL import ImageColor
-from biology_expert.renderers import spatial_gradient
-from biology_expert.workflows.production import LessonServices
-from biology_expert.rendering.overlay_composer import OverlayComposer
-from biology_expert.models.gateway import PhaseModels
+from biovideoagent.rendering.plugins import spatial_gradient
+from biovideoagent.workflows.production import LessonServices
+from biovideoagent.rendering.overlay_composer import OverlayComposer
+from biovideoagent.models.gateway import PhaseModels
 from tests.plugins.test_phase2b_plugins import compile_case, field
 from tests.workflow.test_harness_loop import Fixture
 
@@ -49,7 +49,7 @@ def test_sprite_alias_and_first_regeneration(tmp_path, monkeypatch):
     def generate(*args,replace_sha):
         requested.append(replace_sha)
         return tmp_path/"sprite"
-    monkeypatch.setattr("biology_expert.workflows.production.fetch_or_generate_sprite",generate)
+    monkeypatch.setattr("biovideoagent.workflows.production.fetch_or_generate_sprite",generate)
     services=LessonServices(SimpleNamespace(root=tmp_path),{})
     services.sprite(state,"node_a","regenerate_t2i","")
     assert requested==["unapproved"]
@@ -110,15 +110,15 @@ def test_gradient_long_barrier_label(tmp_path):
 
 
 def test_conventions_reach_independent_review(tmp_path,monkeypatch):
-    from biology_expert.harness.archetypes import ArchetypeRegistry
+    from biovideoagent.harness.archetypes import ArchetypeRegistry
     captured={}
     def critic(*args,supplement,**kwargs):
         assert "evidence_checklist" not in args[1]
         captured.update(supplement)
         return {"verdict":"PASS"}
-    monkeypatch.setattr("biology_expert.agents.reviewer.critic",critic)
-    monkeypatch.setattr("biology_expert.agents.reviewer.sample_sheet",lambda *_:None)
-    monkeypatch.setattr("biology_expert.agents.reviewer.scoped_references",lambda *_:[])
+    monkeypatch.setattr("biovideoagent.agents.reviewer.critic",critic)
+    monkeypatch.setattr("biovideoagent.agents.reviewer.sample_sheet",lambda *_:None)
+    monkeypatch.setattr("biovideoagent.agents.reviewer.scoped_references",lambda *_:[])
     services=LessonServices(SimpleNamespace(root=tmp_path,models=None,morphology_report={}),{})
     for name,plugin in ArchetypeRegistry().capability_manifest().items():
         services.review({"contract":{"archetype":name,"evidence_checklist":["long quotation"]}},{"video_path":str(tmp_path/"v.mp4"),"l0_report_json":'{"metrics":{}}'})
@@ -144,7 +144,7 @@ def test_equilibrium_coverage_and_motion(tmp_path):
     import numpy as np
     from scipy.optimize import linear_sum_assignment
     import cv2
-    from biology_expert.parametric_scene import mask
+    from biovideoagent.parametric_scene import mask
     plugin,_,code=compile_case("equilibrium_exchange",tmp_path)
     r=code.registry
     assert r["paired_crossings"]==2

@@ -2,12 +2,12 @@ import importlib
 from pathlib import Path
 import re
 
-from biology_expert.workflows import lesson as lesson_module
-from biology_expert.agents import planner as scene_plan
-from biology_expert.canvas_geometry import inspect_frame
-from biology_expert.rendering.diagram_renderer import validate_manim
-from biology_expert.retrieval.textbook_figures import rank_figures, terms
-from biology_expert.retrieval.sources import _check_request_coverage
+from biovideoagent.workflows import lesson as lesson_module
+from biovideoagent.agents import planner as scene_plan
+from biovideoagent.canvas_geometry import inspect_frame
+from biovideoagent.rendering.diagram_renderer import validate_manim
+from biovideoagent.retrieval.textbook_figures import rank_figures, terms
+from biovideoagent.retrieval.sources import _check_request_coverage
 
 
 def test_diagram_repair_followup_executes_every_selected_scene_and_retries_incomplete_code(tmp_path, monkeypatch):
@@ -93,6 +93,6 @@ def test_textbook_figure_filter_excludes_common_english_stopwords():
     rows = [{"caption":common + " synaptic vesicle", "alt_text":"", "figure_id":"a"}]
     ranked = rank_figures(rows,"synaptic vesicle " + common, {"claims":[], "allowed_simplifications":["Optional: " + common]})
     assert ranked and ranked[0]["figure_id"] == "a"
-    root = Path(__file__).resolve().parents[2] / "src/biology_expert"
+    root = Path(__file__).resolve().parents[2] / "src/biovideoagent"
     banned = re.compile(r"\b(?:plant cells?|plasmolysis|wilting|vacuoles?|turgor|xylem|phloem|potted)\b",re.I)
     assert not [f for f in root.rglob("*.py") if banned.search(f.read_text(encoding="utf-8"))]

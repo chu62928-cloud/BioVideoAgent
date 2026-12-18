@@ -2,8 +2,8 @@ import cv2
 import numpy as np
 import pytest
 
-from biology_expert.renderers.flow_chain import LayoutConflict, SmartLabel, validate_flow
-from biology_expert.review.flow_audit import audit_flow
+from biovideoagent.rendering.plugins.flow_chain import LayoutConflict, SmartLabel, validate_flow
+from biovideoagent.review.flow_audit import audit_flow
 
 
 def test_topology_rejects_coordinates():
@@ -49,7 +49,7 @@ def test_decoded_flow_events(tmp_path,mode,passed):
 
 def test_fragmented_silhouettes_are_rejected_before_review():
     from PIL import Image
-    from biology_expert.rendering.rigid_sprite import clean_alpha
+    from biovideoagent.rendering.rigid_sprite import clean_alpha
     alpha = np.zeros((90,140),np.uint8)
     alpha[10:40,10:40] = 255
     alpha[1,1] = 255
@@ -62,7 +62,7 @@ def test_fragmented_silhouettes_are_rejected_before_review():
 
 
 def test_derive_scene_claims_and_entity_end():
-    from biology_expert.planning.validation import _normalize_plan
+    from biovideoagent.planning.validation import _normalize_plan
     states = {"subject":{"opening":"absent","end":"present","events":[
         {"at_frac":.3,"to_state":"appearing","claim_id":"c2"}]}}
     shot = {"beats":[{"claim_id":"c1"}],"observable_contract":{"entity_states":states}}
@@ -75,7 +75,7 @@ def test_derive_scene_claims_and_entity_end():
 def test_inherited_pulse_render(tmp_path,monkeypatch):
     import json
     from manim import tempconfig
-    from biology_expert.rendering.flow_scene import Lesson
+    from biovideoagent.rendering.flow_scene import Lesson
     monkeypatch.chdir(tmp_path)
     event=dict(id="inherited",kind="energy",start=.15,stop=.9,initial_state="visible",
                begin=[400,300],end=[800,300])
@@ -104,13 +104,13 @@ def test_context_node_in_rendered_graph(tmp_path,monkeypatch):
     import json
     from types import SimpleNamespace
     from manim import tempconfig
-    from biology_expert.renderers.flow_chain import compile_flow
-    from biology_expert.rendering.flow_scene import Lesson
+    from biovideoagent.rendering.plugins.flow_chain import compile_flow
+    from biovideoagent.rendering.flow_scene import Lesson
     from PIL import Image
     monkeypatch.chdir(tmp_path)
     asset=tmp_path/"fixture.png"
     Image.new("RGBA",(40,40),"green").save(asset)
-    monkeypatch.setattr("biology_expert.rendering.rigid_sprite.fetch_or_generate_sprite",lambda *a,**kw:asset)
+    monkeypatch.setattr("biovideoagent.rendering.rigid_sprite.fetch_or_generate_sprite",lambda *a,**kw:asset)
     spec=dict(archetype="flow_chain",nodes=[dict(id=k,entity_name=k,role_label="",visual_kind="organism")
               for k in ("grass","rabbit","fox")],edges=[{"from":"grass","to":"rabbit","edge_type":"energy",
               "start_frac":0,"end_frac":1}],node_events=[])

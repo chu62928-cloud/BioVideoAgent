@@ -3,11 +3,11 @@ from pathlib import Path
 
 import pytest
 
-from biology_expert.canvas_geometry import inspect_frame, intersection
-from biology_expert.rendering.diagram_renderer import diagram_prompt, inspect_particle_text
-from biology_expert.planning.style import MACRO, MICRO
-from biology_expert.planning.visual_spec import MICRO_STYLE
-from biology_expert.renderers.wan_visual_engine import WanVisualEngine, hex_to_color_name, sanitize_wan_hex_codes
+from biovideoagent.canvas_geometry import inspect_frame, intersection
+from biovideoagent.rendering.diagram_renderer import diagram_prompt, inspect_particle_text
+from biovideoagent.planning.style import MACRO, MICRO
+from biovideoagent.planning.visual_spec import MICRO_STYLE
+from biovideoagent.rendering.plugins.wan_visual_engine import WanVisualEngine, hex_to_color_name, sanitize_wan_hex_codes
 
 
 LAYERS = [
@@ -93,7 +93,7 @@ def test_micro_i2v_replaces_circle_particle_wording_and_macro_adds_60_percent_fr
 
 def test_l0_particle_text_overlap_catches_small_particle_covering_single_letter():
     manim = pytest.importorskip("manim")
-    from biology_expert.rendering.canvas_probe import drawing_objects
+    from biovideoagent.rendering.canvas_probe import drawing_objects
 
     text = manim.Text("high concentration", color=manim.WHITE).move_to(manim.ORIGIN)
     particle = manim.Square(side_length=.12, fill_opacity=1).move_to(text.get_left() + .012 * manim.RIGHT)
@@ -117,7 +117,7 @@ def test_prompts_include_non_vacuum_flux_and_zero_topic_hardcoding():
     assert "retain a visible baseline of particles" in prompt
     assert "region title and label" in prompt and "must" in prompt
     root = Path(__file__).resolve().parents[2]
-    sources = [root / "generate_biology_video.py", *(root / "src/biology_expert").rglob("*.py")]
+    sources = [root / "generate_biology_video.py", *(root / "src/biovideoagent").rglob("*.py")]
     banned = re.compile(
         r"\b(?:plant cells?|vacuoles?|cell walls?|turgor|plasmolysis|wilting|flowerpots?|potted plants?)\b"
         r"|植物细胞|液泡|细胞壁|质壁分离|膨压|萎蔫|盆栽|花盆", re.I)

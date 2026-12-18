@@ -2,9 +2,9 @@ from pathlib import Path
 
 import pytest
 
-from biology_expert.planning.guidance import DIAGRAM, GENERATIVE
-from biology_expert.planning.constraints import PlanStructureError
-from biology_expert.planning.validation import validate_plan
+from biovideoagent.planning.guidance import DIAGRAM, GENERATIVE
+from biovideoagent.planning.constraints import PlanStructureError
+from biovideoagent.planning.validation import validate_plan
 
 
 def test_budget_aware_generative_scene_cap_rejects_overallocation_and_allows_safe_mix():
@@ -33,9 +33,9 @@ def test_cross_scene_entity_visual_anchor_locks_same_entity_and_isolates_other_s
     import json
     from types import SimpleNamespace
 
-    from biology_expert.workflows.lesson import LessonRun
-    from biology_expert.planning.visual_spec import VisualSpecCompiler
-    from biology_expert.renderers.wan_visual_engine import review_keyframe
+    from biovideoagent.workflows.lesson import LessonRun
+    from biovideoagent.planning.visual_spec import VisualSpecCompiler
+    from biovideoagent.rendering.plugins.wan_visual_engine import review_keyframe
 
     subject = "Cochlear hair bundle"
     other = "Middle ear ossicle chain"
@@ -92,9 +92,9 @@ def test_cross_scene_entity_visual_anchor_locks_same_entity_and_isolates_other_s
 
 def test_l0_catches_auxiliary_box_straddling_primary_container_border_without_nested_false_positive():
     from manim import Rectangle, RoundedRectangle, Scene
-    from biology_expert.canvas_geometry import inspect_frame
-    from biology_expert.rendering.canvas_probe import drawing_objects
-    from biology_expert.agents.reviewer import l0_feedback
+    from biovideoagent.canvas_geometry import inspect_frame
+    from biovideoagent.rendering.canvas_probe import drawing_objects
+    from biovideoagent.agents.reviewer import l0_feedback
 
     main = Rectangle(width=6, height=4)
     for center, expected in ((3, True), (0, False), (4.5, False)):
@@ -112,7 +112,7 @@ def test_l0_catches_auxiliary_box_straddling_primary_container_border_without_ne
 def test_prompts_enforce_contract_bound_widgets_and_zero_topic_hardcoding():
     import re
 
-    from biology_expert.rendering import diagram_renderer
+    from biovideoagent.rendering import diagram_renderer
 
     prompt = diagram_renderer.diagram_prompt(["Cochlear hair bundle"])
     assert "observable_contract or design explicitly requires" in prompt
@@ -124,6 +124,6 @@ def test_prompts_enforce_contract_bound_widgets_and_zero_topic_hardcoding():
         r"wilting|water potential meter|erythrocyte|cochlear hair bundle|middle ear ossicle chain)\b",
         re.IGNORECASE,
     )
-    leaked = [str(path.relative_to(root)) for path in (root / "biology_expert").rglob("*.py")
+    leaked = [str(path.relative_to(root)) for path in (root / "biovideoagent").rglob("*.py")
               if topics.search(path.read_text(encoding="utf-8"))]
     assert leaked == []

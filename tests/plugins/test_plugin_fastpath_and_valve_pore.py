@@ -4,13 +4,13 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 from PIL import ImageColor
-from biology_expert.renderers import hinge_valve_aperture as hinge, spatial_gradient
-from biology_expert.agents import planner as scene_plan
-from biology_expert.harness.archetypes import ArchetypeRegistry
-from biology_expert.workflows.production import LessonServices
-from biology_expert.rendering.overlay_composer import OverlayComposer
-from biology_expert.parametric_scene import Samples, mask
-from biology_expert.models.gateway import PhaseModels
+from biovideoagent.rendering.plugins import hinge_valve_aperture as hinge, spatial_gradient
+from biovideoagent.agents import planner as scene_plan
+from biovideoagent.harness.archetypes import ArchetypeRegistry
+from biovideoagent.workflows.production import LessonServices
+from biovideoagent.rendering.overlay_composer import OverlayComposer
+from biovideoagent.parametric_scene import Samples, mask
+from biovideoagent.models.gateway import PhaseModels
 from tests.plugins.test_phase2b_plugins import aperture, compile_case, field
 
 

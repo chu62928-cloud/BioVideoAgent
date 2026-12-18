@@ -1,9 +1,9 @@
 import numpy as np
 import pytest
 
-from biology_expert.rendering.diagram_compiler import compile_diagram_ir_to_manim
-from biology_expert.rendering.render_relations import contour_observation, leader_observation
-from biology_expert.review.scene_relations import (apply_relation_repair, check_compiled_states, comparison,
+from biovideoagent.rendering.diagram_compiler import compile_diagram_ir_to_manim
+from biovideoagent.rendering.render_relations import contour_observation, leader_observation
+from biovideoagent.review.scene_relations import (apply_relation_repair, check_compiled_states, comparison,
                                              relation_targets, validate_scene_relations)
 
 

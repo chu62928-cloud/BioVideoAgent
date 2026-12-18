@@ -6,7 +6,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from biology_expert.harness.context import previous_scene_handoff, producer_scene_view
+from biovideoagent.harness.context import previous_scene_handoff, producer_scene_view
 
 
 def main():

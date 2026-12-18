@@ -8,9 +8,9 @@ from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from biology_expert.harness.ledger import Ledger
-from biology_expert.harness.tool_executor import ToolExecutor
-from biology_expert.state import digest
+from biovideoagent.harness.ledger import Ledger
+from biovideoagent.harness.tool_executor import ToolExecutor
+from biovideoagent.state import digest
 
 
 class DemoRunner:

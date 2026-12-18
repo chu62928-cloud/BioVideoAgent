@@ -1,5 +1,5 @@
-from biology_expert.retrieval.sources import freeze_facts
-from biology_expert.workflows.artifacts import load
+from biovideoagent.retrieval.sources import freeze_facts
+from biovideoagent.workflows.artifacts import load
 
 
 def test_partial_fact_repair_executes_when_evidence_sufficient_and_mismatch_reason_present(tmp_path):
@@ -66,7 +66,7 @@ def test_partial_fact_repair_executes_when_evidence_sufficient_and_mismatch_reas
 
 
 def test_exhausted_search_can_redraft_to_request_and_must_pass_review(tmp_path):
-    from biology_expert.workflows.artifacts import save
+    from biovideoagent.workflows.artifacts import save
 
     source = {"evidence_id": "s", "url": "https://example.org/s", "title": "Structure",
               "passages": [{"location": "body", "text": "Both structures have smooth surfaces."}]}
@@ -101,7 +101,7 @@ def test_exhausted_search_can_redraft_to_request_and_must_pass_review(tmp_path):
 
 
 def test_coverage_can_use_semantics_only_with_a_bound_quote():
-    from biology_expert.retrieval.sources import _check_request_coverage
+    from biovideoagent.retrieval.sources import _check_request_coverage
 
     draft = {"learning_objectives": ["Compare appearance"], "claims": [
         {"id": "c", "statement": "The coat turns white.", "support": "The coat turns white in winter."}]}
@@ -114,7 +114,7 @@ def test_coverage_can_use_semantics_only_with_a_bound_quote():
 
 
 def test_transient_search_timeout_is_distinct_from_empty_results():
-    from biology_expert.retrieval.sources import _timed_out_search
+    from biovideoagent.retrieval.sources import _timed_out_search
 
     timeouts = [{"error": "ReadTimeout"}, {"error": "TimeoutError", "reason": "time budget exhausted"}]
     assert _timed_out_search(timeouts)

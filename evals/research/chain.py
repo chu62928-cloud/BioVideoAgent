@@ -2,9 +2,9 @@
 import sys,json,os
 from pathlib import Path
 from unittest.mock import patch
-from biology_expert.agents.researcher import ResearchTools,Researcher
-from biology_expert.retrieval.passage_search import curated_sources
-from biology_expert.models.gateway import PhaseModels
+from biovideoagent.agents.researcher import ResearchTools,Researcher
+from biovideoagent.retrieval.passage_search import curated_sources
+from biovideoagent.models.gateway import PhaseModels
 
 def run(base):
     base.mkdir(exist_ok=False)
@@ -20,7 +20,7 @@ def run(base):
             model=PhaseModels(root,8)
             try:
                 with patch.object(ResearchTools,'_search',return_value=sources), patch(
-                    'biology_expert.agents.researcher.curated_sources',return_value=[]):
+                    'biovideoagent.agents.researcher.curated_sources',return_value=[]):
                     facts=Researcher(object(),max_actions=2).run(root,dict(request=q,engine='v6'),
                         model.ask,lambda *args:None)
                 result=[c['evidence_id'] for c in facts['claims']]

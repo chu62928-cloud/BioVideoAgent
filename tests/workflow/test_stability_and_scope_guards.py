@@ -1,7 +1,7 @@
 import pytest
 
-from biology_expert.agents import researcher as research_agent, planner as scene_plan
-from biology_expert.renderers import spatial_gradient
+from biovideoagent.agents import researcher as research_agent, planner as scene_plan
+from biovideoagent.rendering.plugins import spatial_gradient
 from tests.plugins.test_phase2b_plugins import field
 from tests.retrieval.test_research_agent import CORE, SOURCE, TEXT
 from tests.planning.test_scope_calibration import FACTS, TASK, proposal
@@ -33,7 +33,7 @@ def test_semipermeable_barrier_is_required_for_retained_species():
 
 
 def test_null_primary_uses_pure_plugin_planner_and_auditor():
-    from biology_expert.harness.archetypes import ArchetypeRegistry
+    from biovideoagent.harness.archetypes import ArchetypeRegistry
 
     compiled = ArchetypeRegistry().compiled_plugins()
     calls = []
@@ -65,7 +65,7 @@ def test_audit_explains_normalized_diagrams_and_compiler_fields():
                  "Follow grammar_constraints for topology and motion",
                  "Never require show_arrow or arrow_scale as structured storyboard state fields"):
         assert rule in prompt
-    from biology_expert.harness.archetypes import ArchetypeRegistry
+    from biovideoagent.harness.archetypes import ArchetypeRegistry
     limits = ArchetypeRegistry().capability_manifest()["spatial_gradient"]["visual_limits"]
     assert 'The archetype is always "spatial_gradient".' in limits["grammar_constraints"][0]
     assert "field_mode values" in limits["grammar_constraints"][0]

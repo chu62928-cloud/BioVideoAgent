@@ -6,11 +6,11 @@ from types import SimpleNamespace
 import pytest
 from manim import (Circle, Line, Rectangle, RoundedRectangle, Square, Text, Triangle)
 
-from biology_expert.canvas_geometry import inspect_frame
-from biology_expert.rendering.canvas_probe import drawing_objects
-from biology_expert.rendering.diagram_renderer import diagram_prompt, inspect_annotation_layout, render_diagram
-from biology_expert.agents.reviewer import critic
-from biology_expert.workflows.artifacts import load
+from biovideoagent.canvas_geometry import inspect_frame
+from biovideoagent.rendering.canvas_probe import drawing_objects
+from biovideoagent.rendering.diagram_renderer import diagram_prompt, inspect_annotation_layout, render_diagram
+from biovideoagent.agents.reviewer import critic
+from biovideoagent.workflows.artifacts import load
 
 
 SAFE_BOX = [-7, -4, 7, 4]
@@ -111,5 +111,5 @@ def test_no_topic_hardcoding_in_prompts_and_code():
     banned = re.compile(r"\b(?:plant cells?|vacuoles?|cell walls?|turgor|plasmolysis|wilting|"
                         r"semipermeable membrane|synaptic tracer|ligand docking)\b"
                         r"|植物细胞|质壁分离|萎蔫|液泡|细胞壁|膨压|半透膜", re.I)
-    files = [root / "generate_biology_video.py", *(root / "src/biology_expert").rglob("*.py")]
+    files = [root / "generate_biology_video.py", *(root / "src/biovideoagent").rglob("*.py")]
     assert not [path for path in files if banned.search(path.read_text(encoding="utf-8"))]

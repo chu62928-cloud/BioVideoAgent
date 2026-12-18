@@ -1,9 +1,9 @@
 from copy import deepcopy
 
-from biology_expert.retrieval.scene_evidence import attach_evidence_questions
-from biology_expert.retrieval.textbook_figures import scoped_references
-from biology_expert.workflows.artifacts import save
-from biology_expert.state import digest
+from biovideoagent.retrieval.scene_evidence import attach_evidence_questions
+from biovideoagent.retrieval.textbook_figures import scoped_references
+from biovideoagent.workflows.artifacts import save
+from biovideoagent.state import digest
 
 
 def test_missing_event_reaches_search_even_with_selected_static(tmp_path, monkeypatch):
@@ -29,7 +29,7 @@ def test_missing_event_reaches_search_even_with_selected_static(tmp_path, monkey
     def search(*args, need):
         calls.append(need["kind"])
         return [], {"errors": []}
-    monkeypatch.setattr("biology_expert.retrieval.textbook_figures.find_state_figures", search)
+    monkeypatch.setattr("biovideoagent.retrieval.textbook_figures.find_state_figures", search)
     for _ in range(2):
         refs = scoped_references(shot, report, tmp_path)
         assert list(refs) == [img]
@@ -48,8 +48,8 @@ def test_invalid_claim_in_questions_preserves_approved_states():
 
 
 def test_pupa_alias_and_wrong_species_common_noun():
-    from biology_expert.retrieval.figure_gap import grounded_taxa
-    from biology_expert.retrieval.textbook_figures import rank_evidence_figures
+    from biovideoagent.retrieval.figure_gap import grounded_taxa
+    from biovideoagent.retrieval.textbook_figures import rank_evidence_figures
     pages = [{"url": "page", "passages": [{"text": "monarch butterfly (Danaus plexippus) lays eggs."}]}]
     assert grounded_taxa(pages, "admiral butterfly egg") == {}
     assert grounded_taxa(pages, "monarch butterfly egg") == {"Danaus plexippus": "page"}

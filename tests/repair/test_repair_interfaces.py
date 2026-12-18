@@ -1,7 +1,7 @@
 import pytest
 
-from biology_expert.review.scene_relations import apply_relation_repair, relation_targets
-from biology_expert.retrieval.sources import _complete_fact_review, _editable_claim_ids
+from biovideoagent.review.scene_relations import apply_relation_repair, relation_targets
+from biovideoagent.retrieval.sources import _complete_fact_review, _editable_claim_ids
 
 
 def test_scalar_local_edit_preserves_events():
@@ -48,7 +48,7 @@ def test_indexed_evidence_keeps_full_intervening_source_text():
 
 
 def test_repeated_state_is_a_hold_and_cannot_certify_a_transition():
-    from biology_expert.review.scene_relations import validate_scene_relations
+    from biovideoagent.review.scene_relations import validate_scene_relations
     def check(end):
         scene = {"scene_id": "scene_01", "observable_contract": {"claim_ids": ["a"],
                  "entity_states": {"item": {"opening": "held", "end": end,

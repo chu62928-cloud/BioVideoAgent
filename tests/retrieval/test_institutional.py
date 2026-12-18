@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 
-from biology_expert.retrieval.institutional_search import directory_hits
+from biovideoagent.retrieval.institutional_search import directory_hits
 
 
 def test_query_drives_directory_and_unrelated_hosts_are_filtered(monkeypatch):

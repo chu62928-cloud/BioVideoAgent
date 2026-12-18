@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from biology_expert.retrieval.figure_gap import grounded_taxa, observation_photos, find_state_figures
+from biovideoagent.retrieval.figure_gap import grounded_taxa, observation_photos, find_state_figures
 
 
 def test_subject_binding_and_ambiguity():
@@ -39,8 +39,8 @@ def test_observation_gate(defect):
 def test_failed_provider_routes_to_general_search(tmp_path, monkeypatch):
     def unavailable(*args, **kwargs):
         raise OSError("timeout")
-    monkeypatch.setattr("biology_expert.retrieval.figure_gap.observation_photos", unavailable)
-    monkeypatch.setattr("biology_expert.retrieval.figure_gap.discover", lambda *args, **kwargs: ([], [{"provider": "NPS", "results": 0}]))
+    monkeypatch.setattr("biovideoagent.retrieval.figure_gap.observation_photos", unavailable)
+    monkeypatch.setattr("biovideoagent.retrieval.figure_gap.discover", lambda *args, **kwargs: ([], [{"provider": "NPS", "results": 0}]))
     sources = [{"url": "page", "passages": [{"text": "swallowtail (Papilio machaon)"}]}]
     rows, trace = find_state_figures(tmp_path, {}, ("1", "egg", "swallowtail egg"), sources, None, {"egg"})
     assert rows == [] and trace["errors"] == ["timeout"] and trace["directory_search"][0]["results"] == 0

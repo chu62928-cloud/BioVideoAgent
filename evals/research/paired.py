@@ -1,7 +1,7 @@
 """12 authored concepts with contrastive negatives. Column 3 is the positive."""
 from pathlib import Path
 import random, json, time, re
-from biology_expert.retrieval.passage_search import rank
+from biovideoagent.retrieval.passage_search import rank
 
 pairs = [s.split('\t') for s in Path(__file__).with_name('pairs.tsv').read_text().splitlines()]
 docs = [s for row in pairs for s in row[2:]]

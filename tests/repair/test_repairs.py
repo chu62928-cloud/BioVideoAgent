@@ -3,12 +3,12 @@ from tempfile import TemporaryDirectory
 
 import pytest
 
-from biology_expert.rendering.diagram_compiler import compile_diagram_ir_to_manim
-from biology_expert.rendering.diagram_ir import validate_diagram_ir
-from biology_expert.rendering.diagram_renderer import render_diagram
-from biology_expert.agents.reviewer import l0_check
-from biology_expert.retrieval.sources import _check_request_coverage, freeze_facts
-from biology_expert.workflows.artifacts import load
+from biovideoagent.rendering.diagram_compiler import compile_diagram_ir_to_manim
+from biovideoagent.rendering.diagram_ir import validate_diagram_ir
+from biovideoagent.rendering.diagram_renderer import render_diagram
+from biovideoagent.agents.reviewer import l0_check
+from biovideoagent.retrieval.sources import _check_request_coverage, freeze_facts
+from biovideoagent.workflows.artifacts import load
 
 
 def render_and_check(ir):
@@ -123,8 +123,8 @@ def test_research_performs_in_place_fact_repair_when_evidence_sufficient_before_
 
 
 def test_diagram_repair_falls_back_to_freeform_when_ir_layout_rejected_and_no_working_video(tmp_path, monkeypatch):
-    from biology_expert.workflows import lesson as lesson_module
-    from biology_expert.rendering.diagram_compiler import DiagramLayoutError
+    from biovideoagent.workflows import lesson as lesson_module
+    from biovideoagent.rendering.diagram_compiler import DiagramLayoutError
 
     run = lesson_module.LessonRun(tmp_path, {"budget": 45})
     scene = {"scene_id": "scene_01", "title": "Periplasm tracer", "duration": 4,
@@ -144,8 +144,8 @@ def test_diagram_repair_falls_back_to_freeform_when_ir_layout_rejected_and_no_wo
         raise RuntimeError("Fixture stops after dispatching the renderer")
 
     monkeypatch.setattr(run, "ask", ask)
-    monkeypatch.setattr("biology_expert.workflows.diagrams.compile_diagram_ir_to_manim", reject)
-    monkeypatch.setattr("biology_expert.workflows.scene_review.render_diagram", render)
+    monkeypatch.setattr("biovideoagent.workflows.diagrams.compile_diagram_ir_to_manim", reject)
+    monkeypatch.setattr("biovideoagent.workflows.scene_review.render_diagram", render)
     sid = tmp_path / "scenes" / "scene_01"
     baseline = {"attempt": "scenes/scene_01/initial", "actionable_fix": "Clarify tracer transport"}
     for stage, video_sha in (("repair_1", None), ("diagram_followup", None), ("kept", "working-video-hash")):

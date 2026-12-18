@@ -1,6 +1,6 @@
 import pytest
 
-from biology_expert.models.gateway import BudgetExhausted, CallLedger
+from biovideoagent.models.gateway import BudgetExhausted, CallLedger
 
 
 def test_future_first_passes_keep_budget_after_failed_provider_call(tmp_path):

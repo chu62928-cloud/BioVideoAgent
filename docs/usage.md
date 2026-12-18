@@ -13,7 +13,13 @@
 | `python -m pip install -e .` | 安装基础依赖和 `biovideo` 命令，支持离线预览与示例。 |
 | `python -m pip install -e ".[web,review,test]"` | 额外安装网页服务、教师复核和测试依赖。 |
 
-`biovideo` 与 `python generate_biology_video.py` 使用同一入口。旧的分组依赖文件仍可使用。工作台、评测与示例在源码目录中运行。完整制片还需安装下文所列的渲染环境、配置沙箱和模型凭据。
+`biovideo`、`python -m biovideoagent` 与 `python generate_biology_video.py` 使用同一入口。旧的分组依赖文件仍可使用。工作台、评测与示例在源码目录中运行。完整制片还需安装下文所列的渲染环境、配置沙箱和模型凭据。
+
+## 研究员默认行为
+
+新制片任务与单独取证共用[研究智能体](../src/biovideoagent/agents/researcher.py)。默认启用条件检索、按证据缺口记录查阅状态、限制连续重查以及必要时的英文查询改写。已核验的事实表可在恢复时直接复用。其他三个智能体的默认消息布局保持原样。
+
+检查运行轨迹中的 research_configuration。默认应显示 prompt_layout 为 action_task，protocol 为 system，conditional_action 和 guard 均为 true。旧实验若指定过 BIOVIDEO_PROMPT_LAYOUT 或 BIOVIDEO_RESEARCH_PROTOCOL，会沿用显式配置。切回默认时一并移除旧的研究员实验开关，重启工作进程。段落排序器单独配置，详见[研究员实验](../evals/research/ROUTING.md)。
 
 ## 离线示例
 
@@ -59,7 +65,7 @@ python generate_biology_video.py \
 
 完整运行会访问教材站点和计费模型服务。部署在专用 Linux 环境上，除离线依赖外，还需要 Manim、Cairo、Pango、pkg-config，以及支持 Landlock、seccomp 和文件访问控制列表的系统。渲染器需要 `libacl.so.1` 和 `libseccomp.so.2`。
 
-[沙箱启动器](../scripts/sandbox_exec.py)和[扩展绘图模块](../src/biology_expert/evolution/evolved_runtime.py)当前使用固定根目录 `/root/autodl-tmp/code2biovideo`。默认部署将仓库、运行环境和任务目录放在该根目录下。启动器会调整渲染目录的属主和 `/root` 的访问控制列表，再以用户编号 62001 执行渲染。主机需要授予启动器相应权限，并允许这个用户逐级穿过任务的父目录。迁移主机时需同时核对上述两处路径。
+[沙箱启动器](../scripts/sandbox_exec.py)和[扩展绘图模块](../src/biovideoagent/evolution/evolved_runtime.py)当前使用固定根目录 `/root/autodl-tmp/code2biovideo`。默认部署将仓库、运行环境和任务目录放在该根目录下。启动器会调整渲染目录的属主和 `/root` 的访问控制列表，再以用户编号 62001 执行渲染。主机需要授予启动器相应权限，并允许这个用户逐级穿过任务的父目录。迁移主机时需同时核对上述两处路径。
 
 在已配置好目录和权限的专用主机上，将下列依赖装入沙箱使用的 Python 3.11 环境。若该环境已经存在，跳过第一条创建命令。
 
@@ -73,7 +79,7 @@ export BIOVIDEO_SANDBOX="$PWD/scripts/sandbox_exec.py"
 
 ### 2. 配置模型
 
-在启动进程的环境中设置下列变量。密钥由主机的环境管理工具注入。可对照[启动检查](../src/biology_expert/workflows/preflight.py)、[模型调用](../src/biology_expert/)和[万相接口](../src/biology_expert/renderers/wan_visual_engine.py)核验。
+在启动进程的环境中设置下列变量。密钥由主机的环境管理工具注入。可对照[启动检查](../src/biovideoagent/workflows/preflight.py)、[模型调用](../src/biovideoagent/models/gateway.py)和[万相接口](../src/biovideoagent/rendering/plugins/wan_visual_engine.py)核验。
 
 | 用途 | 环境变量 | 填写内容 |
 | --- | --- | --- |

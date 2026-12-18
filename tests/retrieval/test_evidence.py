@@ -1,9 +1,9 @@
 import pytest
 
-from biology_expert.retrieval import sources as source_module
-from biology_expert.retrieval.passage_search import curated_sources
-from biology_expert.state import digest
-from biology_expert.retrieval.textbook_figures import phase_compatible, scoped_references
+from biovideoagent.retrieval import sources as source_module
+from biovideoagent.retrieval.passage_search import curated_sources
+from biovideoagent.state import digest
+from biovideoagent.retrieval.textbook_figures import phase_compatible, scoped_references
 
 
 @pytest.mark.parametrize("topic,expected", [

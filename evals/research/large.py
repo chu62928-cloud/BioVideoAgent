@@ -1,8 +1,8 @@
 """Stress-test known target retrieval with 96 additional archived distractors."""
 import os, sys, hashlib,json,random
 from pathlib import Path
-from biology_expert.retrieval.passage_search import rank, infer
-from biology_expert.retrieval.sources import _select_passages
+from biovideoagent.retrieval.passage_search import rank, infer
+from biovideoagent.retrieval.sources import _select_passages
 base=Path(__file__).parent
 pairs=[s.split('\t') for s in (base/'pairs.tsv').read_text().splitlines()]
 texts=[s for row in pairs for s in row[2:]]

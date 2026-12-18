@@ -4,11 +4,11 @@ from tempfile import TemporaryDirectory
 
 import pytest
 
-from biology_expert.workflows import lesson as lesson_module
-from biology_expert.agents import reviewer as scene_critic
-from biology_expert.rendering.diagram_renderer import diagram_prompt, render_diagram, validate_manim
-from biology_expert.planning.guidance import DIAGRAM, GENERATIVE
-from biology_expert.agents.planner import plan
+from biovideoagent.workflows import lesson as lesson_module
+from biovideoagent.agents import reviewer as scene_critic
+from biovideoagent.rendering.diagram_renderer import diagram_prompt, render_diagram, validate_manim
+from biovideoagent.planning.guidance import DIAGRAM, GENERATIVE
+from biovideoagent.agents.planner import plan
 
 
 STATIC = """from manim import *
@@ -31,10 +31,10 @@ def test_l0_motion_readable_feedback_and_duplicate_code_guard(tmp_path, monkeypa
     job = lesson_module.LessonRun(tmp_path, {"budget": 3})
     movie = tmp_path / "movie.mp4"
     movie.write_bytes(b"fixture")
-    monkeypatch.setattr("biology_expert.workflows.scene_review.scene_context", lambda *_: {})
-    monkeypatch.setattr("biology_expert.workflows.scene_review.probe", lambda _: {"duration": 5})
+    monkeypatch.setattr("biovideoagent.workflows.scene_review.scene_context", lambda *_: {})
+    monkeypatch.setattr("biovideoagent.workflows.scene_review.probe", lambda _: {"duration": 5})
     monkeypatch.setattr(job.overlay, "compose", lambda *_: (movie, {"elements": []}))
-    monkeypatch.setattr("biology_expert.workflows.scene_review.sample_sheet", lambda *args: movie)
+    monkeypatch.setattr("biovideoagent.workflows.scene_review.sample_sheet", lambda *args: movie)
     renders = []
     prompts = []
     replies = iter([STATIC, STATIC.replace("self.add(Dot())", "self.add(Dot( )) # unchanged"), MOVING])
@@ -53,8 +53,8 @@ def test_l0_motion_readable_feedback_and_duplicate_code_guard(tmp_path, monkeypa
 
     monkeypatch.setattr(job, "generate_diagram_ir", lambda *_: None)
     monkeypatch.setattr(job, "ask", ask)
-    monkeypatch.setattr("biology_expert.workflows.scene_review.render_diagram", render)
-    monkeypatch.setattr("biology_expert.workflows.scene_review.critic", lambda *args, **kwargs: {"verdict": "PASS", "checks": {}})
+    monkeypatch.setattr("biovideoagent.workflows.scene_review.render_diagram", render)
+    monkeypatch.setattr("biovideoagent.workflows.scene_review.critic", lambda *args, **kwargs: {"verdict": "PASS", "checks": {}})
     scene = SCENE | {"observable_contract": {"claim_ids": ["C"], "visible_action": "Move the dot right."}}
     initial = job.evaluate(scene, FACTS, tmp_path / "initial")
     assert not initial["l0"]["checks"]["motion"]

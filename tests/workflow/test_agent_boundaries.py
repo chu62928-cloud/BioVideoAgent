@@ -4,11 +4,11 @@ import json
 
 import pytest
 
-from biology_expert.agents import planner
-from biology_expert.agents.researcher import Researcher
-from biology_expert.evolution.evolved_runtime import DEFAULT_PRIMITIVES
-from biology_expert.state import digest
-from biology_expert.workflows.artifacts import save
+from biovideoagent.agents import planner
+from biovideoagent.agents.researcher import Researcher
+from biovideoagent.evolution.evolved_runtime import DEFAULT_PRIMITIVES
+from biovideoagent.state import digest
+from biovideoagent.workflows.artifacts import save
 
 
 def unexpected_call(*args, **kwargs):

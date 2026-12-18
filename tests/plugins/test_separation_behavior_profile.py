@@ -4,18 +4,18 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from biology_expert.harness.archetypes import ArchetypePlugin, ArchetypeRegistry
-from biology_expert.evolution.behavior_checks import TIMES
-from biology_expert.evolution.conformance import conformance_passed
-from biology_expert.evolution.evolved_runtime import sandbox_call
-from biology_expert.evolution.primitive_module import assemble_primitive_module, normalize_manifest
-from biology_expert.evolution.sdk_exemplar import SEPARATION_EXEMPLAR_LOGIC, SEPARATION_EXEMPLAR_MANIFEST
-from biology_expert.evolution.separation_checks import (
+from biovideoagent.harness.archetypes import ArchetypePlugin, ArchetypeRegistry
+from biovideoagent.evolution.behavior_checks import TIMES
+from biovideoagent.evolution.conformance import conformance_passed
+from biovideoagent.evolution.evolved_runtime import sandbox_call
+from biovideoagent.evolution.primitive_module import assemble_primitive_module, normalize_manifest
+from biovideoagent.evolution.sdk_exemplar import SEPARATION_EXEMPLAR_LOGIC, SEPARATION_EXEMPLAR_MANIFEST
+from biovideoagent.evolution.separation_checks import (
     full_span_separation_check, independent_attachment_check, sequence_times,
 )
-from biology_expert.harness.draft_validation import validate_draft
-from biology_expert.planning.visual_limits import CapabilityGap
-from biology_expert.agents.planner import plan
+from biovideoagent.harness.draft_validation import validate_draft
+from biovideoagent.planning.visual_limits import CapabilityGap
+from biovideoagent.agents.planner import plan
 
 EXAMPLE = SEPARATION_EXEMPLAR_MANIFEST["example_spec"]
 PALETTE = EXAMPLE["colors"]
@@ -78,8 +78,8 @@ def test_f2_rejects_leakage_and_long_imitations(defect):
 
 
 def test_separation_profile_cannot_substitute_legacy_checks():
-    from biology_expert.evolution.conformance import CHECKS
-    from biology_expert.evolution.behavior_checks import BEHAVIOR_CHECKS
+    from biovideoagent.evolution.conformance import CHECKS
+    from biovideoagent.evolution.behavior_checks import BEHAVIOR_CHECKS
 
     legacy = {"passed":True,"checks":{key:{"passed":True} for key in CHECKS+BEHAVIOR_CHECKS}}
     manifest=normalize_manifest(SEPARATION_EXEMPLAR_MANIFEST)
@@ -118,7 +118,7 @@ def test_connector_palette_repair_keeps_four_role_colors():
 
 
 def test_new_profile_accepts_frozen_requirements_and_keeps_contact_gap(monkeypatch,tmp_path):
-    from biology_expert.harness import archetypes
+    from biovideoagent.harness import archetypes
     from tests.workflow.test_fault_replay_and_capability_gate import TASK
 
     actual=ArchetypeRegistry(primitive_dir=tmp_path)

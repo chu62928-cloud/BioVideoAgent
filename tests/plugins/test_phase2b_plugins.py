@@ -3,11 +3,11 @@ from types import SimpleNamespace
 import pytest
 from PIL import ImageDraw
 
-from biology_expert.renderers import hinge_valve_aperture as hinge, spatial_gradient as gradient
-from biology_expert.harness.archetypes import ArchetypeRegistry
-from biology_expert.workflows.production import LessonServices
-from biology_expert.rendering.overlay_composer import OverlayComposer, measure_layout
-from biology_expert.workflows.artifacts import save
+from biovideoagent.rendering.plugins import hinge_valve_aperture as hinge, spatial_gradient as gradient
+from biovideoagent.harness.archetypes import ArchetypeRegistry
+from biovideoagent.workflows.production import LessonServices
+from biovideoagent.rendering.overlay_composer import OverlayComposer, measure_layout
+from biovideoagent.workflows.artifacts import save
 from tests.workflow.test_harness_loop import Fixture
 
 

@@ -1,6 +1,6 @@
 from bs4 import BeautifulSoup
 
-from biology_expert.retrieval.passage_media import cited_media, media_links
+from biovideoagent.retrieval.passage_media import cited_media, media_links
 
 
 def test_preserves_media_from_cited_paragraph_only(tmp_path):

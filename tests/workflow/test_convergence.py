@@ -5,11 +5,11 @@ from pathlib import Path
 
 import pytest
 
-from biology_expert.canvas_geometry import frame_sample_times, implausible_duration, needs_timeline_padding
-from biology_expert.rendering.diagram_renderer import STANDARD_IMPORTS, validate_manim
-from biology_expert.agents.reviewer import critic
-from biology_expert.models.gateway import CallLedger, decode_diagram_response
-from biology_expert.planning.visual_spec import VisualSpecCompiler
+from biovideoagent.canvas_geometry import frame_sample_times, implausible_duration, needs_timeline_padding
+from biovideoagent.rendering.diagram_renderer import STANDARD_IMPORTS, validate_manim
+from biovideoagent.agents.reviewer import critic
+from biovideoagent.models.gateway import CallLedger, decode_diagram_response
+from biovideoagent.planning.visual_spec import VisualSpecCompiler
 
 ROOT = Path(__file__).resolve().parents[2]
 SCENE = {"scene_id": "scene_01", "duration": 6,
@@ -40,7 +40,7 @@ def test_wrapper_skips_zero_wait_and_pads_a_short_scene():
     pytest.importorskip("manim")
     from types import SimpleNamespace
 
-    from biology_expert.rendering.canvas_probe import CanvasAuditMixin
+    from biovideoagent.rendering.canvas_probe import CanvasAuditMixin
 
     class ModelScene:
         renderer = SimpleNamespace(time=0.0)
@@ -131,7 +131,7 @@ def test_review_alias_recovery_keeps_explicit_failures(tmp_path, purpose):
 
 
 def test_no_topic_specific_anatomy_in_common_prompts():
-    for path in (ROOT / "src" / "biology_expert").rglob("*.py"):
+    for path in (ROOT / "src" / "biovideoagent").rglob("*.py"):
         body = path.read_text().casefold()
         assert all(word not in body for word in ("anucleate", "nucleus-like inner ring", "anucleated")), path
 
@@ -166,7 +166,7 @@ def test_resume_inherits_configuration_and_preserves_budgets(tmp_path):
 
 
 def test_missing_scene_never_qualifies_for_release(tmp_path, monkeypatch):
-    import biology_expert.workflows.lesson as product
+    import biovideoagent.workflows.lesson as product
 
     candidate = tmp_path / "accepted.mp4"
     candidate.write_bytes(b"accepted scene")
@@ -178,11 +178,11 @@ def test_missing_scene_never_qualifies_for_release(tmp_path, monkeypatch):
         "passed": True, "l0": {"passed": True}, "l1": {"verdict": "PASS"},
     }}
     monkeypatch.setattr(run, "missing_scene_card", lambda scene: draft_card)
-    monkeypatch.setattr("biology_expert.workflows.assembly.ffmpeg", lambda *args: args[-1].write_bytes(b"composed draft"))
-    monkeypatch.setattr("biology_expert.workflows.assembly.probe", lambda path: {
+    monkeypatch.setattr("biovideoagent.workflows.assembly.ffmpeg", lambda *args: args[-1].write_bytes(b"composed draft"))
+    monkeypatch.setattr("biovideoagent.workflows.assembly.probe", lambda path: {
         "width": 1280, "height": 720, "fps": "30/1", "duration": 12,
     })
-    monkeypatch.setattr("biology_expert.workflows.assembly.contact_sheet", lambda *args, **kwargs: None)
+    monkeypatch.setattr("biovideoagent.workflows.assembly.contact_sheet", lambda *args, **kwargs: None)
     scenes = [{"scene_id": "scene_01", "start": 0, "duration": 6},
               {"scene_id": "scene_02", "start": 6, "duration": 6}]
     video, _ = run.stitch(scenes)

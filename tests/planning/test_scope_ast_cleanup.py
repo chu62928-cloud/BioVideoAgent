@@ -3,11 +3,11 @@ import re
 
 import pytest
 
-from biology_expert.rendering.diagram_renderer import validate_manim
-from biology_expert.planning.style import scene_context, scope_entity_style_guide
-from biology_expert.models.gateway import decode_diagram_response
-from biology_expert.retrieval.sources import TEXTBOOK, prioritize_textbook_gap, textbook_partial_gap_candidates
-from biology_expert.planning.visual_spec import visual_prompt
+from biovideoagent.rendering.diagram_renderer import validate_manim
+from biovideoagent.planning.style import scene_context, scope_entity_style_guide
+from biovideoagent.models.gateway import decode_diagram_response
+from biovideoagent.retrieval.sources import TEXTBOOK, prioritize_textbook_gap, textbook_partial_gap_candidates
+from biovideoagent.planning.visual_spec import visual_prompt
 
 
 def test_scope_entity_style_guide_filters_per_scene_across_unseen_topics():
@@ -26,7 +26,7 @@ def test_scope_entity_style_guide_filters_per_scene_across_unseen_topics():
         assert scope_entity_style_guide({"diagram_labels": [macro.split()[-1]]}, guide) == [guide[0]]
     root = Path(__file__).resolve().parents[2]
     forbidden = re.compile(r"\b(?:plasmolysis|plant cells?|red blood cells?|wilting|turgor|semipermeable membrane)\b", re.I)
-    assert not [p for p in (root / "src/biology_expert").rglob("*.py") if forbidden.search(p.read_text())]
+    assert not [p for p in (root / "src/biovideoagent").rglob("*.py") if forbidden.search(p.read_text())]
 
 
 def test_wan_prompt_wrapper_no_meta_instruction_and_consistent_background():

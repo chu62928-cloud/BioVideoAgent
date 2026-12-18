@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from biology_expert.rendering.diagram_ir import diagram_presentation
-from biology_expert.rendering.diagram_renderer import preflight_diagram_contract
-from biology_expert.agents.reviewer import evidence_conflict
-from biology_expert.retrieval.sources import _complete_fact_review
+from biovideoagent.rendering.diagram_ir import diagram_presentation
+from biovideoagent.rendering.diagram_renderer import preflight_diagram_contract
+from biovideoagent.agents.reviewer import evidence_conflict
+from biovideoagent.retrieval.sources import _complete_fact_review
 
 
 def test_incomplete_review_checks_only_missing_claim():

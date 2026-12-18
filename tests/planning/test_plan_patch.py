@@ -2,8 +2,8 @@ from copy import deepcopy
 
 import pytest
 
-from biology_expert.workflows.plan_patch import apply_plan_patch, repair_scope
-from biology_expert.planning.style import scope_entity_style_guide
+from biovideoagent.workflows.plan_patch import apply_plan_patch, repair_scope
+from biovideoagent.planning.style import scope_entity_style_guide
 
 
 def test_caption_revision_preserves_neighbor_and_frozen_claim_ids():
@@ -37,7 +37,7 @@ def test_explicit_subject_matches_two_localized_shots_without_state_transitions(
 
 
 def test_structure_scope_requires_all_findings_to_have_editable_fields():
-    from biology_expert.workflows.plan_patch import structure_scope
+    from biovideoagent.workflows.plan_patch import structure_scope
 
     proposal = {"scenes": [{"observable_contract": {}}]}
     findings = [{"scene_id": "scene_01", "field": path} for path in
@@ -48,8 +48,8 @@ def test_structure_scope_requires_all_findings_to_have_editable_fields():
 
 
 def test_misplaced_pixel_measurement_can_be_repaired_in_one_patch():
-    from biology_expert.review.scene_relations import validate_scene_relations
-    from biology_expert.workflows.plan_patch import structure_scope
+    from biovideoagent.review.scene_relations import validate_scene_relations
+    from biovideoagent.workflows.plan_patch import structure_scope
     scene = {"scene_id": "scene_01", "observable_contract": {"relations": [
         {"type": "terminal_inside", "source_entity": "particle", "target_entity": "air"}]}}
     findings = validate_scene_relations([scene], set())
@@ -59,7 +59,7 @@ def test_misplaced_pixel_measurement_can_be_repaired_in_one_patch():
 
 
 def test_panel_revision_can_reconcile_the_whole_shot_from_either_review():
-    from biology_expert.workflows.plan_patch import structure_scope
+    from biovideoagent.workflows.plan_patch import structure_scope
 
     board = {"scenes": [{"scene_id": "scene_01", "observable_contract": {}}]}
     target = {"scene_id": "scene_01", "field": "observable_contract.presentation"}

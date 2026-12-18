@@ -10,9 +10,9 @@ if __package__:
     from .specimen_tracking import ANCHOR_PROMPT, track
 else:
     from specimen_tracking import ANCHOR_PROMPT, track
-from biology_expert.state import digest
-from biology_expert.models.gateway import PhaseModels
-from biology_expert.workflows.artifacts import save
+from biovideoagent.state import digest
+from biovideoagent.models.gateway import PhaseModels
+from biovideoagent.workflows.artifacts import save
 
 
 REVIEW_PROMPT = ("Inspect the numbered images in supplied order. Track one identifiable individual using "

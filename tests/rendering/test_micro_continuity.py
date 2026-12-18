@@ -3,10 +3,10 @@ import re
 
 import pytest
 
-from biology_expert.rendering.diagram_renderer import diagram_prompt, validate_manim
-from biology_expert.planning.guidance import DIAGRAM
-from biology_expert.planning.style import MICRO
-from biology_expert.agents.planner import plan
+from biovideoagent.rendering.diagram_renderer import diagram_prompt, validate_manim
+from biovideoagent.planning.guidance import DIAGRAM
+from biovideoagent.planning.style import MICRO
+from biovideoagent.agents.planner import plan
 
 
 ORGANIC_SCRIPT = """from manim import *
@@ -112,7 +112,7 @@ def test_diagram_prompts_enforce_flush_appressed_membrane_and_true_boundary_cros
 
 def test_no_topic_hardcoding_in_prompts_and_code():
     root = Path(__file__).resolve().parents[2]
-    sources = [root / "generate_biology_video.py", *(root / "src/biology_expert").rglob("*.py")]
+    sources = [root / "generate_biology_video.py", *(root / "src/biovideoagent").rglob("*.py")]
     banned = re.compile(r"\b(?:plant cells?|vacuoles?|cell walls?|turgor|plasmolysis|wilting|"
                         r"contractile vesicles?|mitochondrial inner boundary)\b"
                         r"|植物细胞|质壁分离|萎蔫|液泡|细胞壁|膨压", re.I)

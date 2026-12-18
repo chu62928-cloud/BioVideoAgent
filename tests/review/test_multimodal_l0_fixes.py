@@ -4,13 +4,13 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image
 
-from biology_expert.canvas_geometry import inspect_frame
-from biology_expert.rendering.diagram_renderer import sanitize_python_code, validate_manim
-from biology_expert.agents.reviewer import l0_feedback
-from biology_expert.retrieval.textbook_figures import build_morphology_reference, rank_figures
-from biology_expert.models.gateway import PhaseModels
-from biology_expert.workflows.artifacts import save
-from biology_expert.planning.visual_spec import VisualSpecCompiler
+from biovideoagent.canvas_geometry import inspect_frame
+from biovideoagent.rendering.diagram_renderer import sanitize_python_code, validate_manim
+from biovideoagent.agents.reviewer import l0_feedback
+from biovideoagent.retrieval.textbook_figures import build_morphology_reference, rank_figures
+from biovideoagent.models.gateway import PhaseModels
+from biovideoagent.workflows.artifacts import save
+from biovideoagent.planning.visual_spec import VisualSpecCompiler
 
 
 def textbook_fixture(root):

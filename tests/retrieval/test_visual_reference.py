@@ -1,4 +1,4 @@
-from biology_expert.retrieval.textbook_figures import rank_figures
+from biovideoagent.retrieval.textbook_figures import rank_figures
 
 
 def test_morphology_ranking_prefers_depicted_structures_over_wordy_table():

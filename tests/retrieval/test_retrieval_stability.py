@@ -4,9 +4,9 @@ from pathlib import Path
 import pytest
 import requests
 
-from biology_expert.retrieval import sources as research
-from biology_expert.science.contract_builder import ScientificEvidenceRetriever
-from biology_expert.retrieval.textbook_discovery import chapter_groups, rank_chapters
+from biovideoagent.retrieval import sources as research
+from biovideoagent.science.contract_builder import ScientificEvidenceRetriever
+from biovideoagent.retrieval.textbook_discovery import chapter_groups, rank_chapters
 
 
 def chapter(index, name, parent="Nervous System Signaling", book="Introductory Science"):
@@ -34,7 +34,7 @@ def test_textbook_gap_replan_expands_selected_parent_chapters_and_adjacent_sibli
             return {"url": url, "evidence_id": url, "title": "Mechanisms", "content_sha256": url,
                     "passages": [{"location": "text", "text": "Channel gating controls saltatory conduction in some axons, allowing the signal to propagate from one exposed segment to the next across insulated intervals along the same fiber."}]}
 
-    from biology_expert.workflows.artifacts import save
+    from biovideoagent.workflows.artifacts import save
     save(tmp_path / "research_rounds.json", [{"source_route": research.TEXTBOOK, "round": 0,
          "attempts": [rows[0]["canonical_url"]], "filters": [{"evidence_id": "old", "accepted": False}],
          "research_gap": {"missing_mechanisms": ["saltatory conduction"]}}])
@@ -85,7 +85,7 @@ def test_epmc_fulltext_circuit_breaker_trips_after_two_consecutive_500_or_timeou
     client = ScientificEvidenceRetriever(tmp_path)
     calls = []
     monkeypatch.setattr(client, "textbook_catalog", lambda: ([], []))
-    monkeypatch.setattr("biology_expert.science.contract_builder.time.sleep", lambda _: None)
+    monkeypatch.setattr("biovideoagent.science.contract_builder.time.sleep", lambda _: None)
 
     def get(url, **_):
         if "/search?" in url:
@@ -103,7 +103,7 @@ def test_epmc_fulltext_circuit_breaker_trips_after_two_consecutive_500_or_timeou
 
     monkeypatch.setattr(client, "get", get)
     # Exercise the orchestration path that emits the structured domain event.
-    from biology_expert.workflows.artifacts import save
+    from biovideoagent.workflows.artifacts import save
     save(tmp_path / "research_rounds.json", [{"source_route": research.TEXTBOOK, "round": 0,
          "research_gap": {"missing_mechanisms": ["signal transmission"]}}])
     events = []
@@ -125,7 +125,7 @@ def test_epmc_fulltext_circuit_breaker_trips_after_two_consecutive_500_or_timeou
 
 
 def test_no_topic_hardcoding_in_prompts_and_code():
-    folder = Path(__file__).resolve().parents[2] / "src/biology_expert"
+    folder = Path(__file__).resolve().parents[2] / "src/biovideoagent"
     forbidden = re.compile(r"\b(?:plant cells?|plasmolysis|osmosis|turgor|wilting|passive transport|"
                            r"abdominal wall|blood pressure|saltatory conduction|enzyme allostery)\b"
                            r"|植物细胞|渗透|质壁分离|膨压|萎蔫|腹壁|血压", re.I)

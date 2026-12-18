@@ -1,6 +1,6 @@
-from biology_expert.retrieval.retrieval_quality import validate_queries
-from biology_expert.retrieval.sources import freeze_facts
-from biology_expert.workflows.artifacts import load
+from biovideoagent.retrieval.retrieval_quality import validate_queries
+from biovideoagent.retrieval.sources import freeze_facts
+from biovideoagent.workflows.artifacts import load
 
 TASK = {"request": "Explain how sensory receptors detect pressure and relay electrical signals."}
 
@@ -88,7 +88,7 @@ def test_europe_pmc_short_query_auto_enriched_with_task_context(tmp_path):
 
 
 def test_openstax_top24_and_textbook_gap_rewrite_merges_evidence(tmp_path):
-    from biology_expert.retrieval.textbook_discovery import rank_chapters
+    from biovideoagent.retrieval.textbook_discovery import rank_chapters
 
     chapters = [{"id": str(i), "canonical_url": f"https://example.org/section-{i:02}",
                  "chapter_title": f"Sensory Receptors {i}"} for i in range(27)]

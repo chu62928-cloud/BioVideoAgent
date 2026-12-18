@@ -1,9 +1,9 @@
 from copy import deepcopy
 
 import pytest
-from biology_expert.rendering.diagram_ir import validate_diagram_ir
-from biology_expert.rendering.diagram_compiler import DiagramCompiler
-from biology_expert.workflows.cut_state import closing_state, inherit_opening
+from biovideoagent.rendering.diagram_ir import validate_diagram_ir
+from biovideoagent.rendering.diagram_compiler import DiagramCompiler
+from biovideoagent.workflows.cut_state import closing_state, inherit_opening
 
 
 def specimen():
@@ -76,7 +76,7 @@ def test_visible_population_survives_one_shot_omission():
 
 
 def test_level_marker_is_retained_and_missing_instrument_is_reported():
-    from biology_expert.rendering.diagram_renderer import preflight_diagram_contract
+    from biovideoagent.rendering.diagram_renderer import preflight_diagram_contract
     sc = {"observable_contract": {"initial_state": "Marker sits at the lower level."}}
     ir = specimen()
     with pytest.raises(ValueError, match="missing state_trace"):
@@ -88,7 +88,7 @@ def test_level_marker_is_retained_and_missing_instrument_is_reported():
 
 
 def test_actual_painted_positions_bind_only_when_the_stock_matches():
-    from biology_expert.workflows.cut_state import observed_positions
+    from biovideoagent.workflows.cut_state import observed_positions
     objects = {"left": {"kind":"outline","id":"side_a","box":[-3,-1,0,1]},
                "dot": {"kind":"particle","id":"dots","box":[-2.2,-.2,-1.8,.2],"paint_visible":True}}
     rows = observed_positions({"objects":objects}, {"dots":{"side_a":1}})
@@ -97,7 +97,7 @@ def test_actual_painted_positions_bind_only_when_the_stock_matches():
 
 
 def test_cut_plan_revision_cannot_edit_facts_or_other_scenes():
-    from biology_expert.workflows.cut_revision import revise_cut_plan
+    from biovideoagent.workflows.cut_revision import revise_cut_plan
     def ask(*args):
         return {"contract_edits": {"claim_ids": ["replacement"]}}
     with pytest.raises(ValueError, match="scope"):

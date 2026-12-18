@@ -2,10 +2,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from biology_expert.workflows.production import dispatch
-from biology_expert.workflows.preflight import InfrastructureError, preflight_env_check
-from biology_expert.planning.validation import validate_plan
-from biology_expert.models.gateway import _require
+from biovideoagent.workflows.production import dispatch
+from biovideoagent.workflows.preflight import InfrastructureError, preflight_env_check
+from biovideoagent.planning.validation import validate_plan
+from biovideoagent.models.gateway import _require
 from tests.planning.test_plan_hotfix import FACTS, proposal
 from tests.plugins.test_phase2b_plugins import test_release_frame_measurements as check_release
 

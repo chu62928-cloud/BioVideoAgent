@@ -1,4 +1,4 @@
-from biology_expert.review.scene_relations import validate_scene_relations
+from biovideoagent.review.scene_relations import validate_scene_relations
 
 
 def shot(name, rows):
@@ -25,7 +25,7 @@ def test_time_jump_cannot_reassign_physical_entity():
 
 
 def test_scoped_event_repair_preserves_initial_specimen_declaration():
-    from biology_expert.review.scene_relations import apply_relation_repair
+    from biovideoagent.review.scene_relations import apply_relation_repair
 
     state = {"specimen_id": "a", "opening": "straight", "end": "straight"}
     scene = shot("scene_01", {"stem": state})

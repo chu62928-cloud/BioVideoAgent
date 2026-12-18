@@ -12,15 +12,15 @@ from types import SimpleNamespace
 
 import pytest
 
-from biology_expert.rendering.diagram_ir import plugin_presentation
-from biology_expert.harness import archetypes
-from biology_expert.evolution import conformance, evolution, evolved_runtime
-from biology_expert.evolution.sdk_exemplar import EXEMPLAR_LOGIC_CODE, EXEMPLAR_MANIFEST
-from biology_expert.evolution.sdk_reference import sdk_error_hint
-from biology_expert.ir_fields import ValidationCollector
-from biology_expert.parametric_scene import Samples, allocate_label_slots, compile_scene, mask
-from biology_expert.evolution.primitive_module import assemble_primitive_module, normalize_manifest, read_primitive_metadata
-from biology_expert.evolution.evolution_gate import HOST_PRELUDE_CODE, HOST_PRELUDE_SYMBOLS, ast_security_and_hygiene_gate
+from biovideoagent.rendering.diagram_ir import plugin_presentation
+from biovideoagent.harness import archetypes
+from biovideoagent.evolution import conformance, evolution, evolved_runtime
+from biovideoagent.evolution.sdk_exemplar import EXEMPLAR_LOGIC_CODE, EXEMPLAR_MANIFEST
+from biovideoagent.evolution.sdk_reference import sdk_error_hint
+from biovideoagent.ir_fields import ValidationCollector
+from biovideoagent.parametric_scene import Samples, allocate_label_slots, compile_scene, mask
+from biovideoagent.evolution.primitive_module import assemble_primitive_module, normalize_manifest, read_primitive_metadata
+from biovideoagent.evolution.evolution_gate import HOST_PRELUDE_CODE, HOST_PRELUDE_SYMBOLS, ast_security_and_hygiene_gate
 
 # Test-only moving geometry. Tracked plugin logic is authored by the evolution CLI.
 NAME = "test_rect_motion"
@@ -109,8 +109,8 @@ def make_published(root, topic):
     write("result.json",dict(release_approved=True,release_status="VIDEO_APPROVED",video_sha256=hashlib.sha256(media).hexdigest()))
     write("task.json",{"request":topic})
     write("evolved_primitive_binding.json",{NAME:SHA})
-    from biology_expert.review.blind_fidelity import PROTOCOL
-    from biology_expert.state import digest
+    from biovideoagent.review.blind_fidelity import PROTOCOL
+    from biovideoagent.state import digest
     identity = {"video_sha256": hashlib.sha256(media).hexdigest(), "review_input_sha256": digest(topic)}
     result = {"verdict": "PASS", "failure_types": [], "findings": [], "summary": "Visible"}
     motion = {"summary": "Observation", "findings": [
@@ -176,9 +176,9 @@ def test_mocked_evolution_repair_and_promotion(tmp_path,monkeypatch):
 
 
 def test_dynamic_plugin_uses_standard_scene_and_tool_routes(tmp_path,monkeypatch):
-    from biology_expert.workflows import production
-    from biology_expert.agents.reviewer import FIXED_LAYOUT_SCOPE
-    from biology_expert.agents import planner as scene_plan
+    from biovideoagent.workflows import production
+    from biovideoagent.agents.reviewer import FIXED_LAYOUT_SCOPE
+    from biovideoagent.agents import planner as scene_plan
     from tests.workflow.test_harness_loop import Fixture
     from tests.planning.test_scope_calibration import FACTS, TASK, proposal
 
@@ -214,9 +214,9 @@ def test_dynamic_plugin_uses_standard_scene_and_tool_routes(tmp_path,monkeypatch
         assert supplement["compiler_layout"]["target_ids"]==["test_leader"]
         return {"verdict":"REVISE","defect_category":"LAYOUT","morphology_pass":True,"mechanism_pass":True,
                 "findings":[{"blocking":True,"target_ids":["test_leader"],"layout_scope":FIXED_LAYOUT_SCOPE}]}
-    monkeypatch.setattr("biology_expert.agents.reviewer.sample_sheet",lambda *_:None)
-    monkeypatch.setattr("biology_expert.agents.reviewer.scoped_references",lambda *_:[])
-    monkeypatch.setattr("biology_expert.agents.reviewer.critic",critic)
+    monkeypatch.setattr("biovideoagent.agents.reviewer.sample_sheet",lambda *_:None)
+    monkeypatch.setattr("biovideoagent.agents.reviewer.scoped_references",lambda *_:[])
+    monkeypatch.setattr("biovideoagent.agents.reviewer.critic",critic)
     service=production.LessonServices(SimpleNamespace(root=fxroot,models=None,morphology_report={}),{})
     result=service.review({"contract":{"archetype":NAME}},{"video_path":str(fxroot/"test.mp4"),
         "l0_report_json":json.dumps(dict(passed=True,overlap_count=0,out_of_bounds_count=0,metrics={}))})
@@ -519,8 +519,8 @@ def test_legacy_payload_validator_can_return_none():
 
 @pytest.mark.parametrize("count", [2, 4, 6, 8])
 def test_managed_label_slots_pass_compiler_and_l0(tmp_path, count):
-    from biology_expert.rendering.overlay_composer import TITLE_HEIGHT, STAGE_HEIGHT, WIDTH, OverlayComposer
-    from biology_expert.agents.reviewer import l0_check
+    from biovideoagent.rendering.overlay_composer import TITLE_HEIGHT, STAGE_HEIGHT, WIDTH, OverlayComposer
+    from biovideoagent.agents.reviewer import l0_check
 
     labels = [dict(id=f"object_{i}", text=("W"*120 if i == 0 else f"Track {i}"),
                    target=(480+15*i, 190+41*i), side="left") for i in range(count)]
@@ -556,7 +556,7 @@ def test_managed_label_slots_pass_compiler_and_l0(tmp_path, count):
 
 
 def test_architect_model_cli_routes_only_synthesis_and_records_actual_usage(tmp_path, monkeypatch):
-    import video_generation.client as gpt_request
+    import biovideoagent.models.clients.client as gpt_request
 
     for key, value in (("DEEPSEEK_MODEL", "online-model"), ("DEEPSEEK_BASE_URL", "https://example.invalid"),
                        ("DEEPSEEK_API_KEY", "test-key")):
@@ -592,7 +592,7 @@ def test_architect_model_cli_routes_only_synthesis_and_records_actual_usage(tmp_
 
 @pytest.mark.skipif(not Path("/root/autodl-tmp/code2biovideo/env").is_dir(), reason="Requires renderer sandbox host")
 def test_controlled_sdk_exemplar_passes_all_thirteen_checks(tmp_path):
-    from biology_expert.evolution.sdk_exemplar import CONTROLLED_EXEMPLAR_LOGIC, CONTROLLED_EXEMPLAR_MANIFEST
+    from biovideoagent.evolution.sdk_exemplar import CONTROLLED_EXEMPLAR_LOGIC, CONTROLLED_EXEMPLAR_MANIFEST
 
     manifest = CONTROLLED_EXEMPLAR_MANIFEST
     source = assemble_primitive_module(manifest, CONTROLLED_EXEMPLAR_LOGIC)
@@ -617,7 +617,7 @@ def test_controlled_sdk_exemplar_passes_all_thirteen_checks(tmp_path):
 
 
 def test_controlled_manifest_does_not_publish_unverified_claims():
-    from biology_expert.evolution.sdk_exemplar import CONTROLLED_EXEMPLAR_MANIFEST
+    from biovideoagent.evolution.sdk_exemplar import CONTROLLED_EXEMPLAR_MANIFEST
 
     manifest = CONTROLLED_EXEMPLAR_MANIFEST
     probes = manifest["behavior_probes"]
@@ -660,7 +660,7 @@ def test_reserved_names_include_archived_and_staging_but_redundancy_excludes_the
 
 
 def test_evolution_persists_measured_single_channel_side(tmp_path, monkeypatch):
-    from biology_expert.evolution.sdk_exemplar import CONTROLLED_EXEMPLAR_LOGIC, CONTROLLED_EXEMPLAR_MANIFEST
+    from biovideoagent.evolution.sdk_exemplar import CONTROLLED_EXEMPLAR_LOGIC, CONTROLLED_EXEMPLAR_MANIFEST
 
     gap = tmp_path/"gap.json"
     gap.write_text(json.dumps({"trigger_topic":"Show paired tracks", "failure_mode":"L1_UNEXPRESSIBLE"}))

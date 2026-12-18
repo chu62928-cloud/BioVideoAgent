@@ -3,10 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from biology_expert.rendering.diagram_compiler import compile_diagram_ir_to_manim
-from biology_expert.rendering.diagram_renderer import preflight_diagram_contract
-from biology_expert.rendering.diagram_ir import validate_diagram_ir
-from biology_expert.workflows.artifacts import load
+from biovideoagent.rendering.diagram_compiler import compile_diagram_ir_to_manim
+from biovideoagent.rendering.diagram_renderer import preflight_diagram_contract
+from biovideoagent.rendering.diagram_ir import validate_diagram_ir
+from biovideoagent.workflows.artifacts import load
 
 
 def nested():
@@ -48,7 +48,7 @@ def test_ambiguous_anchor_label_reports_the_field():
 
 
 def test_opening_request_prioritizes_current_pose_and_preserves_identity():
-    from biology_expert.renderers.wan_visual_engine import WanVisualEngine
+    from biovideoagent.rendering.plugins.wan_visual_engine import WanVisualEngine
 
     scene = {"visual_scale": "macro_realistic", "observable_contract": {
         "initial_state": "The outer appendages are slightly bent downward."},
@@ -69,7 +69,7 @@ def test_opening_request_prioritizes_current_pose_and_preserves_identity():
 
 
 def test_geometry_evidence_separates_extent_contact_and_arrow_time():
-    from biology_expert.agents.reviewer import visual_measurements
+    from biovideoagent.agents.reviewer import visual_measurements
 
     def frame(time, inset, arrow=False):
         rows = {"shell": {"kind": "outline", "id": "shell", "box": [-2, -2, 2, 2]},

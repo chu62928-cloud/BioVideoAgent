@@ -11,17 +11,21 @@ requires-python = ">=3.11"
 dynamic = ["dependencies", "optional-dependencies"]
 
 [project.scripts]
-biovideo = "biology_expert.cli:main"
+biovideo = "biovideoagent.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["biology_expert*", "code2video*", "scientific_scene*", "video_generation*"]
+include = ["biovideoagent*"]
 namespaces = false
 
 [tool.setuptools.package-data]
-biology_expert = ["prompts/*.md", "schemas/*.json", "data/*.json", "evolved_primitives/*.json", "evolved_primitives/*.py"]
-scientific_scene = ["schemas/*.json"]
-code2video = ["json_files/*.json"]
+biovideoagent = ["prompts/*.md"]
+"biovideoagent.retrieval" = ["resources/*.json"]
+"biovideoagent.science.schemas" = ["*.json"]
+"biovideoagent.evolution" = ["primitives/*.json", "primitives/*.py"]
+"biovideoagent.science.scene" = ["schemas/*.json"]
+"biovideoagent.legacy.code2video" = ["json_files/*.json"]
+"biovideoagent.models.clients" = ["data/*.png"]
 
 [tool.setuptools.dynamic]
 dependencies = {file = ["examples/requirements.txt"]}

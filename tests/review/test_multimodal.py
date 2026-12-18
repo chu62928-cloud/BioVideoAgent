@@ -7,13 +7,13 @@ from types import SimpleNamespace
 from PIL import Image
 import pytest
 
-from biology_expert.workflows import lesson as lesson_module
-from biology_expert.agents import reviewer as scene_critic
-from biology_expert.canvas_geometry import inspect_frame
-from biology_expert.planning.style import scene_context
-from biology_expert.retrieval.textbook_figures import build_morphology_reference, extract_figures, rank_figures, scoped_references
-from biology_expert.workflows.artifacts import save
-from biology_expert.state import digest
+from biovideoagent.workflows import lesson as lesson_module
+from biovideoagent.agents import reviewer as scene_critic
+from biovideoagent.canvas_geometry import inspect_frame
+from biovideoagent.planning.style import scene_context
+from biovideoagent.retrieval.textbook_figures import build_morphology_reference, extract_figures, rank_figures, scoped_references
+from biovideoagent.workflows.artifacts import save
+from biovideoagent.state import digest
 
 FACTS = {"claims": [{"id": "C1", "statement": "An enzyme binds its substrate."}]}
 
@@ -62,7 +62,7 @@ def test_multimodal_morphology_blueprint_distillation_and_no_raw_figure_to_wan(t
     other = scene | {"title":"Whole organ"}
     assert not scoped_references(other, report, tmp_path)
     assert not scene_context(other, FACTS)["visual_morphology_reference"]
-    from biology_expert.renderers.wan_visual_engine import WanVisualEngine
+    from biovideoagent.rendering.plugins.wan_visual_engine import WanVisualEngine
     spec = {"entity_morphology":"A translucent enzyme", "single_motion_action":"It turns",
             "camera_and_lighting":"Side view", "negative_constraints":[]}
     engine = WanVisualEngine(None)
@@ -123,8 +123,8 @@ def test_cross_scene_continuity_reuses_approved_end_frame_and_falls_back_on_reje
         assert key.name == ("continuity_keyframe.png" if passes else "keyframe.png")
         raise StopIteration
 
-    monkeypatch.setattr("biology_expert.workflows.visuals.review_keyframe",review)
-    monkeypatch.setattr("biology_expert.workflows.visuals.ffmpeg",ffmpeg)
+    monkeypatch.setattr("biovideoagent.workflows.visuals.review_keyframe",review)
+    monkeypatch.setattr("biovideoagent.workflows.visuals.ffmpeg",ffmpeg)
     for passes in (True, False):
         run = lesson_module.LessonRun(tmp_path, {"budget":10})
         run.state.data["scenes"]["scene_01"] = {"passed":True, "render_mode":"WAN_I2V","raw":raw.name}
@@ -139,7 +139,7 @@ def test_cross_scene_continuity_reuses_approved_end_frame_and_falls_back_on_reje
         def reviewed(models, scene, spec, path, **kwargs):
             passed = passes or path.name == "keyframe.png"
             return {"passed":passed, "spatial_topology_pass":passed,"keyframe_sha256":digest(path)}
-        monkeypatch.setattr("biology_expert.workflows.visuals.review_keyframe",reviewed)
+        monkeypatch.setattr("biovideoagent.workflows.visuals.review_keyframe",reviewed)
         monkeypatch.setattr(run.wan,"keyframe",first)
         monkeypatch.setattr(run.wan,"motion",stop_at_motion)
         with pytest.raises(StopIteration):
@@ -150,4 +150,4 @@ def test_cross_scene_continuity_reuses_approved_end_frame_and_falls_back_on_reje
 def test_no_topic_hardcoding_in_prompts_and_code():
     root = Path(__file__).resolve().parents[2]
     banned = re.compile(r"\b(?:erythrocyte|red blood cells?|plant cells?|plasmolysis|wilting|turgor|chloroplast|semipermeable membrane|water potential bar)\b|https://openstax\.org/[^\s'\"]+\.(?:png|jpg|svg)\b",re.I)
-    assert not [p for p in (root/"src/biology_expert").rglob("*.py") if banned.search(p.read_text())]
+    assert not [p for p in (root/"src/biovideoagent").rglob("*.py") if banned.search(p.read_text())]

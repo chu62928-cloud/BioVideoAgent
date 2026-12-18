@@ -2,43 +2,43 @@
 
 ## 从哪里开始读代码
 
-从 [制片入口](../generate_biology_video.py) 开始，跟随一节课的状态变化读代码。下表中的路径均相对于 [src/biology_expert/](../src/biology_expert/)。
+从 [制片入口](../generate_biology_video.py) 开始，跟随一节课的状态变化读代码。下表中的路径均相对于 [src/biovideoagent/](../src/biovideoagent/)。
 
 | 顺序 | 入口 | 它负责什么 |
 | --- | --- | --- |
-| 1 | [workflows/lesson.py](../src/biology_expert/workflows/lesson.py) · `LessonRun.run` | 读取任务，组织查证、规划、逐镜制作和整片交付，恢复已有产物。 |
-| 2 | [agents/researcher.py](../src/biology_expert/agents/researcher.py) · `Researcher.run` | 选择检索操作，核验教材证据，把获批事实保存到 `fact_sheet.json`。 |
-| 3 | [agents/planner.py](../src/biology_expert/agents/planner.py) · `Planner.run` | 根据教学目标、事实和参考图规划分镜，保存 `storyboard.json`，恢复时核对证据摘要。 |
-| 4 | [workflows/scenes.py](../src/biology_expert/workflows/scenes.py) · `LessonHarnessRunner.run` | 逐镜调度，衔接前镜末态，记录每次制作和审核结果，处理切点返修。 |
-| 5 | [agents/producer.py](../src/biology_expert/agents/producer.py) · `SceneProducerAgent.run` | 结合工具返回值、审核意见和预算选择下一步操作。 |
-| 6 | [agents/reviewer.py](../src/biology_expert/agents/reviewer.py) · `Reviewer.run` | 读取候选视频、测量数据和参考证据，给出逐镜判定。制作智能体依据判定决定如何返修。 |
+| 1 | [workflows/lesson.py](../src/biovideoagent/workflows/lesson.py) · `LessonRun.run` | 读取任务，组织查证、规划、逐镜制作和整片交付，恢复已有产物。 |
+| 2 | [agents/researcher.py](../src/biovideoagent/agents/researcher.py) · `Researcher.run` | 选择检索操作，核验教材证据，把获批事实保存到 `fact_sheet.json`。 |
+| 3 | [agents/planner.py](../src/biovideoagent/agents/planner.py) · `Planner.run` | 根据教学目标、事实和参考图规划分镜，保存 `storyboard.json`，恢复时核对证据摘要。 |
+| 4 | [workflows/scenes.py](../src/biovideoagent/workflows/scenes.py) · `LessonHarnessRunner.run` | 逐镜调度，衔接前镜末态，记录每次制作和审核结果，处理切点返修。 |
+| 5 | [agents/producer.py](../src/biovideoagent/agents/producer.py) · `SceneProducerAgent.run` | 结合工具返回值、审核意见和预算选择下一步操作。 |
+| 6 | [agents/reviewer.py](../src/biovideoagent/agents/reviewer.py) · `Reviewer.run` | 读取候选视频、测量数据和参考证据，给出逐镜判定。制作智能体依据判定决定如何返修。 |
 
-一次送审会从制作智能体进入 [工具执行层](../src/biology_expert/harness/tool_executor.py)，经 [制片服务](../src/biology_expert/workflows/production.py) 调用审核器。镜头工作流将结果写入 [镜头账本](../src/biology_expert/harness/ledger.py)。跨镜检查和[整片复核](../src/biology_expert/review/blind_fidelity.py)在逐镜审核之后执行。
+一次送审会从制作智能体进入 [工具执行层](../src/biovideoagent/harness/tool_executor.py)，经 [制片服务](../src/biovideoagent/workflows/production.py) 调用审核器。镜头工作流将结果写入 [镜头账本](../src/biovideoagent/harness/ledger.py)。跨镜检查和[整片复核](../src/biovideoagent/review/blind_fidelity.py)在逐镜审核之后执行。
 
 ### 按修改目标找目录
 
 | 修改目标 | 目录 |
 | --- | --- |
 | 网页、接口和后台任务 | [web/](../web/) 下的 `demo.py`、`api.py`、`worker.py`。两个入口共用 [catalog.py](../web/catalog.py) 中的任务查询和视频读取逻辑。 |
-| 教材检索、科学约束、分镜策略 | [retrieval/](../src/biology_expert/retrieval/)、[science/](../src/biology_expert/science/)、[planning/](../src/biology_expert/planning/) |
-| 模型接入、工具执行、插件注册和账本 | [models/](../src/biology_expert/models/)、[harness/](../src/biology_expert/harness/) |
-| 更换渲染方式、修改绘图或合成逻辑 | [renderers/](../src/biology_expert/renderers/) 提供具体渲染方式，[rendering/](../src/biology_expert/rendering/) 提供共用绘图、编译和合成能力。 |
-| 审核、测量和局部修复 | [review/](../src/biology_expert/review/) |
+| 教材检索、科学约束、分镜策略 | [retrieval/](../src/biovideoagent/retrieval/)、[science/](../src/biovideoagent/science/)、[planning/](../src/biovideoagent/planning/) |
+| 模型接入、工具执行、插件注册和账本 | [models/](../src/biovideoagent/models/)、[harness/](../src/biovideoagent/harness/) |
+| 更换渲染方式、修改绘图或合成逻辑 | [rendering/plugins/](../src/biovideoagent/rendering/plugins/) 提供具体渲染方式，[rendering/](../src/biovideoagent/rendering/) 提供共用绘图、编译和合成能力。 |
+| 审核、测量和局部修复 | [review/](../src/biovideoagent/review/) |
 | 评测、人工复核和回归 | [scripts/](../scripts/) 存放命令入口，[evals/](../evals/) 按评测目标组织，[tests/](../tests/) 按功能组织。 |
 
-已登记的[绘图插件](../src/biology_expert/evolved_primitives/)按源码摘要验证身份。它们使用的 `canvas_geometry`、`ir_fields` 和 `parametric_scene` 保留原导入路径。旧版工作流位于 [legacy/](../src/biology_expert/legacy/)，上游 Code2Video 的脚本和资源位于 [src/code2video/](../src/code2video/)。
+已登记的[绘图插件](../src/biovideoagent/evolution/primitives/)按源码摘要验证身份。它们使用的 `canvas_geometry`、`ir_fields` 和 `parametric_scene` 在沙箱内兼容旧导入路径。旧版工作流位于 [legacy/](../src/biovideoagent/legacy/)，上游脚本和资源随适配器放在 [legacy/code2video/](../src/biovideoagent/legacy/code2video/)。
 
 ## 如何修改一项能力
 
 | 目标 | 修改位置和约束 |
 | --- | --- |
-| 增加一个制作工具 | 在 [工具注册表](../src/biology_expert/harness/tool_registry.py) 定义输入与返回值，再在 [处理方法](../src/biology_expert/harness/tools.py) 中实现同名操作。[执行器](../src/biology_expert/harness/tool_executor.py) 负责校验、任务锁和调用记录。 |
-| 调整跨镜上下文 | [context.py](../src/biology_expert/harness/context.py) 构建时间锚点与前镜交接信息。[draft_validation.py](../src/biology_expert/harness/draft_validation.py) 结合插件约束检查草稿。 |
-| 修改分镜决策 | [规划器](../src/biology_expert/agents/planner.py) 负责决策和重试。[规划规则](../src/biology_expert/planning/) 分别处理提示词、视觉风格、结构校验、教学路线审核与能力边界。 |
-| 修改渲染或返修 | [路由](../src/biology_expert/workflows/routing.py) 选择替代方案。[程序绘图](../src/biology_expert/workflows/diagrams.py) 与 [自然画面](../src/biology_expert/workflows/visuals.py) 生成候选，[单镜审核](../src/biology_expert/workflows/scene_review.py) 评估候选，[整片合成](../src/biology_expert/workflows/assembly.py) 处理切点和拼接。 |
-| 扩展绘图插件 | [evolution/](../src/biology_expert/evolution/) 包含候选生成、静态分析、沙箱和行为验证。[evolved_primitives/](../src/biology_expert/evolved_primitives/) 保留已登记的源码与清单。 |
+| 增加一个制作工具 | 在 [工具注册表](../src/biovideoagent/harness/tool_registry.py) 定义输入与返回值，再在 [处理方法](../src/biovideoagent/harness/tools.py) 中实现同名操作。[执行器](../src/biovideoagent/harness/tool_executor.py) 负责校验、任务锁和调用记录。 |
+| 调整跨镜上下文 | [context.py](../src/biovideoagent/harness/context.py) 构建时间锚点与前镜交接信息。[draft_validation.py](../src/biovideoagent/harness/draft_validation.py) 结合插件约束检查草稿。 |
+| 修改分镜决策 | [规划器](../src/biovideoagent/agents/planner.py) 负责决策和重试。[规划规则](../src/biovideoagent/planning/) 分别处理提示词、视觉风格、结构校验、教学路线审核与能力边界。 |
+| 修改渲染或返修 | [路由](../src/biovideoagent/workflows/routing.py) 选择替代方案。[程序绘图](../src/biovideoagent/workflows/diagrams.py) 与 [自然画面](../src/biovideoagent/workflows/visuals.py) 生成候选，[单镜审核](../src/biovideoagent/workflows/scene_review.py) 评估候选，[整片合成](../src/biovideoagent/workflows/assembly.py) 处理切点和拼接。 |
+| 扩展绘图插件 | [evolution/](../src/biovideoagent/evolution/) 包含候选生成、静态分析、沙箱和行为验证。[evolution/primitives/](../src/biovideoagent/evolution/primitives/) 保留已登记的源码与清单。 |
 
-主制片命令从 [cli.py](../src/biology_expert/cli.py) 直接进入课程工作流。新旧路径共用 [视频检测](../src/biology_expert/rendering/media.py)，旧智能体在显式选择历史接口时加载。切换版本时，正在运行的任务应沿用原来的代码与数据目录，避免混用不同版本的候选指纹。
+主制片命令从 [cli.py](../src/biovideoagent/cli.py) 直接进入课程工作流。新旧路径共用 [视频检测](../src/biovideoagent/rendering/media.py)，旧智能体在显式选择历史接口时加载。切换版本时，正在运行的任务应沿用原来的代码与数据目录，避免混用不同版本的候选指纹。
 
 ## 审核与恢复
 
@@ -98,11 +98,11 @@ The continuous-cover primitive retains an upper rim with a fixed attachment poin
 
 ### 记忆与技能的作用范围
 
-[制作智能体](../src/biology_expert/agents/producer.py)用长度为 4 的滑动窗口保存当前制作循环内的工具反馈。对于使用同一编译插件的连续镜头，[跨镜交接](../src/biology_expert/harness/context.py)从已获批的镜头中提取配色与运动终值，过滤镜头局部时间参数。工具反馈窗口随循环结束而释放。
+[制作智能体](../src/biovideoagent/agents/producer.py)用长度为 4 的滑动窗口保存当前制作循环内的工具反馈。对于使用同一编译插件的连续镜头，[跨镜交接](../src/biovideoagent/harness/context.py)从已获批的镜头中提取配色与运动终值，过滤镜头局部时间参数。工具反馈窗口随循环结束而释放。
 
-[镜头账本](../src/biology_expert/harness/ledger.py)将分镜、候选、审核、切点返修和工具调用写入任务目录下的 `harness_state.sqlite`。工作台另用 `queue.sqlite` 保存任务状态。两者分别支持单片续制和队列恢复，记录按任务隔离。
+[镜头账本](../src/biovideoagent/harness/ledger.py)将分镜、候选、审核、切点返修和工具调用写入任务目录下的 `harness_state.sqlite`。工作台另用 `queue.sqlite` 保存任务状态。两者分别支持单片续制和队列恢复，记录按任务隔离。
 
-主制片流程通过[插件注册表](../src/biology_expert/harness/archetypes.py)复用渲染能力。规划器读取能力清单，制作智能体按当前插件加载输入规范、参数示例和视觉约定。另有一个用于特定修复实验的[技能管理器](../src/biology_expert/legacy/tools/skill_manager.py)。[修复流程](../src/biology_expert/legacy/repair.py)将触发条件、修复方法、约束和回归结果写成待审批的 YAML 文件，主制片循环不会自动执行这些候选技能。
+主制片流程通过[插件注册表](../src/biovideoagent/harness/archetypes.py)复用渲染能力。规划器读取能力清单，制作智能体按当前插件加载输入规范、参数示例和视觉约定。另有一个用于特定修复实验的[技能管理器](../src/biovideoagent/legacy/tools/skill_manager.py)。[修复流程](../src/biovideoagent/legacy/repair.py)将触发条件、修复方法、约束和回归结果写成待审批的 YAML 文件，主制片循环不会自动执行这些候选技能。
 
 ## 批量校验与制作送审
 
@@ -261,7 +261,7 @@ Check 13 在单、双产物局部开口探针的四个时刻测量解码帧。�
 
 宿主在查阅原语注册表前，用用户原始题干与教材摘录冻结必画事件及可省略细节。事件可绑定抽象能力。选型和规划所用原语须覆盖这些能力，宿主对当前分镜的纯文字替代再做确定性校验。编辑和续跑复用同一份冻结需求。
 
-[逐条证据核验](../src/biology_expert/review/evidence_review.py)在视觉意图与分镜两个阶段运行。宿主检查每条事件的允许来源、引文与原文的一致性，并要求核验对象、条件、范围、方向、先后、可观察变化和允许的简化。没有依据的强断言会阻止制作。状态、引文或核验指令变化会改变输入摘要。分镜编辑后重新核验。镜头检查表必须完整，题目引用须与对应状态一致。已登记的粒子镜头还会根据编码后画面的实测值核对带有时间范围的数量描述。
+[逐条证据核验](../src/biovideoagent/review/evidence_review.py)在视觉意图与分镜两个阶段运行。宿主检查每条事件的允许来源、引文与原文的一致性，并要求核验对象、条件、范围、方向、先后、可观察变化和允许的简化。没有依据的强断言会阻止制作。状态、引文或核验指令变化会改变输入摘要。分镜编辑后重新核验。镜头检查表必须完整，题目引用须与对应状态一致。已登记的粒子镜头还会根据编码后画面的实测值核对带有时间范围的数量描述。
 
 逐镜与切点审核通过后，[成片独立复核](blind_review.md)合并全局八个位置、事件时间窗、标签变化和相邻切点帧。第一轮观察遮去说明栏的动作，第二轮拿到完整画面、原题、教材摘录和第一轮记录。两轮与相同的视频、复核输入和各自的采样图绑定。科学争议交由教师处理，服务中断和缺失结论均阻止新发布。跨主题晋升要求与成片匹配的复核报告。旧报告只能用于显式开启的历史核验。教师退修新建独立任务，原有批准和计数不转入新任务。
 

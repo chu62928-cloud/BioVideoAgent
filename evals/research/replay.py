@@ -4,7 +4,7 @@ import hashlib
 import json
 import os
 from collections import Counter
-from biology_expert.retrieval.sources import _select_passages
+from biovideoagent.retrieval.sources import _select_passages
 
 
 def read(path):

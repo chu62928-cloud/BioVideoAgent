@@ -6,13 +6,13 @@ from types import SimpleNamespace
 import pytest
 import requests
 
-from biology_expert.planning import validation as plan_validation
-from biology_expert.workflows import lesson as lesson_module
-from biology_expert.agents import planner as scene_plan
-from biology_expert.state import digest
-from biology_expert.models.gateway import CallLedger
-from biology_expert.workflows.artifacts import load, save
-from biology_expert.renderers.wan_visual_engine import (
+from biovideoagent.planning import validation as plan_validation
+from biovideoagent.workflows import lesson as lesson_module
+from biovideoagent.agents import planner as scene_plan
+from biovideoagent.state import digest
+from biovideoagent.models.gateway import CallLedger
+from biovideoagent.workflows.artifacts import load, save
+from biovideoagent.rendering.plugins.wan_visual_engine import (
     WanVisualEngine, compact_wan_negative_prompt, compact_wan_prompt,
 )
 
@@ -24,10 +24,10 @@ def test_stitch_validates_against_frozen_storyboard_duration_not_cli_upper_bound
     board = tmp_path / "storyboard.json"
     save(board, {"scenes": scenes, "total_duration": 20})
     monkeypatch.setattr(run, "missing_scene_card", lambda _: tmp_path / "clip.mp4")
-    monkeypatch.setattr("biology_expert.workflows.assembly.ffmpeg", lambda *args: args[-1].write_bytes(b"video"))
-    monkeypatch.setattr("biology_expert.workflows.assembly.contact_sheet", lambda *args, **kwargs: None)
+    monkeypatch.setattr("biovideoagent.workflows.assembly.ffmpeg", lambda *args: args[-1].write_bytes(b"video"))
+    monkeypatch.setattr("biovideoagent.workflows.assembly.contact_sheet", lambda *args, **kwargs: None)
     media = {"width": 1280, "height": 720, "fps": "30/1", "duration": 20}
-    monkeypatch.setattr("biology_expert.workflows.assembly.probe", lambda _: media)
+    monkeypatch.setattr("biovideoagent.workflows.assembly.probe", lambda _: media)
     assert run.stitch(scenes)[1]["duration"] == 20
     media["duration"] = 18
     with pytest.raises(ValueError, match="differ from the plan"):
@@ -140,7 +140,7 @@ def test_diagram_followup_receives_prior_runtime_error_pitfalls_after_rollback(t
     (failure / "probe.log").write_text("│ ❱ 94 │   │   movers.remove(movers[i])  │\n"
                                        "IndexError: list index out of range\n", encoding="utf-8")
     captured = {}
-    monkeypatch.setattr("biology_expert.workflows.scene_review.scene_context", lambda *_: {})
+    monkeypatch.setattr("biovideoagent.workflows.scene_review.scene_context", lambda *_: {})
 
     def repair(prompt, inputs, prior, *_):
         captured.update(prompt=prompt, inputs=inputs, prior=prior)
@@ -159,7 +159,7 @@ def test_diagram_followup_receives_prior_runtime_error_pitfalls_after_rollback(t
 
 def test_no_topic_hardcoding_in_prompts_and_code():
     root = Path(__file__).resolve().parents[2]
-    sources = [root / "generate_biology_video.py", *(root / "src/biology_expert").rglob("*.py")]
+    sources = [root / "generate_biology_video.py", *(root / "src/biovideoagent").rglob("*.py")]
     banned = re.compile(r"\b(?:plant cells?|vacuoles?|plasmolysis|turgor|wilting|potted plants?|"
                         r"flowerpots?|synaptic vesicles?|salamanders?|nephrons?)\b|"
                         r"植物细胞|液泡|质壁分离|膨压|萎蔫|盆栽|花盆", re.I)

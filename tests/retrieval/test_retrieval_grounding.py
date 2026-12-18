@@ -6,9 +6,9 @@ from types import SimpleNamespace
 import pytest
 import requests
 
-from biology_expert.science.contract_builder import ScientificEvidenceRetriever
-from biology_expert.retrieval.sources import freeze_facts
-from biology_expert.retrieval.textbook_discovery import OpenStaxCatalog, rank_chapters
+from biovideoagent.science.contract_builder import ScientificEvidenceRetriever
+from biovideoagent.retrieval.sources import freeze_facts
+from biovideoagent.retrieval.textbook_discovery import OpenStaxCatalog, rank_chapters
 
 
 BASE = "https://openstax.org/books/test-book/pages/"
@@ -56,10 +56,10 @@ def test_europe_pmc_xml_stdlib_parsing_without_lxml(tmp_path, monkeypatch):
         response.status_code = 503 if len(calls) == 3 else 200
         response._content = json.dumps(search).encode() if "/search?" in url else xml
         return response
-    monkeypatch.setattr("biology_expert.science.contract_builder.requests.get", get)
-    monkeypatch.setattr("biology_expert.science.contract_builder.socket.getaddrinfo", lambda *_: [
+    monkeypatch.setattr("biovideoagent.science.contract_builder.requests.get", get)
+    monkeypatch.setattr("biovideoagent.science.contract_builder.socket.getaddrinfo", lambda *_: [
         (None, None, None, None, ("8.8.8.8", 443))])
-    monkeypatch.setattr("biology_expert.science.contract_builder.time.sleep", pauses.append)
+    monkeypatch.setattr("biovideoagent.science.contract_builder.time.sleep", pauses.append)
     result = ScientificEvidenceRetriever(tmp_path).retrieve(
         {"topic_id": "lesson"}, {"search_queries": ["generic mechanism"]})
     source, = result["evidence"]
@@ -108,7 +108,7 @@ def test_research_replan_zero_source_fast_path_and_url_dedup(tmp_path):
 
 
 def test_no_topic_hardcoding_in_prompts_and_research():
-    root = Path(__file__).resolve().parents[2] / "src/biology_expert"
+    root = Path(__file__).resolve().parents[2] / "src/biovideoagent"
     banned = re.compile(r"\b(?:osmosis|plasmolysis|turgor|erythrocyte|plant cells?|red blood cells?|wilting|watering|abdominal wall|capillary)\b"
                         r"|https?://[^\s\"']+/pages/\d", re.I)
     for path in [root / "retrieval/sources.py", root / "retrieval/textbook_discovery.py", root / "agents/planner.py", *root.glob("prompts/*.md")]:
@@ -139,7 +139,7 @@ def test_wikipedia_search_extract_uses_returned_page_ids(tmp_path, monkeypatch):
 
 
 def test_malformed_jats_retains_body_with_html_recovery():
-    from biology_expert.retrieval.jats import parse_full_text
+    from biovideoagent.retrieval.jats import parse_full_text
 
     data = b"<article><body><sec><p>This paragraph explains the biological mechanism in enough words to preserve its independent review value.</body>"
     _, passages, parser = parse_full_text(data)

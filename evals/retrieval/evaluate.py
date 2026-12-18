@@ -7,7 +7,7 @@ import sys
 
 SRC = Path(__file__).resolve().parents[2] / "src"
 sys.path.insert(0, str(SRC))
-from biology_expert.retrieval.passage_search import rank
+from biovideoagent.retrieval.passage_search import rank, teaching_sources
 
 CASES = [
     ("What moves down when air is drawn into the chest?", "inhale"),
@@ -29,7 +29,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lexical-only", action="store_true", help="Compare overlap and BM25 entirely offline")
     args = parser.parse_args()
-    rows = json.loads((SRC / "biology_expert/data/teaching_sources.json").read_text(encoding="utf-8"))
+    rows = teaching_sources()
     docs = [row["text"] for row in rows]
     report = {}
     modes = ["overlap", "bm25"]

@@ -1,9 +1,9 @@
 """One decision per condition. Call only with a fresh directory to avoid cache reuse."""
 from pathlib import Path
 import sys, re, os, json
-from biology_expert.models.gateway import PhaseModels
-from biology_expert.agents.researcher import CHOOSE, TEXTBOOK_PRIORITY
-from biology_expert.models.research_protocol import valid_action, DESCRIPTIONS
+from biovideoagent.models.gateway import PhaseModels
+from biovideoagent.agents.researcher import CHOOSE, TEXTBOOK_PRIORITY
+from biovideoagent.models.research_protocol import valid_action, DESCRIPTIONS
 
 HOLDOUT = [
     ('解释胆汁在两餐之间储存在哪里','Bile storage and the gallbladder','bile|gallbladder|biliary','bile storage'),

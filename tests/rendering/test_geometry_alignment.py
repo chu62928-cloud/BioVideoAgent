@@ -2,11 +2,11 @@ from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from biology_expert.rendering.diagram_compiler import DiagramCompiler, compile_diagram_ir_to_manim
-from biology_expert.rendering.diagram_ir import validate_diagram_ir
-from biology_expert.rendering.diagram_renderer import render_diagram
-from biology_expert.agents.reviewer import l0_check
-from biology_expert.workflows.artifacts import load
+from biovideoagent.rendering.diagram_compiler import DiagramCompiler, compile_diagram_ir_to_manim
+from biovideoagent.rendering.diagram_ir import validate_diagram_ir
+from biovideoagent.rendering.diagram_renderer import render_diagram
+from biovideoagent.agents.reviewer import l0_check
+from biovideoagent.workflows.artifacts import load
 
 
 def split(shape="circle"):

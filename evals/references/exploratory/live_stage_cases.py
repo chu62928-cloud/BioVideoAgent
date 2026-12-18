@@ -2,9 +2,9 @@
 import argparse
 from pathlib import Path
 
-from biology_expert.state import digest
-from biology_expert.retrieval.textbook_figures import select_scene_figures
-from biology_expert.workflows.artifacts import save
+from biovideoagent.state import digest
+from biovideoagent.retrieval.textbook_figures import select_scene_figures
+from biovideoagent.workflows.artifacts import save
 
 
 CASES = [

@@ -2,7 +2,7 @@ from copy import deepcopy
 from dataclasses import replace
 
 import pytest
-from biology_expert.harness.archetypes import ArchetypeRegistry
+from biovideoagent.harness.archetypes import ArchetypeRegistry
 from tests.workflow.test_harness_loop import Fixture
 
 

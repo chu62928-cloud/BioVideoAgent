@@ -3,12 +3,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from biology_expert.rendering.diagram_ir import diagram_presentation
-from biology_expert.workflows.lesson import LessonRun
-from biology_expert.planning.guidance import DIAGRAM, GENERATIVE
-from biology_expert.state import digest
-from biology_expert.workflows.artifacts import save
-from biology_expert.planning.renderer_choice import generation_available, proposed_scene
+from biovideoagent.rendering.diagram_ir import diagram_presentation
+from biovideoagent.workflows.lesson import LessonRun
+from biovideoagent.planning.guidance import DIAGRAM, GENERATIVE
+from biovideoagent.state import digest
+from biovideoagent.workflows.artifacts import save
+from biovideoagent.planning.renderer_choice import generation_available, proposed_scene
 
 
 def test_shared_branching_shape_uses_freeform_before_compilation():
@@ -37,7 +37,7 @@ def test_paid_choice_requires_auditable_attempt_and_preserves_contract():
 
 @pytest.mark.parametrize("approve", [True, False])
 def test_paid_attempt_after_two_distinct_failures_only_commits_a_double_pass(tmp_path, monkeypatch, approve):
-    import biology_expert.workflows.lesson as product
+    import biovideoagent.workflows.lesson as product
     sc = {"scene_id": "s", "duration": 5, "design": "Flexible body", "modality_route": DIAGRAM,
           "observable_contract": {"claim_ids": ["c"]}, "entity_style_guide": []}
     board = {"scenes": [sc], "max_generative_scenes": 1}
@@ -52,7 +52,7 @@ def test_paid_attempt_after_two_distinct_failures_only_commits_a_double_pass(tmp
                "video": str(video.relative_to(tmp_path)), "video_sha256": digest(video)}
         save(folder / "evaluation.json", row)
     run.state.commit("s", row)
-    monkeypatch.setattr("biology_expert.workflows.routing.validate_plan", lambda candidate,*a,**kw: deepcopy(candidate))
+    monkeypatch.setattr("biovideoagent.workflows.routing.validate_plan", lambda candidate,*a,**kw: deepcopy(candidate))
     monkeypatch.setattr(run, "ask", lambda purpose,*a: {"decision": "PASS", "blocker_issues": []}
                         if purpose == "scene_plan_review" else {"decision":"TRY_WAN","reason":"curvature",
                         "physical_action":"bending","failed_attempt":"scenes/s/0"})

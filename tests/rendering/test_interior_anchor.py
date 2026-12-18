@@ -2,8 +2,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 
-from biology_expert.rendering.diagram_renderer import diagram_prompt, render_diagram
-from biology_expert.workflows.artifacts import load
+from biovideoagent.rendering.diagram_renderer import diagram_prompt, render_diagram
+from biovideoagent.workflows.artifacts import load
 
 
 def test_canvas_l0_accepts_leader_line_anchored_inside_filled_compartment_and_rejects_empty_void():
@@ -39,7 +39,7 @@ class Lesson(Scene):
     with TemporaryDirectory(prefix="interior-anchor-test-", dir=output) as folder:
         root = Path(folder)
         root.chmod(0o755)
-        from biology_expert.rendering.diagram_compiler import CompiledDiagram
+        from biovideoagent.rendering.diagram_compiler import CompiledDiagram
         names = ["fill_leader", "void_leader", "tracer_leader", "pocket_leader"]
         code = CompiledDiagram(code, [], audit_targets={name: ("leader",name) for name in names})
         render_diagram(code, root, labels=["Tubule lumen", "Clear space", "Filtrate", "Open lumen"],
@@ -78,5 +78,5 @@ def test_no_topic_hardcoding_in_prompts_and_code():
     banned = re.compile(r"\b(?:plant cells?|vacuoles?|cell walls?|turgor|plasmolysis|wilting|"
                         r"semipermeable membranes?|tubule lumen|filtrate|enzyme pocket|free substrate|ion channels?)\b"
                         r"|植物细胞|质壁分离|萎蔫|液泡|细胞壁|膨压|半透膜", re.I)
-    files = [root / "generate_biology_video.py", *(root / "src/biology_expert").rglob("*.py")]
+    files = [root / "generate_biology_video.py", *(root / "src/biovideoagent").rglob("*.py")]
     assert not [path for path in files if banned.search(path.read_text(encoding="utf-8"))]

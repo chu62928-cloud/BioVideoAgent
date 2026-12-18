@@ -3,12 +3,12 @@ from pathlib import Path
 
 import pytest
 
-from biology_expert.planning.guidance import DIAGRAM
-from biology_expert.planning.constraints import PlanStructureError
-from biology_expert.agents.planner import plan
-from biology_expert.retrieval.textbook_figures import rank_figures
-from biology_expert.retrieval.sources import freeze_facts
-from biology_expert.workflows.artifacts import load
+from biovideoagent.planning.guidance import DIAGRAM
+from biovideoagent.planning.constraints import PlanStructureError
+from biovideoagent.agents.planner import plan
+from biovideoagent.retrieval.textbook_figures import rank_figures
+from biovideoagent.retrieval.sources import freeze_facts
+from biovideoagent.workflows.artifacts import load
 
 
 def test_plan_accepts_request_duration_range_and_normalizes_overlong_scene_with_states():
@@ -113,7 +113,7 @@ def test_textbook_figure_ranking_penalizes_optional_background_and_forbidden_fig
 
 
 def test_no_topic_hardcoding_in_prompts_and_code():
-    source = Path(__file__).resolve().parents[2] / "src/biology_expert"
+    source = Path(__file__).resolve().parents[2] / "src/biovideoagent"
     banned = re.compile(r"\b(?:plant cells?|osmosis|plasmolysis|wilting|transpiration|xylem|conifers?|"
                         r"erythrocytes?|kinesin stepping|exocytosis|epithelial reabsorption)\b", re.I)
     assert not [path for path in source.rglob("*.py") if banned.search(path.read_text(encoding="utf-8"))]

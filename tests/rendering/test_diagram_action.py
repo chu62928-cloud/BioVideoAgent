@@ -1,5 +1,5 @@
 import pytest
-from biology_expert.review.annotation_repair import positions, apply_positions, apply_source_edits
+from biovideoagent.review.annotation_repair import positions, apply_positions, apply_source_edits
 
 
 def test_moves_only_the_text_position_and_preserves_motion():
