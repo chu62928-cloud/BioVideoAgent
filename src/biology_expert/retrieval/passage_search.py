@@ -62,9 +62,13 @@ def infer(directory, items, *, pool):
     return np.asarray(outputs)
 
 
+def configured_mode():
+    return "rerank" if os.environ.get("BIOVIDEO_RAG_MODELS") else "bm25"
+
+
 def rank(query, documents, limit, *, mode=None):
     model_root = os.environ.get("BIOVIDEO_RAG_MODELS")
-    mode = mode or ("rerank" if model_root else "bm25")
+    mode = mode or configured_mode()
     try:
         from opentelemetry import trace
     except ImportError:

@@ -17,6 +17,7 @@ python -m evals.references.compare_types
 | 研究问题 | 入口 | 数据与结果 |
 | --- | --- | --- |
 | 从教学题目到成片，哪些镜头和影片通过各级审核？ | [制片基准](agent/lessons.py) | [题单](datasets/bio_10_suite.json) · [历史逐题结果](../docs/evaluation.md) |
+| 研究员如何选择工具并核验事实？ | [研究员实验](research/) | [排序、工具决策与事实审核结果](research/RESULTS.md) |
 | 检索能否找到目标教材段落？ | [段落排序](retrieval/README.md) | 命中数、目标段落排名、平均倒数排名 |
 | 参考图能否证明指定的结构或动作？ | [图像与时序证据](references/README.md) | [固定样本比较](references/compare_types.py) · [事件验收](references/event_acceptance.md) |
 | 两套流程在相同题目上的表现有何差异？ | [配对评测与教师盲标](video_quality/paired_review/README.md) | 计划、评审记录、配对报告。完整跑批依赖独立冻结题集。 |

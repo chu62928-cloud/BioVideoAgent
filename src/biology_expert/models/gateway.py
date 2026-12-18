@@ -243,6 +243,11 @@ class PhaseModels:
         _require(needed[:2] if architect_model else needed)
         prompt = instruction + "\nInput JSON:\n" + json.dumps(context, ensure_ascii=False)
         identity = digest({"model": architect_model, "prompt": prompt}) if architect_model else digest(prompt)
+        from .research_protocol import request_options, decode_action
+        options = request_options(purpose, instruction, context)
+        if options:
+            identity = digest([purpose, options, os.getenv("DEEPSEEK_MODEL"), os.getenv("DEEPSEEK_THINKING")])
+            prompt = json.dumps(options, ensure_ascii=False)
         cached = self.root / f"text_{identity}.json"
         if cached.exists():
             return load(cached)
@@ -253,7 +258,8 @@ class PhaseModels:
                 response, usage = request_deepseek_token(
                     prompt, log_id=call_id, max_tokens=12288 if architect_model else
                     6144 if purpose.startswith("diagram_") or purpose=="primitive_synthesis" else 4600,
-                    max_retries=1, json_mode=not purpose.startswith("diagram_"),
+                    max_retries=1, json_mode=not purpose.startswith("diagram_") and "tools" not in options,
+                    **({"research_options": options} if options else {}),
                     **({"model": architect_model} if architect_model else {})
                 )
             except ValueError as error:
@@ -265,7 +271,10 @@ class PhaseModels:
             details = {"response_model": response.model}
             if architect_model:
                 details.update(architect_model=response.model, **_architect_token_usage(usage))
-            return response.choices[0].message.content, usage, details
+            message = response.choices[0].message
+            if "tools" in options:
+                return json.dumps(decode_action(message)), usage, details
+            return message.content, usage, details
         metadata = {"prompt_sha256": identity}
         if architect_model:
             metadata.update(architect_model=architect_model, requested_architect_model=architect_model)

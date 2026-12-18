@@ -1080,7 +1080,7 @@ if __name__ == "__main__":
     # print(response_claude)
 
 
-def request_deepseek_token(prompt, log_id=None, max_tokens=10000, max_retries=2, json_mode=False, *, sleep_fn=None, model=None):
+def request_deepseek_token(prompt, log_id=None, max_tokens=10000, max_retries=2, json_mode=False, *, sleep_fn=None, model=None, research_options=None):
     """OpenAI-compatible provider; all connection settings come from environment."""
     import uuid
     from biology_expert.models.transport import http_status, retry_transport
@@ -1110,7 +1110,7 @@ def request_deepseek_token(prompt, log_id=None, max_tokens=10000, max_retries=2,
                   "timestamp_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
         try:
             response = client.chat.completions.create(
-                model=model, messages=[{"role":"user", "content":prompt}],
+                model=model, **(research_options or {"messages": [{"role":"user", "content":prompt}]}),
                 max_tokens=max_tokens,
                 **({"response_format":{"type":"json_object"}} if json_mode else {}),
                 extra_body={"thinking": {"type": os.environ.get("DEEPSEEK_THINKING", "enabled")}})

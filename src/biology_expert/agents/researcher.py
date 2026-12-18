@@ -1,9 +1,11 @@
 """Tool-driven research for a lesson, with durable actions and independent fact review."""
+import os
 import re
 
+from ..models.research_protocol import valid_action
 from ..science.contract_builder import ScientificEvidenceRetriever
 from ..retrieval.institutional_search import discover
-from ..retrieval.passage_search import curated_sources
+from ..retrieval.passage_search import curated_sources, configured_mode
 from ..retrieval.retrieval_quality import validate_queries
 from ..state import digest
 from ..retrieval.textbook_discovery import SOURCE_ERRORS, STOP_WORDS
@@ -192,6 +194,11 @@ class Researcher:
                                         if row.get("passages_sha256")})
         sources = {s["evidence_id"]: s for s in load(root / "evidence.json", [])}
         textbook_first = task.get("engine") == "v6"
+        event("research_configuration", "SELECTED", {
+            "retrieval_mode": configured_mode(),
+            "protocol": os.getenv("BIOVIDEO_RESEARCH_PROTOCOL", "legacy"),
+            "reuse_prompt": os.getenv("BIOVIDEO_RESEARCH_REUSE") == "1",
+        })
         for index in range(len(state["steps"]), self.max_actions):
             blocked = {s["args"]["tool"] for s in state["steps"] if s.get("status")=="UNREACHABLE_SOURCE"}
             textbook_checked = any(s["args"]["tool"] == "search_textbook" and
@@ -217,6 +224,8 @@ class Researcher:
             passages = {}
             gap = state["gap"]
             try:
+                if os.getenv("BIOVIDEO_RESEARCH_PROTOCOL", "legacy") != "legacy" and not valid_action(call, context):
+                    raise ValueError("Use an available tool, a nonempty query up to 240 characters and evidence_id only for document search")
                 if duplicate or not isinstance(tool, str) or tool not in context["tools"] or not query or len(query) > 240:
                     raise ValueError("Provide a new tool/query combination")
                 tools = ResearchTools(retriever, root, request, sources, ask, event, index, gap, step)
