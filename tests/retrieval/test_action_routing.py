@@ -82,6 +82,10 @@ def test_production_matches_g_and_ignores_stale_layout_flags(monkeypatch):
     for _, ctx, *_ in scenarios():
         for purpose in RESEARCH:
             instruction = CHOOSE + CONDITIONAL_PRIORITY if purpose == "research_action" else STAGE
-            assert request_options(purpose, instruction, ctx) == comparison_options(purpose, STAGE, ctx, configure("G"))
+            # Preserve the historical input. Production also hides reads without a document.
+            expected = ctx
+            if purpose == "research_action" and not ctx["downloaded"]:
+                expected = dict(ctx, tools=[t for t in ctx["tools"] if t != "search_within_evidence"])
+            assert request_options(purpose, instruction, ctx) == comparison_options(purpose, STAGE, expected, configure("G"))
     assert research_settings() == ResearchSettings()
     assert before == os.environ

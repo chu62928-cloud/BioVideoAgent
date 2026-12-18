@@ -15,7 +15,7 @@
 | 5 | [agents/producer.py](../src/biovideoagent/agents/producer.py) · `SceneProducerAgent.run` | 结合工具返回值、审核意见和预算选择下一步操作。 |
 | 6 | [agents/reviewer.py](../src/biovideoagent/agents/reviewer.py) · `Reviewer.run` | 读取候选视频、测量数据和参考证据，给出逐镜判定。制作智能体依据判定决定如何返修。 |
 
-一次送审会从制作智能体进入 [工具执行层](../src/biovideoagent/harness/tool_executor.py)，经 [制片服务](../src/biovideoagent/workflows/production.py) 调用审核器。镜头工作流将结果写入 [镜头账本](../src/biovideoagent/harness/ledger.py)。跨镜检查和[整片复核](../src/biovideoagent/review/blind_fidelity.py)在逐镜审核之后执行。
+候选视频通过程序检查且有剩余审核额度时，工作流自动送审。[工具执行器](../src/biovideoagent/harness/tool_executor.py)核验调用后，由[制片服务](../src/biovideoagent/workflows/production.py)调用审核器。镜头工作流将结果写入 [镜头账本](../src/biovideoagent/harness/ledger.py)。跨镜检查和[整片复核](../src/biovideoagent/review/blind_fidelity.py)在逐镜审核之后执行。
 
 ### 模块职责
 
@@ -31,6 +31,19 @@
 [提示词](../src/biovideoagent/prompts/)定义各阶段的模型任务。[模型网关](../src/biovideoagent/models/gateway.py)管理调用预算、缓存和重试，[客户端](../src/biovideoagent/models/clients/)负责与模型服务通信。运行时读取的[教材资料](../src/biovideoagent/retrieval/resources/)、[科学约束规范](../src/biovideoagent/science/schemas/)和[模型参考图](../src/biovideoagent/models/clients/data/)随对应模块打包。
 
 [研究员](../src/biovideoagent/agents/researcher.py)根据证据缺口选择查阅已有资料、补充检索或核验事实。任务轨迹中的 `research_configuration` 记录实际配置。`prompt_layout` 固定为 `layered`，默认 `protocol` 为 `system`，`conditional_action` 和 `guard` 均为 `true`。具体实验见[研究员评测](../evals/research/ROUTING.md)。
+
+### 各角色能使用哪些能力
+
+[工具注册表](../src/biovideoagent/harness/tool_registry.py)定义可执行的操作。[渲染插件注册表](../src/biovideoagent/harness/archetypes.py)描述每种表现方式支持的动作、参数和检查方法。一次课程运行共用一份渲染插件清单。可在 `trajectory.jsonl` 的 `renderers` 事件中查看插件名、清单摘要和生成插件的源码摘要。
+
+| 角色 | 可见信息与执行权限 |
+| --- | --- |
+| 研究员 | 从四种检索操作中选择。首轮查教材，有可用资料时才允许在资料内搜索。消息中的工具列表、原生函数定义和参数校验共用同一份定义。 |
+| 规划器 | 根据教学目标、时长和预算读取可选插件的摘要与限制，给每个镜头指定表现方式。分镜校验使用同一份清单。 |
+| 制作智能体 | 读取当前插件规范，按镜头状态选择工具。保存草稿后可渲染，有实体节点才可管理素材。上次渲染被退回后，只有草稿、素材或构建条件发生变化，才会再次提供渲染工具。 |
+| 审核器 | 使用当前插件的视觉约定、画面测量结果与教材证据评判候选视频。送审由工作流触发，恢复时沿用已生成的候选。 |
+
+执行器在锁内重新检查草稿、实体节点和候选视频。例如，分镜修改导致草稿失效后，先前发出的渲染请求会被拦截。运行 `python -m pytest tests/harness/` 可验证工具选择、跨角色调用限制、审核额度耗尽后的恢复及插件复用。
 
 ### 模型调用与提示词
 
@@ -82,7 +95,7 @@ ArchetypePlugin 提供 name、capability_summary、ir_prompt、validate(ir)、co
 
 ## 服务接入与验收
 
-LessonHarnessRunner 接收任务目录、服务适配器、PhaseModels、原型注册表与编译器版本。服务适配器负责准备冻结事实和分镜、素材解析、运行既有沙箱、独立审核、局部分镜修订、切点检查、拼接与解码。正式入口的服务适配器以登记的素材哈希与编译器版本为输入。模型只能通过七个具有参数和结果约束的工具改变当前镜头。审核服务中断（`SERVICE_INTERRUPTED`）后，可对同一视频补录最终结论。
+LessonHarnessRunner 接收任务目录、服务适配器、PhaseModels、原型注册表与编译器版本。服务适配器负责准备冻结事实和分镜、素材解析、运行既有沙箱、独立审核、局部分镜修订、切点检查、拼接与解码。正式入口的服务适配器以登记的素材哈希与编译器版本为输入。七项制片操作都校验输入与返回值，其中送审由工作流安排。审核服务中断（`SERVICE_INTERRUPTED`）后，可对同一视频补录最终结论。
 
 离线测试使用临时目录、真实 SQLite 和替代模型、渲染及审核服务。生产接入须另用真实食物链检查点验证审核、进程中断、恢复和成片哈希。
 

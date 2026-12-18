@@ -34,9 +34,11 @@ def test_real_frame_route_recommends_generation_independently_of_measurement_cap
         target.write_bytes(b"sampled actual frames")
         return target
 
-    def inspect(purpose, prompt, image, sid, references):
+    def inspect(purpose, prompt, image, sid, *, context, references):
         assert image.read_bytes() == b"sampled actual frames" and references == [ref]
-        assert "folded_outline" in prompt and "structure_occlusion" in prompt
+        assert context["drawing_script"] == "folded_outline"
+        assert "structure_occlusion" in json.dumps(context["attempts"])
+        assert "folded_outline" not in prompt and "structure_occlusion" not in prompt
         return {"decision": "TRY_WAN", "reason": "shape", "physical_action": "folds",
                 "failed_attempt": before["attempt"]}
 

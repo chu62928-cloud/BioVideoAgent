@@ -40,10 +40,10 @@ python3.11 -m web
 | --- | --- | --- |
 | [研究员](src/biovideoagent/agents/researcher.py) | 教材支持哪些事实？还需要补查什么？ | 引用原文、事实编号和核验结果 |
 | [规划器](src/biovideoagent/agents/planner.py) | 学生必须看到哪些变化？每个镜头用程序绘制还是视频生成？ | 分镜、渲染方式和证据关联 |
-| [制作智能体](src/biovideoagent/agents/producer.py) | 根据前镜末态、工具反馈和剩余预算，下一步是制作、送审还是返修？ | 工具调用、候选视频和返修记录 |
+| [制作智能体](src/biovideoagent/agents/producer.py) | 结合前镜末态和审核意见，下一步该修改草稿、准备素材还是渲染？ | 工具调用、候选视频和返修记录 |
 | [审核器](src/biovideoagent/agents/reviewer.py) | 实际画面中的主体、动作方向和时序是否符合分镜？ | 采样画面、运动测量和逐镜审核意见 |
 
-[课程工作流](src/biovideoagent/workflows/lesson.py)组织查证、规划和整片交付。[镜头工作流](src/biovideoagent/workflows/scenes.py)按顺序推进分镜，校验制作智能体从 [7 个工具](src/biovideoagent/harness/tool_registry.py)中选出的操作，记录审核意见并安排局部返修。全部镜头通过后，系统检查跨镜衔接，再对[整片](src/biovideoagent/review/blind_fidelity.py)进行遮挡字幕和恢复字幕两轮复核。教师可通过 [LangGraph 复核入口](scripts/review_lesson.py)接受指定版本或提出退修。
+[课程工作流](src/biovideoagent/workflows/lesson.py)组织查证、规划和整片交付。[镜头工作流](src/biovideoagent/workflows/scenes.py)按顺序推进分镜。系统根据当前草稿和候选视频，从 [7 项制片操作](src/biovideoagent/harness/tool_registry.py)中筛出当下可用的工具。程序检查通过后，系统自动送审，制作智能体依据审核意见局部返修。全部镜头通过后，系统检查跨镜衔接，再对[整片](src/biovideoagent/review/blind_fidelity.py)进行遮挡字幕和恢复字幕两轮复核。教师可通过 [LangGraph 复核入口](scripts/review_lesson.py)接受指定版本或提出退修。
 
 [系统架构](docs/ARCHITECTURE_HARNESS.md#从哪里开始读代码)按一次制片的执行顺序串起这四个智能体，说明它们怎样传递证据、分镜和审核结果。
 

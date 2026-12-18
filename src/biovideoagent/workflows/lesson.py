@@ -2,6 +2,7 @@
 import json
 import re
 import traceback
+from functools import cached_property
 from pathlib import Path
 
 import requests
@@ -44,6 +45,12 @@ class LessonRun:
         self.morphology_report = {}
         self.future_generated_scenes = 0
         self.diagram_registry_path = self.root / "diagram_registry.json"
+
+    @cached_property
+    def renderers(self):
+        """Discover installed renderers once per lesson, including on a fresh resume."""
+        from ..harness.archetypes import ArchetypeRegistry
+        return ArchetypeRegistry()
 
     @property
     def approved_entity_anchors(self):
@@ -118,8 +125,7 @@ class LessonRun:
 
     def plan_renderer_evidence(self, context):
         board = context["current_proposal"]
-        from ..harness.archetypes import ArchetypeRegistry
-        registered=ArchetypeRegistry().plugins
+        registered = self.renderers.plugins
         legacy=[shot for shot in board["scenes"] if shot.get("archetype") not in registered]
         if not legacy:
             return context
@@ -201,19 +207,23 @@ class LessonRun:
             stage = "planning"
             intent = freeze_visual_intent(self.root, self.task["request"], facts, self.ask, self.state.event)
             if not facts.get("claims"):
-                from ..harness.archetypes import ArchetypeRegistry
                 from ..planning.visual_limits import check_visual_intent_capabilities
-                check_visual_intent_capabilities(intent, ArchetypeRegistry().capability_manifest())
+                check_visual_intent_capabilities(intent, self.renderers.capability_manifest())
             verify(self.root, self.task["request"], facts, intent, self.ask, self.state.event, phase="intent")
             self.morphology_report = build_morphology_reference(self.root, self.task, facts, self.models, self.state.event)
             blueprint = self.morphology_report["visual_morphology_reference"]
-            storyboard = Planner(self.ask, self.state.event).run(
+            self.state.event("renderers", "SELECTED", {
+                "plugins": sorted(self.renderers.plugin_names()),
+                "manifest_sha256": digest(self.renderers.capability_manifest()),
+                "sources": {p.name: p.source_sha256 for p in self.renderers.plugins.values() if p.source_sha256},
+            })
+            storyboard = Planner(self.ask, self.state.event, registry=self.renderers).run(
                 self.root, self.task, facts, intent, blueprint
             )
             stage = "render_and_review"
             storyboard = self.active_storyboard(storyboard)
             from .production import dispatch
-            return dispatch(self, storyboard, facts)
+            return dispatch(self, storyboard, facts, registry=self.renderers)
         except EvidenceHold as error:
             issue = error.report
             outcome = {"task_state": "RESUMABLE", "release_status": issue["status"], "release_approved": False,

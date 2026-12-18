@@ -51,7 +51,7 @@ def test_registered_geometry_and_probe():
         assert "required_geometry" not in contract
         assert contract["presentation"]==dict(renderer="compiled",spanning_entities=[],simultaneous_panels=1)
     context={"current_proposal":checked}
-    assert LessonRun.plan_renderer_evidence(SimpleNamespace(),context) is context
+    assert LessonRun.plan_renderer_evidence(SimpleNamespace(renderers=ArchetypeRegistry()),context) is context
 
 
 @pytest.mark.parametrize("mode",["selective_membrane","equilibrium_exchange"])

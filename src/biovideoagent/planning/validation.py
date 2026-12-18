@@ -25,7 +25,7 @@ from .style import (
 )
 
 
-def _normalize_scene(scene, scene_id):
+def _normalize_scene(scene, scene_id, *, compiled_names=None):
     if not isinstance(scene, dict):
         return scene, []
     scene = dict(scene)
@@ -75,7 +75,7 @@ def _normalize_scene(scene, scene_id):
             and (scene.get("modality_route"),scene.get("view_mode"))!=(GENERATIVE,"natural")):
         scene.update(modality_route=GENERATIVE,view_mode="natural")
         record("modality_route","bound_to_natural_motion_plugin")
-    presentation=plugin_presentation(scene)
+    presentation = plugin_presentation(scene, compiled_names=compiled_names)
     if presentation and isinstance(contract,dict):
         if contract.get("presentation")!=presentation or "required_geometry" in contract:
             canonical=dict(contract,presentation=presentation)
@@ -261,12 +261,12 @@ def _apply_label_repairs(proposal, targets, reply):
     return updated
 
 
-def _normalize_plan(value, bounds=None, ceiling=10):
+def _normalize_plan(value, bounds=None, ceiling=10, *, compiled_names=None):
     if not isinstance(value, dict) or not isinstance(value.get("scenes"), list):
         return value, []
     scenes, changes = [], []
     for index, scene in enumerate(value["scenes"], 1):
-        normalized, records = _normalize_scene(scene, f"scene_{index:02}")
+        normalized, records = _normalize_scene(scene, f"scene_{index:02}", compiled_names=compiled_names)
         if (isinstance(normalized, dict) and normalized.get("modality_route") == DIAGRAM
                 and normalized.get("continuity_from_scene_id") is not None):
             records.append({"scene_id": f"scene_{index:02}", "field": "continuity_from_scene_id",
@@ -508,18 +508,25 @@ def compute_max_generative_scenes(budget_config, total_scenes):
                       limits["wan_i2v_limit"] - 1))
 
 
-def validate_plan(value, facts, total_duration, backend="auto", scene_max_duration=None, *, budget_config=None, duration_range=None, reviewed_fallbacks=()):
+def validate_plan(value, facts, total_duration, backend="auto", scene_max_duration=None, *,
+                  budget_config=None, duration_range=None, reviewed_fallbacks=(), registry=None):
     if scene_max_duration is None:
         shots=value.get("scenes") if isinstance(value,dict) else None
         mixed=(isinstance(shots,list) and len(shots) in SCENE_COUNTS and len(shots) >= 2 and all(isinstance(s,dict) for s in shots)
                and shots[0].get("archetype")=="natural_motion" and all(s.get("modality_route")==DIAGRAM for s in shots[1:]))
         scene_max_duration=11 if mixed else 10
-    normalized, normalizations = _normalize_plan(value, duration_range, scene_max_duration)
+    from ..harness.archetypes import ArchetypeRegistry
+    registry = registry or ArchetypeRegistry()
+    normalized, normalizations = _normalize_plan(value, duration_range, scene_max_duration,
+                                                   compiled_names=registry.compiled_plugins())
     return _validate_normalized_plan(normalized, normalizations, facts, total_duration, backend, scene_max_duration,
-                                     budget_config=budget_config, duration_range=duration_range, reviewed_fallbacks=reviewed_fallbacks)
+                                     budget_config=budget_config, duration_range=duration_range,
+                                     reviewed_fallbacks=reviewed_fallbacks, registry=registry)
 
 
-def _validate_normalized_plan(value, normalizations, facts, total_duration, backend, ceiling, require_mixed=False, *, budget_config=None, duration_range=None, reviewed_fallbacks=()):
+def _validate_normalized_plan(value, normalizations, facts, total_duration, backend, ceiling,
+                              require_mixed=False, *, registry, budget_config=None,
+                              duration_range=None, reviewed_fallbacks=()):
     errors = []
     report_board = _reporter(errors, "storyboard")
     if not isinstance(value, dict):
@@ -557,8 +564,6 @@ def _validate_normalized_plan(value, normalizations, facts, total_duration, back
             report_board("duration_capacity", len(scenes),
                          f"at least {min_possible} and at most {max_possible} seconds with these scenes, "
                          f"which must intersect the requested [{minimum}, {maximum}] seconds")
-    from ..harness.archetypes import ArchetypeRegistry
-    registry = ArchetypeRegistry()
     compiled_names = registry.compiled_plugins()
     registered = registry.plugin_names()
     known = {claim["id"] for claim in facts["claims"]}
@@ -680,7 +685,7 @@ def _validate_normalized_plan(value, normalizations, facts, total_duration, back
                     report("observable_contract.presentation", authored, "one compiled panel with no spanning entities")
                 contract = contract | {"presentation":canonical}
                 scene = scene | {"observable_contract":contract}
-            presentation, problem = diagram_presentation(scene, scoped_guide)
+            presentation, problem = diagram_presentation(scene, scoped_guide, compiled_names=compiled_names)
             if problem:
                 report("observable_contract.presentation", contract.get("presentation"), problem)
             elif presentation["simultaneous_panels"] > 1 or "presentation" in contract or presentation.get("required_geometry"):

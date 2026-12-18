@@ -62,7 +62,8 @@ from ..workflows.video_continuity import transition_problem
 class Planner:
     """Build or resume a storyboard bound to the current facts and visual evidence."""
 
-    def __init__(self, ask, event):
+    def __init__(self, ask, event, *, registry=None):
+        self.registry = registry
         self.ask = ask
         self.event = event
 
@@ -74,7 +75,7 @@ class Planner:
         storyboard_path = root / "storyboard.json"
         storyboard = load(storyboard_path)
         if storyboard is None or storyboard.get("visual_intent") != intent:
-            storyboard = plan(task, facts, self.ask, self.event, visual_intent=intent,
+            storyboard = plan(task, facts, self.ask, self.event, visual_intent=intent, registry=self.registry,
                               morphology_reference=blueprint,
                               **({"event_references": evidence} if evidence else {}))
             if task.get("require_mixed") and not any(
@@ -224,12 +225,12 @@ def _select_plugins(task, registry, intent, timing, ask):
 
 
 def plan(task, facts, ask, event=None, *, morphology_reference=(), event_references=(),
-         visual_intent=None, preflight_only=False):
+         visual_intent=None, preflight_only=False, registry=None):
     from ..harness.archetypes import ArchetypeRegistry
     from ..workflows.task import validate_route
     validate_route(task)
     intent = visual_intent or {}
-    registry = ArchetypeRegistry()
+    registry = registry or ArchetypeRegistry()
     limits = _wan_limits(task.get("budget_overrides"))
     ceiling = task.get("scene_max_duration", 10)
     require_mixed = task.get("require_mixed", False)
@@ -423,14 +424,16 @@ coherent, explain the dependency in replan_reason.""",
                     event("scene_plan_structure_repair", "APPLIED", {"attempt": attempt, "edits": reply["edits"]})
         else:
             proposal = ask("scene_plan", prompt, context)
-        normalized, normalizations = _normalize_plan(proposal, duration_range or (task["duration"], task["duration"]), ceiling)
+        normalized, normalizations = _normalize_plan(
+            proposal, duration_range or (task["duration"], task["duration"]), ceiling,
+            compiled_names=registry.compiled_plugins())
         proposal_hash = digest(normalized)
         if normalizations and event:
             event("scene_plan", "NORMALIZED", {"attempt": attempt, "normalizations": normalizations})
         try:
             storyboard = _validate_normalized_plan(normalized, normalizations, facts, task["duration"],
                                                   task["backend"], ceiling, require_mixed=require_mixed, budget_config=limits,
-                                                  duration_range=duration_range)
+                                                  duration_range=duration_range, registry=registry)
             unknown = [dict(scene_id=shot["scene_id"],field="archetype",got=shot.get("archetype"),
                             expected=f"one of {sorted(chosen)}")
                        for shot in storyboard["scenes"] if shot.get("archetype") not in chosen]
@@ -520,7 +523,7 @@ coherent, explain the dependency in replan_reason.""",
                     if intent else "")
         raw_audit = ask("scene_plan_review", audit_prompt + fidelity, audit_context)
         audit = _grade_plan_audit(raw_audit)
-        conflicts = renderer_measurement_conflicts(storyboard)
+        conflicts = renderer_measurement_conflicts(storyboard, compiled_names=registry.compiled_plugins())
         if conflicts:
             audit["decision"] = "REVISE"
             audit["blocker_issues"].extend(conflicts)

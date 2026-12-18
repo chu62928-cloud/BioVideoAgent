@@ -41,20 +41,22 @@ CUSTOM_GEOMETRY = {
 }
 
 
-def plugin_presentation(scene):
+def plugin_presentation(scene, *, compiled_names=None):
     name=scene.get("archetype")
     if name=="natural_motion" or scene.get("modality_route")=="GENERATIVE_VISUAL":
         renderer="generative"
     else:
-        from ..harness.archetypes import ArchetypeRegistry
-        if not isinstance(name,str) or name not in ArchetypeRegistry().compiled_plugins():
+        if compiled_names is None:
+            from ..harness.archetypes import ArchetypeRegistry
+            compiled_names = ArchetypeRegistry().compiled_plugins()
+        if not isinstance(name, str) or name not in compiled_names:
             return None
         renderer="compiled"
     return dict(simultaneous_panels=1,renderer=renderer,spanning_entities=[])
 
 
-def diagram_presentation(scene, guide=None):
-    canonical=plugin_presentation(scene)
+def diagram_presentation(scene, guide=None, *, compiled_names=None):
+    canonical = plugin_presentation(scene, compiled_names=compiled_names)
     if canonical:
         return canonical,None
     contract = scene.get("observable_contract") or {}

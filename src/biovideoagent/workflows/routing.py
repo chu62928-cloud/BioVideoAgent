@@ -223,7 +223,7 @@ def try_generated_replacements(lesson, board, facts, blueprint):
                 validated = validate_plan(candidate, facts, lesson.task["duration"], lesson.task["backend"],
                                           lesson.task.get("scene_max_duration"),
                                           budget_config=lesson.task.get("budget_overrides"),
-                                          duration_range=board.get("duration_range"),
+                                          duration_range=board.get("duration_range"), registry=lesson.renderers,
                                           reviewed_fallbacks={s["scene_id"] for s in candidate["scenes"]
                                                              if s.get("renderer_fallback")})
                 candidate["scenes"][index] = attach_events(validated["scenes"][index], scene.get("verified_events", [])) | {"renderer_fallback": replacement["renderer_fallback"]}

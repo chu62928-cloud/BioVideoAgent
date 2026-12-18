@@ -25,7 +25,10 @@ from ..harness.context import HANDOFF_RULES, previous_scene_handoff, scene_timin
 
 
 class LessonServices:
-    def __init__(self, lesson, facts):
+    sprite_requires_node = True
+
+    def __init__(self, lesson, facts, *, registry=None):
+        self.registry = registry or ArchetypeRegistry()
         self.lesson = lesson
         self.root = lesson.root
         self.facts = facts
@@ -71,7 +74,8 @@ class LessonServices:
                                                     raw,probe(raw)["duration"],folder)
         if movie is None:
             raise ValueError("Overlay failed measured layout")
-        report = l0_check(movie,raw,scene["duration"],geometry,canvas)
+        report = l0_check(movie, raw, scene["duration"], geometry, canvas,
+                          registered_audit=plugin.audit_l0 if plugin else None)
         if isinstance(code, RasterScene) and code.registry.get("archetype") == "spatial_gradient":
             from ..review.time_claims import apply_time_claims
             apply_time_claims(report, scene, code.registry["ir"])
@@ -79,7 +83,7 @@ class LessonServices:
         return movie,report
 
     def review(self, state, candidate):
-        reviewer = Reviewer(self.lesson.models, self.root, self.facts, self.lesson.morphology_report)
+        reviewer = Reviewer(self.lesson.models, self.root, self.facts, self.lesson.morphology_report, registry=self.registry)
         return reviewer.run(state, candidate)
 
     def revise(self,state,reason,conflicts,manifest):
@@ -135,10 +139,11 @@ class LessonServices:
     def validate_board(self,board):
         validate_board_routes(self.lesson.task, board)
         if blockers := storyboard_visual_intent_blockers(
-                board, board.get("visual_intent", {}), ArchetypeRegistry().capability_manifest()):
+                board, board.get("visual_intent", {}), self.registry.capability_manifest()):
             raise ValueError(" ".join(blockers))
         validate_plan(board,self.facts,self.lesson.task["duration"],self.lesson.task["backend"],
-                      self.lesson.task.get("scene_max_duration"),budget_config=self.lesson.task.get("budget_overrides"))
+                      self.lesson.task.get("scene_max_duration"),budget_config=self.lesson.task.get("budget_overrides"),
+                      registry=self.registry)
 
         self.check_science(board)
 
@@ -199,8 +204,8 @@ def review_lesson_fidelity(lesson, facts, movie, *, scenes=None):
     return report
 
 
-def dispatch(lesson,board,facts):
-    registry = ArchetypeRegistry()
+def dispatch(lesson, board, facts, *, registry=None):
+    registry = registry or ArchetypeRegistry()
     root = lesson.root
     if blockers := storyboard_visual_intent_blockers(
             board, board.get("visual_intent", {}), registry.capability_manifest()):
@@ -220,7 +225,7 @@ def dispatch(lesson,board,facts):
     validate_board_routes(lesson.task, board)
     from .preflight import preflight_env_check
     preflight_env_check(root, lesson.task)
-    services = LessonServices(lesson,facts)
+    services = LessonServices(lesson, facts, registry=registry)
     if "visual_intent" in board:
         services.check_science(board)
     package = Path(__file__).resolve().parents[1]

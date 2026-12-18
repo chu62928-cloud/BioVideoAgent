@@ -109,6 +109,9 @@ class LessonHarnessRunner:
                                (status,reason,sid))
         self.ledger.db.commit()
 
+    def can_review(self, sid):
+        return self.producer.models.ledger.remaining("qwen", sid, "l1_review") > 0
+
     def invoke(self, sid, name, args):
         return self.executor.invoke(sid, name, args)
 
@@ -165,6 +168,8 @@ class LessonHarnessRunner:
                     sid = scene["scene_id"]
                     status = self.ledger.scene(sid)["status"]
                     if status in {"PENDING_L1_REVIEW","RENDERED_L0_PASS"}:
+                        if not self.can_review(sid):
+                            continue
                         self.invoke(sid,"request_l1_review",{"scene_id":sid})
                     if self.ledger.scene(sid)["status"] not in TERMINAL:
                         self.producer.run(self,sid)

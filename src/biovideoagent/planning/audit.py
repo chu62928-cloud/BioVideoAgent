@@ -4,14 +4,14 @@ from .constraints import PlanStructureError
 from .guidance import DIAGRAM, GENERATIVE, SCENE_COUNTS
 
 
-def renderer_measurement_conflicts(board):
+def renderer_measurement_conflicts(board, *, compiled_names=None):
     blockers = []
     for scene in board["scenes"]:
         contract = scene.get("observable_contract", {})
         required = [r["id"] for r in contract.get("relations", []) if r["kind"] in {"contact", "separation"}]
         if not required:
             continue
-        presentation, _ = diagram_presentation(scene)
+        presentation, _ = diagram_presentation(scene, compiled_names=compiled_names)
         if scene["modality_route"] == GENERATIVE or presentation.get("renderer") == "freeform":
             blockers.append(f"{scene['scene_id']}: {', '.join(required)} requires bound painted contours. "
                             "This renderer cannot measure them. Keep required relations on a measurable "

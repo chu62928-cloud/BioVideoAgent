@@ -1,6 +1,7 @@
 """Tool-driven research for a lesson, with durable actions and independent fact review."""
 import re
 
+from ..harness.tool_registry import RESEARCH_TOOLS, research_tools
 from ..models.research_protocol import action_issues
 from ..models.research_outputs import draft_facts, review_facts
 from ..models.structured import OutputError, repair_context
@@ -15,9 +16,6 @@ from ..retrieval.textbook_discovery import SOURCE_ERRORS, STOP_WORDS
 from ..retrieval.sources import (ENCYCLOPEDIA, LITERATURE, TEXTBOOK, _bind, _requested_scope,
                           _retrieve, _select_passages, _source_index, _support_texts)
 from ..workflows.artifacts import load, save
-
-TOOLS = {"search_textbook": TEXTBOOK, "search_encyclopedia": ENCYCLOPEDIA,
-         "search_literature": LITERATURE, "search_within_evidence": None}
 
 
 def bind_claims(proposal, passages):
@@ -224,7 +222,7 @@ class Researcher:
             textbook_checked = any(s["args"]["tool"] == "search_textbook" and
                                    (s.get("textbook_attempted") or "sources" in s)
                                    for s in state["steps"])
-            available = TOOLS.keys()-blocked
+            available = RESEARCH_TOOLS.keys() - blocked
             if not textbook_checked:
                 available = {"search_textbook"}
             elif state["accepted"] and not state.get("core_evidence_gaps"):
@@ -236,6 +234,11 @@ class Researcher:
                 context["lookup_state"] = lookup_state(state["steps"], state["gap"], textbook_checked)
             if guard:
                 context = eligible_context(context)
+            allowed = tuple(research_tools(context))
+            if not allowed:
+                event("research_action", "EXHAUSTED", {"round": index, "blocked": sorted(blocked)})
+                break
+            context["tools"] = list(allowed)
             priority = CONDITIONAL_PRIORITY if settings.conditional else TEXTBOOK_PRIORITY
             call = ask("research_action", CHOOSE + priority, context)
             errors = action_issues(call, context)
@@ -261,7 +264,7 @@ class Researcher:
                 if settings.validate_actions and errors:
                     step["format_repair"] = repair_context(call, errors)
                     raise OutputError(errors)
-                if duplicate or not isinstance(tool, str) or tool not in context["tools"] or not query or len(query) > 240:
+                if duplicate or not isinstance(tool, str) or tool not in allowed or not query or len(query) > 240:
                     raise ValueError("Provide a new tool/query combination")
                 tools = ResearchTools(retriever, root, request, sources, ask, event, index, gap, step)
                 dispatch = getattr(tools, tool)

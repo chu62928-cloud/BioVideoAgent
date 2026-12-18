@@ -1,8 +1,37 @@
-"""Single source of truth for producer tool parameters and return schemas."""
+"""Role-specific tool contracts and their state-dependent availability."""
 
 from jsonschema.validators import validator_for
 
 from ..models.structured import OutputError, schema_issues
+
+
+RESEARCH_TOOLS = {
+    'search_textbook': 'Search an authoritative textbook for teaching mechanisms.',
+    'search_literature': 'Search physiology or reviews for a specific remaining gap.',
+    'search_encyclopedia': 'Search for an introductory explanation.',
+    'search_within_evidence': 'Find relevant passages in a downloaded source by ID.',
+}
+SCOPE = {'type': 'object', 'additionalProperties': False, 'properties': {
+    key: {'type': 'array', 'items': {'type': 'string', 'minLength': 1}}
+    for key in ('given_conditions', 'requested_events', 'endpoint')}}
+
+
+def research_parameters(name, downloaded):
+    props = {'query': {'type': 'string', 'minLength': 1, 'maxLength': 240, 'pattern': r'\S'},
+             'lesson_scope': SCOPE}
+    required = ['query']
+    if name == 'search_within_evidence':
+        props['evidence_id'] = {'type': 'string', 'enum': sorted(downloaded)}
+        required.append('evidence_id')
+    return {'type': 'object', 'properties': props, 'required': required, 'additionalProperties': False}
+
+
+def research_tools(context):
+    """Only expose actions that can be bound to this round's evidence."""
+    return {name: {"description": RESEARCH_TOOLS[name],
+                   "parameters": research_parameters(name, context["downloaded"])}
+            for name in context["tools"] if name in RESEARCH_TOOLS
+            and (name != "search_within_evidence" or context["downloaded"])}
 
 
 def schema(**fields):
@@ -100,6 +129,18 @@ TOOL_SCHEMAS = {
     name: {"parameters": params, "returns": {"anyOf": [RESULTS[name], ERROR_RESULT]}}
     for name, params in PARAMETERS.items()
 }
+
+
+def scene_tool_blocks(draft, candidate, *, requires_node):
+    """Cheap prerequisites shared by the producer prompt and locked dispatch."""
+    blocked = {}
+    if not draft.get("archetype"):
+        blocked["render_and_check_l0"] = "NO_DRAFT_SAVED: call update_scene_spec first."
+    if not candidate.get("l0_passed"):
+        blocked["request_l1_review"] = "L0_OR_ARTIFACT_REQUIRED"
+    if requires_node and not draft.get("spec", {}).get("nodes"):
+        blocked["manage_sprite"] = "NO_DRAFT_ENTITY: save a draft with nodes first."
+    return blocked
 
 
 def _validator(schema):

@@ -7,7 +7,7 @@ from ..rendering.plugins.flow_chain import LayoutConflict
 from ..state import digest
 from .context import previous_scene_handoff, producer_scene_view, state_time_anchors
 from .draft_validation import _check_label_timing, validate_draft
-from .tool_registry import ENVELOPE_KEYS, TOOL_SCHEMAS
+from .tool_registry import ENVELOPE_KEYS, TOOL_SCHEMAS, scene_tool_blocks
 
 DRAFT_TO_RENDER = (
     "Draft validated and saved (unrendered). Call render_and_check_l0 next to render and evaluate this draft; "
@@ -31,6 +31,18 @@ class SceneTools:
     def __init__(self,runner):
         self.runner = runner
         self.ledger = runner.ledger
+
+    @property
+    def requires_node(self):
+        return getattr(self.runner.services, "sprite_requires_node", False)
+
+    def available(self, state):
+        blocked = scene_tool_blocks(state["draft"], state["candidate"], requires_node=self.requires_node)
+        if state["current_build_fingerprint"] in state["rejected"]:
+            blocked["render_and_check_l0"] = "NO_OP_IDENTICAL_TO_REJECTED_CANDIDATE"
+        # The loop requests review automatically. A decided verdict is read-only on replay.
+        return {name: spec for name, spec in self.schemas.items()
+                if name not in blocked and name != "request_l1_review"}
 
     def execute(self,sid,name,args):
         if name not in self.schemas:
@@ -139,9 +151,6 @@ class SceneTools:
                     "report":json.loads(current["l0_report_json"])}
         state = self.runner.inspect(sid,full=True)
         draft = state["draft"]
-        if not draft or "archetype" not in draft:
-            declared = state["contract"].get("archetype")
-            return {"ok":False,"error":f"NO_DRAFT_SAVED: call update_scene_spec first for archetype {declared!r}."}
         plugin = self.runner.registry.plugins[draft["archetype"]]
         if draft["archetype"] in self.runner.registry.compiled_plugins():
             errors = _check_label_timing(draft["spec"], state["contract"])

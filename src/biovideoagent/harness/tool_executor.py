@@ -6,7 +6,7 @@ from jsonschema import ValidationError
 
 from ..state import digest
 from ..models.structured import OutputError, repair_context
-from .tool_registry import validate_call, validate_result
+from .tool_registry import scene_tool_blocks, validate_call, validate_result
 
 
 class ToolExecutor:
@@ -26,6 +26,11 @@ class ToolExecutor:
                         "format_repair": repair_context({"tool": name, "arguments": args}, error.issues)}
             except (KeyError, TypeError, ValidationError, ValueError) as error:
                 return {"ok": False, "error": str(error)}
+            blocked = scene_tool_blocks(json.loads(self.ledger.scene(sid)["draft"]),
+                                        self.ledger.candidate(sid),
+                                        requires_node=getattr(self.tools, "requires_node", False))
+            if name in blocked:
+                return {"ok": False, "error": blocked[name]}
             key = digest([sid, name, args, self.runner.state_key(sid)])
             db = self.ledger.db
             prior = db.execute("SELECT * FROM tool_invocations WHERE idempotency_key=?", (key,)).fetchone()

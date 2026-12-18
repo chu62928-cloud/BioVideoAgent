@@ -20,7 +20,8 @@ from ..workflows.artifacts import load, save
 class Reviewer:
     """Check a candidate against the scene contract without scheduling repairs."""
 
-    def __init__(self, models, root, facts, morphology_report):
+    def __init__(self, models, root, facts, morphology_report, *, registry=None):
+        self.registry = registry
         self.models = models
         self.root = root
         self.facts = facts
@@ -48,7 +49,7 @@ class Reviewer:
                     windows.append(dict(id=event.get("id"),start_s=round(start*scene["duration"],3),
                                         end_s=round(end*scene["duration"],3)))
             measured=review_seconds(measured,scene["duration"]) | {"scheduled_windows_seconds":windows}
-        plugin = ArchetypeRegistry().plugins.get(scene.get("archetype"))
+        plugin = (self.registry or ArchetypeRegistry()).plugins.get(scene.get("archetype"))
         supplement = {"visual_conventions": plugin.visual_conventions if plugin else "",
                       "decoded_event_measurements": measured}
         layout_ids = set()
