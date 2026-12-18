@@ -5,6 +5,7 @@ import json
 from jsonschema import ValidationError
 
 from ..state import digest
+from ..models.structured import OutputError, repair_context
 from .tool_registry import validate_call, validate_result
 
 
@@ -20,6 +21,9 @@ class ToolExecutor:
         with self.ledger.lock:
             try:
                 validate_call(sid, name, args)
+            except OutputError as error:
+                return {"ok": False, "error": str(error),
+                        "format_repair": repair_context({"tool": name, "arguments": args}, error.issues)}
             except (KeyError, TypeError, ValidationError, ValueError) as error:
                 return {"ok": False, "error": str(error)}
             key = digest([sid, name, args, self.runner.state_key(sid)])

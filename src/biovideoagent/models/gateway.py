@@ -8,6 +8,8 @@ import time
 from pathlib import Path
 
 from .providers import parse_json
+from .structured import REPAIR, OutputError, checked_call, decode_object
+from .review_outputs import PlanReview, review_validator, vision_contract
 from ..state import digest
 from biovideoagent.models.clients.transport import http_status, retry_transport
 from ..workflows.artifacts import load, save
@@ -248,9 +250,10 @@ class PhaseModels:
         if options:
             identity = digest([purpose, options, os.getenv("DEEPSEEK_MODEL"), os.getenv("DEEPSEEK_THINKING")])
             prompt = json.dumps(options, ensure_ascii=False)
-        cached = self.root / f"text_{identity}.json"
-        if cached.exists():
-            return load(cached)
+        # Responses with downstream-only checks are never reusable merely because
+        # they parsed. Their owners persist verified artifacts (facts, intent, board).
+        cache_key = digest(["checked-v1", purpose, identity, os.getenv("DEEPSEEK_MODEL"),
+                            os.getenv("DEEPSEEK_THINKING")])
         def send(call_id):
             os.environ["CODE2VIDEO_AUDIT_DIR"] = str(self.root / "deepseek_raw")
             os.environ["CODE2VIDEO_STAGE"] = "v6_" + purpose
@@ -278,39 +281,39 @@ class PhaseModels:
         metadata = {"prompt_sha256": identity}
         if architect_model:
             metadata.update(architect_model=architect_model, requested_architect_model=architect_model)
-        raw = self.ledger.call("deepseek", purpose, scene, metadata, send)
+
+        def request(feedback):
+            nonlocal prompt
+            if feedback is not None:
+                correction = "\n" + REPAIR + "\nRepair data:\n" + json.dumps(feedback, ensure_ascii=False)
+                if options:
+                    options["messages"].append({"role": "user", "content": correction})
+                    prompt = json.dumps(options, ensure_ascii=False)
+                else:
+                    prompt += correction
+                metadata.update(prompt_sha256=digest(prompt), format_retry=True)
+            if "format_repair" in context:
+                metadata["format_retry"] = True
+            return self.ledger.call("deepseek", purpose, scene, metadata, send)
+
         if purpose == "scene_plan_review":
-            for attempt in range(2):
-                try:
-                    # A second verdict or trailing commentary makes approval ambiguous.
-                    value = json.loads(raw.strip().removeprefix("```json").removesuffix("```").strip())
-                    if not isinstance(value, dict) or value.get("decision") not in ("PASS", "REVISE"):
-                        raise ValueError("Missing storyboard review decision")
-                    issues = value.get("blocker_issues", value.get("issues"))
-                    if not isinstance(issues, list) or not all(isinstance(i, str) and i.strip() for i in issues):
-                        raise ValueError("Missing storyboard review findings")
-                    save(cached, value)
-                    return value
-                except (TypeError, ValueError) as error:
-                    if attempt:
-                        raise ValueError("Storyboard reviewer failed to return one valid verdict after retry") from error
-                    correction = "\nReassess the unchanged storyboard. Return exactly one JSON verdict with decision, blocker_issues and minor_notes. No second object or trailing prose."
-                    if options:
-                        options["messages"][0]["content"] += correction
-                        prompt = json.dumps(options, ensure_ascii=False)
-                    else:
-                        prompt += correction
-                    raw = self.ledger.call("deepseek", purpose, scene, {"prompt_sha256": digest(prompt)}, send)
+            try:
+                return checked_call(request, review_validator(PlanReview), attempts=2,
+                                    cache=self.root / f"text_{cache_key}.json")
+            except OutputError as error:
+                raise ValueError(f"Expected one valid verdict after retry: {error}") from error
+
+        raw = request(None)
+        if purpose.startswith("diagram_"):
+            return decode_diagram_response(raw)
         try:
-            value = decode_diagram_response(raw) if purpose.startswith("diagram_") else parse_json(raw)
-            if not isinstance(value, dict):
-                raise ValueError("Expected a JSON object")
-        except (ValueError, TypeError):
-            if purpose.startswith("diagram_"):
+            return decode_object(raw)
+        except OutputError:
+            if purpose in {"science_intent", "science_storyboard", "fact_sheet", "fact_review",
+                           "non_negotiable_visual_events"}:
                 raise
+            # Existing agent loops handle missing fields within their own action budget.
             return {}
-        save(cached, value)
-        return value
 
     def vision(self, purpose, prompt, image, scene, *, references=(), system_prompt=None):
         from openai import OpenAI
@@ -325,11 +328,8 @@ class PhaseModels:
             identity = digest({"request": identity, "system": system_prompt})
         if references:
             identity = digest({"request": identity, "ordered_references": [digest(path) for path in references]})
-        cached = self.root / f"vision_{identity}.json"
-        if purpose in {"sprite_review","l1_review"}:
-            cached = self.root / f"vision_review_v2_{identity}.json"
-        if cached.exists():
-            return load(cached)
+        contract = vision_contract(purpose, prompt)
+        original = prompt
         def send(call_id):
             audit = json.dumps({"system": system_prompt, "user": prompt}, ensure_ascii=False) if system_prompt else prompt
             (self.root / f"{call_id}_prompt.txt").write_text(audit, encoding="utf-8")
@@ -376,47 +376,22 @@ class PhaseModels:
                 raise ValueError("Expected a structured image review")
             return value
 
-        reviewed = purpose in {"sprite_review", "l1_review", "keyframe_review"}
-        format_error = ""
-        attempts = 3 if purpose == "l1_review" else 2 if reviewed else 1
-        for attempt in range(attempts):
-            if attempt:
-                prompt += "\nCorrect the response fields: " + format_error + ". Return ONLY one valid JSON object matching the required schema, with no prose or markdown fences."
-            raw = self.ledger.call("qwen", purpose, scene, {"requested_model": model, **thinking,
-                "request_sha256": identity if not attempt else digest([identity,prompt]), "format_retry": bool(attempt),
+
+        def request(feedback):
+            nonlocal prompt
+            if feedback is not None:
+                prompt = original + "\n" + REPAIR + "\nRepair data:\n" + json.dumps(feedback, ensure_ascii=False)
+            return self.ledger.call("qwen", purpose, scene, {"requested_model": model, **thinking,
+                "request_sha256": identity if feedback is None else digest([identity, prompt]),
+                "format_retry": feedback is not None,
                 "reference_sha256": [digest(path) for path in references]}, send)
-            try:
-                value = decode(raw)
-                if purpose == "keyframe_review":
-                    flags=("morphology_pass","initial_state_pass","no_embedded_text_pass","spatial_topology_pass")
-                    if any(type(value.get(k)) is not bool for k in flags):
-                        raise ValueError("Return boolean keyframe review fields: "+", ".join(flags))
-                if purpose == "sprite_review":
-                    if type(value.get("approved")) is not bool or not isinstance(value.get("reason"),str):
-                        raise ValueError("Missing sprite review decision or reason")
-                if purpose == "l1_review":
-                    flags = ("morphology_pass","mechanism_pass",
-                             "visual_clarity_pass" if "visual_clarity_pass" in prompt else "no_embedded_text_pass")
-                    invalid=[key for key in flags if type(value.get(key,value.get("return_"+key))) is not bool]
-                    if value.get("verdict") not in ("PASS","UNCERTAIN","REVISE"):
-                        invalid.append("verdict")
-                    if not isinstance(value.get("findings"),list):
-                        invalid.append("findings")
-                    if "actionable_fix" not in value:
-                        invalid.append("actionable_fix")
-                    if invalid:
-                        raise ValueError("Missing or invalid fields: "+", ".join(invalid))
-                break
-            except ValueError as error:
-                format_error = str(error)
-                if attempt+1 == attempts:
-                    raise
-        if purpose == "cut_continuity":
-            from ..workflows.video_continuity import verdict
-            if verdict(value) == "UNMEASURED" or not value.get("frame_tags"):
-                return value
-        save(cached, value)
-        return value
+
+        if contract is None:
+            return decode(request(None))
+
+        return checked_call(request, review_validator(contract),
+                            attempts=3 if purpose == "l1_review" else 2,
+                            cache=self.root / f"vision_checked_{identity}.json")
 
 
 def _require(names):

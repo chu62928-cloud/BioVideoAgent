@@ -2,6 +2,8 @@
 
 from jsonschema.validators import validator_for
 
+from ..models.structured import OutputError, schema_issues
+
 
 def schema(**fields):
     return {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
@@ -114,7 +116,9 @@ _OUTPUT = {name: _validator(item["returns"]) for name, item in TOOL_SCHEMAS.item
 def validate_call(scene_id, name, arguments):
     if not isinstance(name, str) or name not in _INPUT:
         raise ValueError(f"Unknown scene tool: {name}")
-    _INPUT[name].validate(arguments)
+    errors = schema_issues(_INPUT[name], arguments, ("arguments",))
+    if errors:
+        raise OutputError(errors)
     if arguments.get("scene_id", scene_id) != scene_id:
         raise ValueError("Tool scoped to current scene")
 

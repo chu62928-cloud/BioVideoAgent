@@ -1,8 +1,12 @@
 """Freeze required on-screen events before consulting any renderer."""
 import re
 from pathlib import Path
+from typing import Annotated
+
+from pydantic import BaseModel, Field
 
 from ..state import digest
+from ..models.structured import OutputError, ask_checked, model_issues, problem
 from ..workflows.artifacts import load, save
 from ..harness.visual_limits import conflicting_kinematics, explicit_extra_sprite
 
@@ -63,34 +67,46 @@ def textbook_excerpts(facts):
     return excerpts
 
 
+class VisualEvent(BaseModel):
+    event_id: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
+    subject_or_action: str = Field(pattern=r"\S")
+    visual_requirement: str = Field(pattern=r"\S")
+    required_capabilities: list[str] = Field(default_factory=list)
+
+
+class VisualIntent(BaseModel):
+    non_negotiable_visual_events: list[VisualEvent]
+    omittable_details: list[Annotated[str, Field(pattern=r"\S")]]
+
+
 def _intent(reply, known, *, request=None):
-    if not isinstance(reply, dict):
-        raise ValueError("Expected an object with visual events and omittable details")
-    events = reply.get("non_negotiable_visual_events")
-    details = reply.get("omittable_details")
-    if not isinstance(events, list) or not isinstance(details, list) or any(
-            not isinstance(x, str) or not x.strip() for x in details):
-        raise ValueError("Expected arrays non_negotiable_visual_events and omittable_details")
-    required = ("event_id", "subject_or_action", "visual_requirement")
+    errors = model_issues(VisualIntent, reply)
+    if errors:
+        raise OutputError(errors)
     normalized, ids = [], set()
-    for event in events:
-        if not isinstance(event, dict) or any(not isinstance(event.get(k), str) or not event[k].strip() for k in required):
-            raise ValueError("Each event needs event_id, subject_or_action and visual_requirement")
+    for i, event in enumerate(reply["non_negotiable_visual_events"]):
+        path = ("non_negotiable_visual_events", i)
         key = event["event_id"]
-        if not re.fullmatch(r"[a-z][a-z0-9_]*", key) or key in ids:
-            raise ValueError("Event IDs must be unique snake_case")
+        if key in ids:
+            errors.append(problem((*path, "event_id"), "Event IDs must be unique", key))
+        ids.add(key)
         capabilities = event.get("required_capabilities", [])
-        if not isinstance(capabilities, list) or any(not isinstance(x, str) or x not in known for x in capabilities):
-            raise ValueError("Event capabilities must be entries in known_visual_requirements")
+        for j, capability in enumerate(capabilities):
+            if capability not in known:
+                errors.append(problem((*path, "required_capabilities", j),
+                                      "Select from known_visual_requirements", capability))
         requirement = event["visual_requirement"]
         if _OMISSION.search(requirement):
-            raise ValueError("A required visual event needs positive on-screen wording")
+            errors.append(problem((*path, "visual_requirement"), "Use positive on-screen wording", requirement))
         if request is not None and _UNIT_CADENCE.search(requirement) and not _UNIT_CADENCE.search(request):
-            raise ValueError("Preserve the requested visible growth. Require a per-unit cadence only "
-                             "when the original request explicitly calls for it.")
-        ids.add(key)
-        normalized.append({k: event[k].strip() for k in required} | {"required_capabilities": sorted(set(capabilities))})
-    return {"non_negotiable_visual_events": normalized, "omittable_details": details}
+            errors.append(problem((*path, "visual_requirement"), "Preserve the requested visible growth. "
+                                  "Require a per-unit cadence only when explicitly requested.", requirement))
+        normalized.append({"event_id": key, "subject_or_action": event["subject_or_action"].strip(),
+                           "visual_requirement": requirement.strip(),
+                           "required_capabilities": sorted(set(capabilities))})
+    if errors:
+        raise OutputError(errors)
+    return {"non_negotiable_visual_events": normalized, "omittable_details": reply["omittable_details"]}
 
 
 def freeze_visual_intent(root, request, facts, ask, record=None):
@@ -107,18 +123,15 @@ def freeze_visual_intent(root, request, facts, ask, record=None):
 
     context = {"user_prompt": request, "evidence_excerpts": evidence,
                "known_visual_requirements": sorted(VISUAL_CAPABILITIES)}
-    prompt = INTENT_PROMPT
-    for _ in range(2):
-        try:
-            intent = _intent(ask("non_negotiable_visual_events", prompt, context), VISUAL_CAPABILITIES, request=request)
-        except ValueError as error:
-            prompt = INTENT_PROMPT + "\nCorrect the format: " + str(error)
-        else:
-            save(path, intent | {"input_sha256": binding})
-            if record:
-                record("non_negotiable_visual_events", "FROZEN", intent)
-            return intent
-    raise ValueError("Could not validate the pre-planning visual intent")
+
+    def check(value, feedback):
+        return _intent(value, VISUAL_CAPABILITIES, request=request)
+
+    intent = ask_checked(ask, "non_negotiable_visual_events", INTENT_PROMPT, context, check)
+    save(path, intent | {"input_sha256": binding})
+    if record:
+        record("non_negotiable_visual_events", "FROZEN", intent)
+    return intent
 
 
 def unsupported_events(intent, manifest):

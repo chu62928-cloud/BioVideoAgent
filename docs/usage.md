@@ -118,7 +118,7 @@ biovideoagent --output outputs/food-chain --resume
 ```
 
 - `EVIDENCE_REVIEW_REQUIRED` 表示教材摘录未支持当前事件或分镜。按报告中的事件编号查找超出来源的范围、因果或顺序，修改教学要求或补充材料后新建任务。
-- `EVIDENCE_FORMAT_REQUIRED` 表示检查表或核验回包缺项、引用错位。检查原始回包和状态编号。
+- `EVIDENCE_FORMAT_REQUIRED` 表示检查表或审核回复仍有格式或引用错误。在 `result.json` 的 `failure.issues` 查看字段路径和原因，例如 `checks[0].scope`。续跑时，未通过的科学审核会重新请求模型并计入预算。
 - `EVIDENCE_UNMEASURED` 表示服务或预算中断了核验。检查调用记录和额度，恢复服务后续跑。
 - 如果显示 `AMBIGUOUS_SUBMISSION`，先核对服务端任务记录，确认原请求是否已提交成功，避免重复计费。
 - `CUT_REVIEW_REQUIRED` 表示需要检查相邻镜头的衔接。对照前一镜末帧和下一镜首帧，检查对象、位置与状态。

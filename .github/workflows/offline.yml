@@ -45,7 +45,7 @@ jobs:
           python -m pytest -q \
             tests/core/test_examples.py tests/core/test_imports.py tests/harness/ \
             tests/evals/test_lesson_preview.py tests/workflow/test_agent_boundaries.py \
-            tests/review/test_science_review.py tests/review/test_blind_sampling.py \
+            tests/review/test_science_review.py tests/review/test_structured_outputs.py tests/review/test_blind_sampling.py \
             tests/evals/test_paired_review.py tests/review/test_teacher_referral.py \
             tests/web/test_web_demo.py tests/web/test_web_api.py \
             tests/review/test_review_cli.py

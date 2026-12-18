@@ -72,3 +72,13 @@ def test_same_request_with_a_changed_contract_is_a_new_call(runner):
     runner.ledger.sync({"scene_id": "s1", "duration": 8})
     assert executor.invoke("s1", "manage_sprite", args) != first
     assert len(calls) == 2
+
+
+def test_argument_errors_are_reported_together_before_execution(runner):
+    executor = ToolExecutor(runner, SimpleNamespace(execute=lambda *_: pytest.fail("unexpected tool call")))
+    bad = {"scene_id": "s1", "mode": []}
+    reply = executor.invoke("s1", "manage_sprite", bad)
+    assert reply["format_repair"]["previous_output"]["arguments"] == bad
+    paths = {e["path"] for e in reply["format_repair"]["errors"]}
+    assert {"arguments.mode", "arguments.entity_id"} <= paths
+    assert runner.ledger.db.execute("SELECT COUNT(*) FROM tool_invocations").fetchone()[0] == 0

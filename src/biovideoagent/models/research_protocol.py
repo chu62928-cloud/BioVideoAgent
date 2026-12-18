@@ -2,6 +2,8 @@
 import json
 from jsonschema import Draft202012Validator
 
+from .structured import problem, schema_issues
+
 from ..prompts.composition import RESEARCH, layout, messages, role_for, research_settings, action_messages
 from ..prompts.research import TEXTBOOK_PRIORITY, CONDITIONAL_PRIORITY
 
@@ -32,11 +34,18 @@ def available(context):
             (name != 'search_within_evidence' or context['downloaded'])]
 
 
+def action_issues(action, context):
+    tools = available(context)
+    if not isinstance(action, dict) or action.get("tool") not in tools:
+        return [problem(("tool",), "Choose from " + ", ".join(tools),
+                        action.get("tool") if isinstance(action, dict) else None)]
+    args = {k: v for k, v in action.items() if k != "tool"}
+    spec = parameters(action["tool"], context["downloaded"])
+    return schema_issues(Draft202012Validator(spec), args)
+
+
 def valid_action(action, context):
-    if not isinstance(action, dict) or action.get('tool') not in available(context):
-        return False
-    args = {k: v for k, v in action.items() if k != 'tool'}
-    return Draft202012Validator(parameters(action['tool'], context['downloaded'])).is_valid(args)
+    return not action_issues(action, context)
 
 
 def request_options(purpose, instruction, context):

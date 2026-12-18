@@ -91,7 +91,7 @@ class SceneProducerAgent:
             elif name == "inspect_scene_state" and "error" not in result:
                 summary = {"inspected":True}
             elif len(json.dumps(result)) > 1500:
-                keys = ("ok","error","verdict","candidate_id","actionable_fix","findings","issues","passed")
+                keys = ("ok","error","format_repair","verdict","candidate_id","actionable_fix","findings","issues","passed")
                 summary = {k:v for source in (result,result.get("report",{})) for k,v in source.items() if k in keys}
             else:
                 summary = result

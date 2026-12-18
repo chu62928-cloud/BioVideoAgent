@@ -1,4 +1,5 @@
 """Bind scientific assertions to exact quotations before routing and after planning."""
+import json
 from pathlib import Path
 import re
 
@@ -6,6 +7,8 @@ from openai import APIError
 
 from ..state import digest
 from ..models.gateway import BudgetExhausted
+from ..models.structured import OutputError, ask_checked
+from .science_output import DIMENSIONS, validated_checks
 from ..workflows.artifacts import load, save
 
 
@@ -30,6 +33,8 @@ or the specific gap), scope, timing, direction (each SUPPORTED, NOT_ASSERTED, or
 decision (SUPPORTED or REVIEW), and citations (list of {source_id, quote}). All prose fields must be
 nonempty strings. Cite only source IDs allowed for that unit. Copy each quote verbatim, including enough
 surrounding text to check the relationship. Use no invented text. REVIEW may have an empty citations list.
+Use a single exact enum token for each verdict. Put explanations ONLY in reason.
+For example, "scope":"NOT_ASSERTED" is valid. Never append prose to a verdict.
 Explicitly flag any unsupported dimension and any other factual problem even if the end state is correct."""
 
 _EXTENT = re.compile(r"\b(?:fully|completely|entirely|entire (?:span|length)|full[ -](?:span|length)|"
@@ -37,7 +42,6 @@ _EXTENT = re.compile(r"\b(?:fully|completely|entirely|entire (?:span|length)|ful
 _SEPARATION = re.compile(r"\b(?:separat\w*|detach\w*|unzip\w*|split\w*|unwind\w*|apart)\b|分开|分离|解开", re.I)
 _PRECEDENCE = re.compile(r"\b(?:only (?:once|after|when)|not until|before .{0,50}(?:begin|start)\w*)\b|之后才|完成后再|结束后才", re.I)
 _NEGATION = re.compile(r"\b(?:not|never|neither|without)\b|不必|并非|没有", re.I)
-_DIMENSIONS = ("scope", "timing", "direction")
 
 
 def assertions(unit):
@@ -111,39 +115,15 @@ def _units(content, sources, phase):
     return units
 
 
-def _check(reply, units, sources):
-    expected = {u["unit_id"]: u for u in units}
-    checks = reply.get("checks") if isinstance(reply, dict) else None
-    if not isinstance(checks, list) or len(checks) != len(expected):
-        raise ValueError("One check per supplied unit_id is required")
-    rows, issues = [], []
-    for item in checks:
-        if not isinstance(item, dict) or not isinstance(item.get("unit_id"), str):
-            raise ValueError("Invalid check object")
+def _check(reply, units, sources, previous=None):
+    rows = validated_checks(reply, units, sources, previous)
+    by_id = {u["unit_id"]: u for u in units}
+    issues = []
+    for item in rows:
         unit_id = item["unit_id"]
-        unit = expected.pop(unit_id, None)
-        if unit is None or item.get("decision") not in ("SUPPORTED", "REVIEW"):
-            raise ValueError("Duplicate unit or invalid decision for " + unit_id)
-        for key in ("subject", "condition", "visual_test", "simplification", "reason"):
-            if not isinstance(item.get(key), str) or not item[key].strip():
-                raise ValueError(f"{unit_id} requires {key}")
-        if any(item.get(axis) not in ("SUPPORTED", "UNSUPPORTED", "NOT_ASSERTED") for axis in _DIMENSIONS):
-            raise ValueError(f"{unit_id} requires scope, direction and timing verdicts")
-        citations = item.get("citations")
-        if not isinstance(citations, list) or (not citations and item["decision"] == "SUPPORTED"):
-            raise ValueError(f"{unit_id} needs verifiable citations")
-        bound = []
-        for citation in citations:
-            if not isinstance(citation, dict) or citation.get("source_id") not in unit["allowed_sources"]:
-                raise ValueError(f"{unit_id} cites an unknown source")
-            key, quote = citation["source_id"], citation.get("quote")
-            source = sources[key]
-            if not isinstance(quote, str) or len(quote.strip()) < 8 or quote not in source["excerpt"]:
-                raise ValueError(f"{unit_id} needs a verbatim quotation from {key}")
-            bound.append({"source_id": key, "quote": quote, "offset": source["excerpt"].index(quote),
-                          **{k: source[k] for k in ("claim_id", "source_url", "location")}})
-        rows.append(item | {"citations": bound})
-        if item["decision"] != "SUPPORTED" or any(item[axis] == "UNSUPPORTED" for axis in _DIMENSIONS):
+        unit = by_id[unit_id]
+        bound = item["citations"]
+        if item["decision"] != "SUPPORTED" or any(item[axis] == "UNSUPPORTED" for axis in DIMENSIONS):
             issues.append({"unit_id": unit_id, "reason": item["reason"]})
         for flag in assertions(unit):
             if not _explicit(flag, [c["quote"] for c in bound]):
@@ -156,10 +136,13 @@ def verify(root, request, facts, content, ask, record, *, phase):
     sources = sources_for(facts)
     units = _units(content, sources, phase)
     payload = {"request": request, "units": units, "sources": sources}
-    identity = digest({"protocol": 1, "instruction": PROMPT, "phase": phase, "input": payload})
+    identity = digest({"protocol": 2, "instruction": PROMPT, "phase": phase, "input": payload})
     folder = Path(root) / "science_review"
     path = folder / (identity + ".json")
-    prior = load(path, {})
+    try:
+        prior = load(path, {})
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        prior = {}
     report = {"phase": phase, "input_sha256": identity, "units": units,
               "checks": [], "issues": [], "status": "EVIDENCE_REVIEW_REQUIRED"}
     if not units or len({u["unit_id"] for u in units}) != len(units):
@@ -172,26 +155,31 @@ def verify(root, request, facts, content, ask, record, *, phase):
             if not _explicit(flag, excerpts):
                 report["issues"].append({"unit_id": unit["unit_id"], "reason": f"No explicit source for {flag}"})
     if not report["issues"]:
-        previous = prior.get("checks")
-        if (prior.get("input_sha256") == identity and prior.get("status") == "PASS"
+        if (isinstance(prior, dict) and prior.get("input_sha256") == identity and prior.get("status") == "PASS"
                 and prior.get("report_sha256") == digest({k: v for k, v in prior.items() if k != "report_sha256"})):
-            rows, issues = _check({"checks": previous}, units, sources)
-            if not issues:
-                return prior
-        prompt = PROMPT
-        for attempt in range(2):
+            # Recompute source offsets and metadata rather than trusting saved bindings.
             try:
-                response = ask("science_" + phase, prompt, payload)
-                report["checks"], report["issues"] = _check(response, units, sources)
-                break
-            except (APIError, BudgetExhausted, ConnectionError, TimeoutError) as error:
-                report.update(status="EVIDENCE_UNMEASURED", issues=[{"reason": type(error).__name__,
-                              "status_code": getattr(error, "status_code", None)}])
-                break
-            except ValueError as error:
-                if attempt:
-                    report.update(status="EVIDENCE_FORMAT_REQUIRED", issues=[{"reason": str(error)}])
-                prompt = PROMPT + "\nCorrect this format error without changing the underlying verdict: " + str(error)
+                raw = [row | {"citations": [{"source_id": c["source_id"], "quote": c["quote"]}
+                                          for c in row["citations"]]} for row in prior["checks"]]
+                rows, issues = _check({"checks": raw}, units, sources)
+                if not issues and rows == prior["checks"]:
+                    return prior
+            except (KeyError, TypeError, OutputError):
+                pass
+
+        def check(response, feedback):
+            return _check(response, units, sources, feedback and feedback["previous_output"])
+
+        try:
+            report["checks"], report["issues"] = ask_checked(
+                ask, "science_" + phase, PROMPT, payload, check)
+        except (APIError, BudgetExhausted, ConnectionError, TimeoutError) as error:
+            report.update(status="EVIDENCE_UNMEASURED", issues=[{"reason": type(error).__name__,
+                          "status_code": getattr(error, "status_code", None)}])
+        except OutputError as error:
+            report.update(status="EVIDENCE_FORMAT_REQUIRED", issues=[
+                {"path": e["path"], "code": e["code"], "reason": e["path"] + ": " + e["expected"]}
+                for e in error.issues])
     if not report["issues"]:
         report["status"] = "PASS"
     for row in report["issues"]:

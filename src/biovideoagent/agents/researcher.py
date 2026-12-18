@@ -1,7 +1,9 @@
 """Tool-driven research for a lesson, with durable actions and independent fact review."""
 import re
 
-from ..models.research_protocol import valid_action
+from ..models.research_protocol import action_issues
+from ..models.research_outputs import draft_facts, review_facts
+from ..models.structured import OutputError, repair_context
 from ..prompts.composition import research_settings
 from ..prompts.research import TEXTBOOK_PRIORITY, CHOOSE, DRAFT, REVIEW
 from ..science.contract_builder import ScientificEvidenceRetriever
@@ -235,8 +237,12 @@ class Researcher:
             if guard:
                 context = eligible_context(context)
             call = ask("research_action", CHOOSE + TEXTBOOK_PRIORITY, context)
-            if guard and valid_action(call, context):
+            errors = action_issues(call, context)
+            if guard and not errors:
                 call = english_action(call, ask)
+                errors = action_issues(call, context)
+            if not isinstance(call, dict):
+                call = {}
             tool = call.get("tool")
             query = " ".join(str(call.get("query") or "").split())
             eid = call.get("evidence_id") if tool == "search_within_evidence" else None
@@ -246,13 +252,14 @@ class Researcher:
             if track and tool == "search_within_evidence":
                 step["lookup_gap"] = state["gap"]
             state["steps"].append(step)
-            if not state["lesson_scope"]:
+            if not errors and not state["lesson_scope"]:
                 state["lesson_scope"] = _requested_scope(call, request)
             passages = {}
             gap = state["gap"]
             try:
-                if (guard or settings.profile != "original" or settings.protocol != "legacy") and not valid_action(call, context):
-                    raise ValueError("Use an available tool, a nonempty query up to 240 characters and evidence_id only for document search")
+                if (guard or settings.profile != "original" or settings.protocol != "legacy") and errors:
+                    step["format_repair"] = repair_context(call, errors)
+                    raise OutputError(errors)
                 if duplicate or not isinstance(tool, str) or tool not in context["tools"] or not query or len(query) > 240:
                     raise ValueError("Provide a new tool/query combination")
                 tools = ResearchTools(retriever, root, request, sources, ask, event, index, gap, step)
@@ -280,34 +287,35 @@ class Researcher:
             if not passages or fingerprint in state["reviewed"]:
                 step.setdefault("status", "CHANGE_TOOL_OR_QUERY")
             else:
-                proposal = ask("fact_sheet", DRAFT, {"request": request, "lesson_scope": state["lesson_scope"],
-                    "gap": gap, "passages": {k: p | {"source": s["url"]} for k,(s,p) in passages.items()}})
+                def draft_for(extra):
+                    inputs = {"request": request, "lesson_scope": state["lesson_scope"], **extra,
+                              "passages": {k: p | {"source": s["url"]} for k, (s, p) in passages.items()}}
+                    return draft_facts(ask, DRAFT, inputs, lambda value: bind_claims(value, passages))
+
                 try:
-                    draft = bind_claims(proposal, passages)
-                except (ValueError, KeyError, TypeError, AttributeError) as exc:
+                    draft = draft_for({"gap": gap})
+                except OutputError as exc:
                     step["status"] = "INVALID_DRAFT"
                     state["gap"] = {"missing_mechanisms": [str(exc)]}
                 else:
-                    state["reviewed"].append(fingerprint)
                     step.update(status="REVIEW_STARTED", passages_sha256=fingerprint)
                     save(path, state)
-                    reply = ask("fact_review", REVIEW, {"request": request, "facts": draft})
+                    reply = review_facts(ask, REVIEW, {"request": request, "facts": draft})
                     review = grade(draft, reply)
                     if (textbook_first and reply.get("coverage") is True and reply.get("missing_mechanisms") == []
                             and review["findings"] and all(f["status"] == "out_of_scope" for f in review["findings"])):
                         # A scope-only revision uses the same evidence and leaves coverage to a fresh review.
-                        revised = ask("fact_sheet", DRAFT, {"request": request, "lesson_scope": state["lesson_scope"],
-                                      "scope_findings": review["findings"], "previous_claims": draft["claims"],
-                                      "passages": {k: p | {"source": s["url"]} for k,(s,p) in passages.items()}})
                         try:
-                            revised = bind_claims(revised, passages)
-                        except (ValueError, KeyError, TypeError, AttributeError):
+                            revised = draft_for({"scope_findings": review["findings"],
+                                                 "previous_claims": draft["claims"]})
+                        except OutputError:
                             pass
                         else:
                             draft = revised
-                            reply = ask("fact_review", REVIEW, {"request": request, "facts": draft})
+                            reply = review_facts(ask, REVIEW, {"request": request, "facts": draft})
                             review = grade(draft, reply)
                             step["scope_revised"] = True
+                    state["reviewed"].append(fingerprint)
                     step["status"] = review["decision"]
                     state["core_evidence_gaps"] = review["missing_mechanisms"]
                     state["gap"] = {"missing_mechanisms": review["missing_mechanisms"] or

@@ -176,8 +176,11 @@ def test_extractor_retries_unrequested_per_unit_cadence(tmp_path):
     final["non_negotiable_visual_events"][0]["visual_requirement"] = "Show the output trace extending along its reference."
 
     def ask(purpose, prompt, context):
-        calls.append(prompt)
+        calls.append(context)
         return first if len(calls) == 1 else final
 
     assert freeze_visual_intent(tmp_path, "Show a trace forming along its reference.", {}, ask) == final
-    assert len(calls) == 2 and "per-unit cadence" in calls[-1]
+    assert len(calls) == 2
+    repair = calls[-1]["format_repair"]
+    assert repair["previous_output"] == first
+    assert "per-unit cadence" in repair["errors"][0]["expected"]

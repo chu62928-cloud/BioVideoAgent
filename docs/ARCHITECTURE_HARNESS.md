@@ -40,6 +40,21 @@
 | 修改渲染或返修 | [路由](../src/biovideoagent/workflows/routing.py) 选择替代方案。[程序绘图](../src/biovideoagent/workflows/diagrams.py) 与 [自然画面](../src/biovideoagent/workflows/visuals.py) 生成候选，[单镜审核](../src/biovideoagent/workflows/scene_review.py) 评估候选，[整片合成](../src/biovideoagent/workflows/assembly.py) 处理切点和拼接。 |
 | 扩展绘图插件 | [evolution/](../src/biovideoagent/evolution/) 包含候选生成、静态分析、沙箱和行为验证。[evolution/primitives/](../src/biovideoagent/evolution/primitives/) 保留已登记的源码与清单。 |
 
+## 结构化输出与纠错
+
+[统一校验模块](../src/biovideoagent/models/structured.py)收集字段错误，管理格式重试和已校验结果的复用。固定字段由 Pydantic 严格检查。可选工具、文档编号和参数会随任务变化，执行前用 JSON Schema 校验。科学判断和工具执行权限由各阶段负责。
+
+| 阶段 | 检查内容 | 失败后的处理 |
+| --- | --- | --- |
+| [研究取证](../src/biovideoagent/models/research_outputs.py) | 科学声明、段落编号、审核状态和覆盖情况 | 格式错误可修正一次。缺少科学依据时，研究员根据知识缺口继续查证。 |
+| [工具调用](../src/biovideoagent/harness/tool_executor.py) | 工具参数、镜头范围和返回结果 | 无效参数在执行前被拦截。已经产生副作用但回执不完整时，保留待核对记录。 |
+| [视觉目标](../src/biovideoagent/planning/visual_intent.py)与[科学审核](../src/biovideoagent/review/science_output.py) | 事件编号、可用能力、范围、方向、时序和引文 | 格式错误可修正一次。已给出的有效科学判定必须保持一致，来源冲突交给证据审核处理。 |
+| [分镜与视觉审核](../src/biovideoagent/models/review_outputs.py) | 分镜结论、素材、首帧和单镜审核的必填项与类型 | 单镜审核最多尝试三次，其他三类最多两次。每次请求都计入模型总预算。 |
+
+例如，`checks[0].scope` 收到了带解释的长句时，纠错请求会带上上一轮输出、错误路径、原值和允许的枚举值。模型应将解释放入 `reason`。科学审核要求每条引文可在指定来源中定位。英文句末标点前的空格差异只有在能唯一定位时才被接受，报告保存原文切片和字符偏移量。
+
+[模型网关](../src/biovideoagent/models/gateway.py)将原始响应留作审计。分镜审核和已定义结构的视觉审核在缓存命中后重新校验。科学审核只复用输入、报告摘要和引文绑定均匹配的通过报告。其他依赖后续业务检查的步骤由工作流保存阶段产物，未完成校验的模型回复不进入通用结果缓存。
+
 ## 审核与恢复
 
 在线结论和断点补审统一调用 LessonHarnessRunner.ingest_review_result。镜头、契约、当前视频和审核阶段共同限制结论的有效范围。同一终局结论可以重放，相互冲突的终局结论报错。服务中断是可恢复的临时状态。通过全部逐镜审核后，执行跨镜检查、拼接、整片解码及哈希绑定。

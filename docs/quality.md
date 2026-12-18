@@ -56,7 +56,7 @@
 
 ```bash
 python -m pip install -r requirements-review.txt pytest
-python -m pytest -q tests/review/test_science_review.py tests/review/test_blind_sampling.py \
+python -m pytest -q tests/review/test_science_review.py tests/review/test_structured_outputs.py tests/review/test_blind_sampling.py \
   tests/web/test_web_demo.py tests/evals/test_paired_review.py tests/review/test_teacher_referral.py \
   tests/review/test_review_cli.py
 ```
