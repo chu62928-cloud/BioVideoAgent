@@ -99,7 +99,7 @@ def test_cli_and_ledger_accept_configuration_overrides(tmp_path):
     assert ledger.remaining("qwen", "scene_03", "l1_review") == 3
     assert ledger.remaining("wan_t2i") == 7 and ledger.remaining("wan_i2v") == 5
     from json import loads
-    output = subprocess.check_output([sys.executable, "generate_biology_video.py", "--engine", "v6",
+    output = subprocess.check_output([sys.executable, "-m", "biovideoagent", "--engine", "v6",
         "--request", "diagram", "--output", str(tmp_path), "--dry-run", "--keyframe-review-limit", "5"],
         text=True)
     assert loads(output)["budget_overrides"] == {"keyframe_review_limit": 5}

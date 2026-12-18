@@ -29,8 +29,7 @@ def scene(route=DIAGRAM, title="Process"):
 def test_no_topic_hardcoding_in_prompts():
     root = Path(__file__).resolve().parents[2]
     files = [*root.joinpath("src/biovideoagent").rglob("*.py"),
-             *root.joinpath("src/biovideoagent").rglob("*.md"),
-             root / "generate_biology_video.py"]
+             *root.joinpath("src/biovideoagent").rglob("*.md")]
     banned = re.compile(r"\b(?:erythrocyte|red blood cell|red cell|plasmolysis|plant cells?|"
                         r"biconcave|capillary|turgor|oxygen|o2|o₂|spectrin)\b", re.I)
     hits = [(str(path.relative_to(root)), match.group()) for path in files

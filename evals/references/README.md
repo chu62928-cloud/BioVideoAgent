@@ -27,7 +27,7 @@
 ~~~sh
 PYTHONPATH=src:. python -m pytest -q tests/evals
 PYTHONPATH=src python evals/references/compare_types.py
-PYTHONPATH=src python evals/references/exploratory/live_stage_cases.py outputs/biovideo-live-stages-new
+PYTHONPATH=src python evals/references/exploratory/live_stage_cases.py outputs/biovideoagent-live-stages
 ~~~
 
 分镜与检索定向回归、早期各轮相关测试共 89 项通过。真实观测链接会随数据源更新而变化。[瓢虫幼虫](https://www.inaturalist.org/observations/411336819) · [蛹](https://www.inaturalist.org/observations/378590646) · [牛蛙](https://www.inaturalist.org/observations/412306780) · [绿头鸭](https://www.inaturalist.org/observations/418980853)
@@ -41,7 +41,7 @@ PYTHONPATH=src python evals/references/exploratory/live_stage_cases.py outputs/b
 配置已有模型环境后，可从 Code2Video 目录运行下列命令。输入分镜和来源沿用同一冻结任务，输出目录使用新路径。
 
 ~~~sh
-PYTHONPATH=src:. python evals/references/audit_event_sources.py storyboard.json evidence.json /tmp/biovideo-event-review
+PYTHONPATH=src:. python evals/references/audit_event_sources.py storyboard.json evidence.json outputs/biovideoagent-event-review
 ~~~
 
 下一组固定帝王蝶、种子萌发、含羞草闭合三个主题。先按出处标出可见事件，再比较相同候选池中静态图、时序面板与带时间点的视频。用颠倒顺序、跨个体拼接和统计图作为负例，分别报告有效事件覆盖、可定位的时间点或面板、错误采纳数、请求数及耗时。

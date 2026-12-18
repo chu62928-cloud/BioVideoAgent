@@ -97,5 +97,5 @@ def test_no_topic_hardcoding_in_prompts_and_code():
     banned = re.compile(r"\b(?:plant cells?|vacuoles?|cell walls?|turgor|plasmolysis|wilting|"
                         r"semipermeable membranes?|renal tracer)\b"
                         r"|植物细胞|质壁分离|萎蔫|液泡|细胞壁|膨压|半透膜", re.I)
-    files = [root / "generate_biology_video.py", *(root / "src/biovideoagent").rglob("*.py")]
+    files = list((root / "src/biovideoagent").rglob("*.py"))
     assert not [path for path in files if banned.search(path.read_text(encoding="utf-8"))]

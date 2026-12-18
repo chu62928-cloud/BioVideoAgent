@@ -6,17 +6,15 @@ Python 3.11 可直接启动离线演示。打开 [本机工作台](http://127.0.
 python -m web
 ```
 
-## 从旧入口迁移
+## 运行方式
 
-在仓库根目录执行下列命令。已有启动脚本可保留端口、数据目录、清单和 Redis 配置，替换入口即可。
+| 使用场景 | 启动命令 |
+| --- | --- |
+| 浏览样例或回放已有任务 | `python -m web` |
+| 提供任务接口 | `python -m web.api` |
+| 从 Redis 队列领取任务 | `python -m web.worker --enable-live --data-dir "$JOBS"` |
 
-| 旧命令 | 新命令 | 用途 |
-| --- | --- | --- |
-| `python web_demo.py` | `python -m web` | 只读演示和历史任务回放 |
-| `python web_api.py` | `python -m web.api` | FastAPI 接口 |
-| `python web_redis.py` | `python -m web.worker` | Redis 工作进程 |
-
-[网页模板](../web/static/index.html)、[任务队列](../web/jobs.py)和[产物校验](../web/artifacts.py)由上述入口加载。升级已有服务时，先让旧工作进程完成手上的任务，再在新目录中使用原数据目录启动。
+从仓库根目录启动。接口与工作进程的依赖和参数见下文。
 
 ## 回放既有任务
 
@@ -52,16 +50,16 @@ python -m web 8765 --enable-live --data-dir outputs/web
 
 ### 安装与启动
 
-在已有制片环境中安装可选依赖。主机需要可执行的 Redis 服务端，建议使用 Redis 7 或更新的版本。旧的标准库工作台与只读 Docker 演示仍可独立使用。
+在已有制片环境中安装可选依赖。主机需要可执行的 Redis 服务端，建议使用 Redis 7 或更新的版本。只读演示可独立运行。
 
 ```bash
-python -m pip install -r requirements-web.txt
+python -m pip install -e ".[web]"
 python -m web.api --port 8765
 ```
 
 上述命令启动只读 FastAPI 页面，可附加 `--demo-manifest replay.json`。默认不会提交任务。接口规范见 [OpenAPI](http://127.0.0.1:8765/openapi.json)。
 
-实时模式使用同一套制片环境和服务凭据。先停止占用同一端口或同一任务目录的旧版工作台。在各终端进入仓库根目录，确保数据目录和 Redis 地址相同。以下示例使用本机专用 Redis 实例。Redis 只保存可由任务表重建的调度信息。
+实时模式使用同一套制片环境和服务凭据。先停止占用同一端口或同一任务目录的工作台。在各终端进入仓库根目录，确保数据目录和 Redis 地址相同。以下示例使用本机专用 Redis 实例。Redis 只保存可由任务表重建的调度信息。
 
 ```bash
 export BIOVIDEO_REDIS_URL=redis://127.0.0.1:6381/0
@@ -93,7 +91,7 @@ python -m web.worker --enable-live --data-dir "$JOBS"
 测试使用独立目录、临时 Redis、本机 HTTP 和模拟制片命令。无需配置模型密钥。在 Linux 上将 `redis-server` 加入 PATH，随后从仓库根目录执行以下命令。
 
 ```bash
-python -m pip install -r examples/requirements.txt -r requirements-web.txt -r requirements-review.txt pytest
+python -m pip install -e ".[web,review,test]"
 python -m pytest -q tests/web/test_web_demo.py tests/web/test_web_api.py
 mkdir -p outputs
 BIOVIDEO_QUEUE_REPORT="$PWD/outputs/queue-benchmark.json" python -m pytest -s evals/performance/benchmark_web.py
@@ -166,8 +164,8 @@ python -m pytest tests/web/test_web_demo.py
 在仓库根目录构建只读样例服务。镜像仅含网页、离线服务和公开动图，使用非特权用户。打开 [工作台](http://127.0.0.1:8765/) 即可观看。
 
 ```bash
-docker build -t biovideo-demo .
-docker run --rm --read-only -p 127.0.0.1:8765:8765 biovideo-demo
+docker build -t biovideoagent-demo .
+docker run --rm --read-only -p 127.0.0.1:8765:8765 biovideoagent-demo
 ```
 
 [持续集成配置](../.github/workflows/offline.yml)在主分支推送和拉取请求时启动容器，核对离线状态和样例文件，再运行 CPU 渲染与相关回归。

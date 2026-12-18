@@ -1,4 +1,4 @@
-"""Run a selected teaching suite through the existing BioVideo CLI."""
+"""Run a selected teaching suite through the existing BioVideoAgent CLI."""
 import argparse
 import hashlib
 import json
@@ -89,7 +89,7 @@ def write_reports(out, settings, results):
     rows = list(results.values())
     approved = sum(row["release_status"] == "VIDEO_APPROVED" for row in rows)
     lines = [
-        "# BioVideo Benchmark", "",
+        "# BioVideoAgent Benchmark", "",
         f"{approved}/{len(rows)} lessons published by the automated pipeline.",
         f"Target duration {settings['duration']} s, text-call budget {settings['budget']} per lesson.", "",
         "L0 and L1 rates use all frozen storyboard shots as the denominator. L1 counts shots with an approved candidate. "
@@ -155,7 +155,7 @@ def main(argv=None):
         attempt = Path(tempfile.mkdtemp(prefix=sid+"-",dir=out))
         attempt.chmod(0o711)
         directory = attempt / "lesson"
-        command = [sys.executable, str(ROOT / "generate_biology_video.py"), "--engine","v6",
+        command = [sys.executable, "-m", "biovideoagent", "--engine","v6",
                    "--output",str(directory),"--request",topic["request"],"--render-strategy","auto",
                    "--duration",str(args.duration),"--budget",str(args.budget)]
         with (attempt / "run.log").open("w", encoding="utf-8") as log:

@@ -124,7 +124,7 @@ def test_no_topic_hardcoding_in_prompts_and_code():
     banned = re.compile(r"\b(?:plant cells?|cell walls?|vacuoles?|plasmolysis|turgor|wilting|action potentials?|"
                         r"neurons?|axons?|sodium ions?|potassium ions?|enzymes?|interstitium|ligand mimic)\b"
                         r"|植物细胞|质壁分离|液泡|细胞壁|膨压|萎蔫|神经元|轴突|钠离子|钾离子|动作电位", re.I)
-    paths = [root / "generate_biology_video.py", *(root / "src/biovideoagent").rglob("*.py")]
+    paths = list((root / "src/biovideoagent").rglob("*.py"))
     for path in paths:
         hits = [match.group().lower() for match in banned.finditer(path.read_text(encoding="utf-8"))]
         # Existing generic category normalization in the legacy role binder.

@@ -120,7 +120,7 @@ def test_normalize_shifts_zero_based_layer_order_and_scopes_full_layered_entitie
 
 def test_no_topic_hardcoding_in_prompts_and_code():
     root = Path(__file__).resolve().parents[2]
-    sources = [root / "generate_biology_video.py", *(root / "src/biovideoagent").rglob("*.py")]
+    sources = list((root / "src/biovideoagent").rglob("*.py"))
     banned = re.compile(r"\b(?:plant cells?|vacuoles?|cell walls?|turgor|plasmolysis|wilting|diatoms?)\b"
                         r"|植物细胞|质壁分离|萎蔫|液泡|细胞壁|膨压", re.I)
     assert not [path for path in sources if banned.search(path.read_text(encoding="utf-8"))]

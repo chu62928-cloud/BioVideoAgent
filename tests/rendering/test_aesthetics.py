@@ -62,5 +62,5 @@ def test_no_topic_hardcoding_in_prompts_and_code():
     root = Path(__file__).resolve().parents[2]
     source = root / "src/biovideoagent"
     banned = re.compile(r"\b(?:erythrocyte|red blood cells?|plant cells?|plasmolysis|wilting|turgor)\b", re.I)
-    files = [*source.rglob("*.py"), *source.rglob("*.md"), root / "generate_biology_video.py"]
+    files = [*source.rglob("*.py"), *source.rglob("*.md")]
     assert not [path for path in files if banned.search(path.read_text(encoding="utf-8"))]

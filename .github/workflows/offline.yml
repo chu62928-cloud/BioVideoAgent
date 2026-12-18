@@ -21,14 +21,14 @@ jobs:
           persist-credentials: false
       - name: Test the read-only web image
         run: |
-          docker build -t biovideo-demo .
-          docker run --rm -d --name biovideo-demo --read-only -p 127.0.0.1:8765:8765 biovideo-demo
-          trap 'docker logs biovideo-demo || true' ERR
+          docker build -t biovideoagent-demo .
+          docker run --rm -d --name biovideoagent-demo --read-only -p 127.0.0.1:8765:8765 biovideoagent-demo
+          trap 'docker logs biovideoagent-demo || true' ERR
           curl -fsS --retry 10 --retry-delay 1 --retry-all-errors --max-time 3 \
             http://127.0.0.1:8765/config -o "$RUNNER_TEMP/demo-config.json"
           grep '"live": false' "$RUNNER_TEMP/demo-config.json"
           curl -fsS http://127.0.0.1:8765/sample.gif | cmp - docs/assets/osmosis.gif
-          docker stop biovideo-demo
+          docker stop biovideoagent-demo
       - name: Run the CPU example and offline regression tests
         run: |
           sudo apt-get update
@@ -37,7 +37,8 @@ jobs:
           . .venv/bin/activate
           python -m pip install -e ".[web,review,test]"
           python -m pip check
-          biovideo --request "Show a leaf moving." --duration 15 --output outputs/preview --dry-run
+          (cd "$RUNNER_TEMP" && biovideoagent contract audit --help)
+          biovideoagent --request "Show a leaf moving." --duration 15 --output outputs/preview --dry-run
           python scripts/run_benchmark.py --list
           python -m evals.retrieval.evaluate --lexical-only
           python examples/diffusion.py

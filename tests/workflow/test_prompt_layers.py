@@ -82,7 +82,7 @@ def test_research_only_uses_main_researcher(monkeypatch, tmp_path, capsys):
         return {'claims': [{'statement':task['request']}]}
 
     monkeypatch.setattr(Researcher, 'run', run)
-    monkeypatch.setattr(sys, 'argv', ['biovideo', '--freeze-only', '--duration', '15',
+    monkeypatch.setattr(sys, 'argv', ['biovideoagent', '--freeze-only', '--duration', '15',
                                      '--request', 'Test request', '--output', str(tmp_path)])
     cli.main()
     assert json.loads(capsys.readouterr().out)['claims'][0]['statement'] == 'Test request'

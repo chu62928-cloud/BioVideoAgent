@@ -41,7 +41,7 @@ def audit(contract,scene,trace,output,review=None,video=None,model=None,contract
  return result
 
 def main(argv=None):
- p=argparse.ArgumentParser(description='V4.2.2 canonical offline scientific contract audit; no legacy fallback or paid calls')
+ p=argparse.ArgumentParser(prog='biovideoagent contract', description='Audit a scientific scene against its contract offline.')
  sub=p.add_subparsers(dest='command',required=True);a=sub.add_parser('audit')
  for name in ['contract','scene','output']:a.add_argument('--'+name,required=True)
  for name in ['trace','review','video','model','contract-review']:a.add_argument('--'+name)

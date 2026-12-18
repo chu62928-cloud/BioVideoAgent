@@ -112,7 +112,7 @@ def test_diagram_prompts_enforce_flush_appressed_membrane_and_true_boundary_cros
 
 def test_no_topic_hardcoding_in_prompts_and_code():
     root = Path(__file__).resolve().parents[2]
-    sources = [root / "generate_biology_video.py", *(root / "src/biovideoagent").rglob("*.py")]
+    sources = list((root / "src/biovideoagent").rglob("*.py"))
     banned = re.compile(r"\b(?:plant cells?|vacuoles?|cell walls?|turgor|plasmolysis|wilting|"
                         r"contractile vesicles?|mitochondrial inner boundary)\b"
                         r"|植物细胞|质壁分离|萎蔫|液泡|细胞壁|膨压", re.I)

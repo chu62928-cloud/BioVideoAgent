@@ -1,5 +1,4 @@
 import json
-from pathlib import Path
 import subprocess
 import sys
 
@@ -47,8 +46,7 @@ def test_revision_has_separate_state_and_legal_cli_resume(tmp_path):
     assert load(new/"revision_source.json")["parent_video_sha256"] == digest(film)
     assert not (new/"result.json").exists()
     assert "Check timing" not in load(root/"task.json")["request"]
-    cli = Path(__file__).resolve().parents[2]/"generate_biology_video.py"
-    out = subprocess.check_output([sys.executable, str(cli), "--output", str(new), "--resume", "--dry-run"])
+    out = subprocess.check_output([sys.executable, "-m", "biovideoagent", "--output", str(new), "--resume", "--dry-run"])
     assert "Check timing" in json.loads(out)["request"]
     assert not json.loads(out)["external_video_submission"]
     with pytest.raises(FileExistsError):

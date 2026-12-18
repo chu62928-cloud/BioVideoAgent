@@ -159,7 +159,7 @@ def test_diagram_followup_receives_prior_runtime_error_pitfalls_after_rollback(t
 
 def test_no_topic_hardcoding_in_prompts_and_code():
     root = Path(__file__).resolve().parents[2]
-    sources = [root / "generate_biology_video.py", *(root / "src/biovideoagent").rglob("*.py")]
+    sources = list((root / "src/biovideoagent").rglob("*.py"))
     banned = re.compile(r"\b(?:plant cells?|vacuoles?|plasmolysis|turgor|wilting|potted plants?|"
                         r"flowerpots?|synaptic vesicles?|salamanders?|nephrons?)\b|"
                         r"植物细胞|液泡|质壁分离|膨压|萎蔫|盆栽|花盆", re.I)

@@ -2,7 +2,7 @@
 
 [首页](../README.md) · [离线示例](#离线示例) · [完整制片](#完整制片) · [恢复任务](#恢复任务) · [教师复核](#教师复核) · [批量评测](#批量评测) · [离线测试](#离线测试)
 
-所有命令都在仓库根目录执行。制片入口仍为 `generate_biology_video.py`。教材契约审计和教师复核入口分别移至 [scripts/audit_contract.py](../scripts/audit_contract.py) 和 [scripts/review_lesson.py](../scripts/review_lesson.py)。运行 `python3.11 -m web` 即可在[浏览器中播放样例](http://127.0.0.1:8765/)。[工作台说明](web.md)介绍如何回放已有任务、使用只读容器和启用实时队列。第一节演示在本机重新绘制动画。
+从仓库根目录执行下列命令。只想看样例时，用 `python3.11 -m web` 启动[浏览器工作台](web.md)，打开 [http://127.0.0.1:8765/](http://127.0.0.1:8765/) 即可播放。
 
 ## 安装与入口
 
@@ -10,16 +10,10 @@
 
 | 命令 | 可用功能 |
 | --- | --- |
-| `python -m pip install -e .` | 安装基础依赖和 `biovideo` 命令，支持离线预览与示例。 |
+| `python -m pip install -e .` | 安装基础依赖和 `biovideoagent` 命令，支持离线预览与示例。 |
 | `python -m pip install -e ".[web,review,test]"` | 额外安装网页服务、教师复核和测试依赖。 |
 
-`biovideo`、`python -m biovideoagent` 与 `python generate_biology_video.py` 使用同一入口。旧的分组依赖文件仍可使用。工作台、评测与示例在源码目录中运行。完整制片还需安装下文所列的渲染环境、配置沙箱和模型凭据。
-
-## 研究员默认行为
-
-新制片任务与单独取证共用[研究智能体](../src/biovideoagent/agents/researcher.py)。默认启用条件检索、按证据缺口记录查阅状态、限制连续重查以及必要时的英文查询改写。已核验的事实表可在恢复时直接复用。其他三个智能体的默认消息布局保持原样。
-
-检查运行轨迹中的 research_configuration。默认应显示 prompt_layout 为 action_task，protocol 为 system，conditional_action 和 guard 均为 true。旧实验若指定过 BIOVIDEO_PROMPT_LAYOUT 或 BIOVIDEO_RESEARCH_PROTOCOL，会沿用显式配置。切回默认时一并移除旧的研究员实验开关，重启工作进程。段落排序器单独配置，详见[研究员实验](../evals/research/ROUTING.md)。
+运行 `biovideoagent --help` 查看制片参数，运行 `biovideoagent contract audit --help` 查看离线科学约束检查所需的文件。完整制片还需要[渲染环境和模型凭据](#完整制片)。
 
 ## 离线示例
 
@@ -32,12 +26,12 @@ ffprobe -version
 fc-match 'DejaVu Sans'
 ```
 
-创建独立环境，安装[示例依赖](../examples/requirements.txt)。安装后，渲染过程可以断网运行。
+创建独立环境，安装项目及基础依赖。安装后，渲染过程可以断网运行。
 
 ```bash
 python3.11 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r examples/requirements.txt
+python -m pip install -e .
 python examples/diffusion.py
 ```
 
@@ -54,7 +48,7 @@ python examples/diffusion.py --output outputs/diffusion-02
 下方命令只解析请求，打印的 JSON 应含 `"external_video_submission": false`。此步骤不访问模型，也不验证服务权限或渲染环境。
 
 ```bash
-python generate_biology_video.py \
+biovideoagent \
   --request "Show how energy transfers from grass to a rabbit and then to a hawk in a food chain." \
   --duration 15 --budget 75 --output outputs/food-chain --dry-run
 ```
@@ -72,7 +66,7 @@ python generate_biology_video.py \
 ```bash
 python3.11 -m venv /root/autodl-tmp/code2biovideo/env
 source /root/autodl-tmp/code2biovideo/env/bin/activate
-python -m pip install -r examples/requirements.txt -r requirements-review.txt 'manim==0.19.0'
+python -m pip install -e ".[review]" 'manim==0.19.0'
 python -m pip check
 export BIOVIDEO_SANDBOX="$PWD/scripts/sandbox_exec.py"
 ```
@@ -92,7 +86,7 @@ export BIOVIDEO_SANDBOX="$PWD/scripts/sandbox_exec.py"
 ### 3. 提交任务并检查结果
 
 ```bash
-python generate_biology_video.py \
+biovideoagent \
   --request "Show how energy transfers from grass to a rabbit and then to a hawk in a food chain." \
   --duration 15 --budget 75 --output outputs/food-chain
 ```
@@ -120,7 +114,7 @@ python generate_biology_video.py \
 当状态为 `RESUMABLE` 时，查看最后的审核或调用记录，解决中断原因后再继续。程序从原任务的 `task.json` 继承请求和参数。
 
 ```bash
-python generate_biology_video.py --output outputs/food-chain --resume
+biovideoagent --output outputs/food-chain --resume
 ```
 
 - `EVIDENCE_REVIEW_REQUIRED` 表示教材摘录未支持当前事件或分镜。按报告中的事件编号查找超出来源的范围、因果或顺序，修改教学要求或补充材料后新建任务。
@@ -164,7 +158,7 @@ VIDEO_SHA='替换为待审片摘要'
 python scripts/review_lesson.py outputs/lesson --dispute --sha256 "$VIDEO_SHA" \
   --decision revise --note "请区分初始状态与整个镜头内持续成立的条件。"
 python scripts/review_lesson.py outputs/lesson --dispute --prepare-revision outputs/corrected
-python generate_biology_video.py --output outputs/corrected --resume --dry-run
+biovideoagent --output outputs/corrected --resume --dry-run
 ```
 
 新目录用 `revision_source.json` 记录原始要求、原片摘要和意见。教师意见作为待核实的修改要求。去掉 `--dry-run` 会重新调用计费服务，依次取证、制作和审核。教师决定保存在原任务中，不会直接改变自动发布结果。
@@ -184,10 +178,10 @@ python scripts/run_benchmark.py --out outputs/pilot \
 
 ## 离线测试
 
-在完整 Python 环境下安装 pytest。以下五个文件覆盖制作循环、跨镜处理、批量评测、整片复核与教师决定，可在不调用模型的情况下运行。新增科学核验、盲标和网页服务测试见[质量检查](quality.md)。
+在仓库根目录安装测试依赖。以下五个文件覆盖制作循环、跨镜处理、批量评测、整片复核与教师决定，可在不调用模型的情况下运行。新增科学核验、盲标和网页服务测试见[质量检查](quality.md)。
 
 ```bash
-python -m pip install pytest
+python -m pip install -e ".[web,review,test]"
 python -m pytest -q tests/workflow/test_harness_loop.py \
   tests/workflow/test_cross_scene_loop_and_gradient.py \
   tests/workflow/test_arch_hardening_and_benchmark.py \

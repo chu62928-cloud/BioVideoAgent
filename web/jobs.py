@@ -47,7 +47,7 @@ def connect(path):
 
 
 def production_command(root, payload, resume):
-    args = [sys.executable, str(ROOT / "generate_biology_video.py"), "--output", str(root)]
+    args = [sys.executable, "-m", "biovideoagent", "--output", str(root)]
     if resume:
         return args + ["--resume"]
     return args + ["--request=" + payload["request"], "--duration", str(payload["duration"]),
@@ -234,7 +234,7 @@ class Queue(JobStore):
         self.wake = threading.Event()
         self.stopping = threading.Event()
         self.executor = Executor(self, command, self.stopping)
-        self.worker = threading.Thread(target=self._run, name="biovideo-worker")
+        self.worker = threading.Thread(target=self._run, name="biovideoagent-worker")
         self.worker.start()
 
     def close(self):

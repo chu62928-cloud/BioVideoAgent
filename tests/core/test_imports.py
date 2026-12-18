@@ -37,3 +37,19 @@ runpy.run_module('biovideoagent',run_name='__main__')
     run = subprocess.run([sys.executable, "-IB", "-c", program, str(src)], cwd=tmp_path,
                          check=True, text=True, capture_output=True, timeout=45)
     assert '"external_video_submission": false' in run.stdout
+
+
+def test_console_command_matches_the_import_package():
+    import tomllib
+    project = tomllib.loads((Path(__file__).resolve().parents[2] / "pyproject.toml").read_text())["project"]
+    assert project["name"] == "biovideoagent"
+    assert project["scripts"] == {"biovideoagent": "biovideoagent.cli:main"}
+
+
+def test_contract_help_uses_the_same_entrypoint(capsys):
+    import pytest
+    from biovideoagent.cli import main
+    with pytest.raises(SystemExit) as exc:
+        main(["contract", "--help"])
+    assert exc.value.code == 0
+    assert "biovideoagent contract" in capsys.readouterr().out

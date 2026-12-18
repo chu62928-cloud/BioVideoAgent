@@ -116,3 +116,13 @@ def test_complete_bill_even_with_zero_qualifying_deliveries():
     assert report["cost"]["qualifying_videos"] == 0 and report["cost"]["per_qualified_cny"] is None
     assert report["distributions"]["传输层重试（次）"]["p95"] == 0
     assert report["distributions"]["队列等待（秒）"]["p95"] is None
+
+
+def test_matched_jobs_run_the_entrypoint_for_their_own_source(tmp_path):
+    from evals.video_quality.paired_review.plan import command_for
+    sources = {arm: str(tmp_path / arm) for arm in ARMS}
+    def command(arm):
+        return command_for({"sources": sources, "quotas": {}}, {"arm": arm},
+                           {"request": "A leaf"}, tmp_path, dry_run=True)
+    assert command("intervention")[1:3] == ["-m", "biovideoagent"]
+    assert command("baseline")[1] == str(tmp_path / "baseline" / "generate_biology_video.py")

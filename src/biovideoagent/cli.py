@@ -1,6 +1,7 @@
 import argparse
 import json
 import os
+import sys
 from pathlib import Path
 
 
@@ -18,8 +19,17 @@ def inherit_task_options(args, existing):
         args.request = existing["request"]
 
 
-def main():
-    parser = argparse.ArgumentParser()
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["contract"]:
+        from .science.contract_cli import main as audit
+        return audit(argv[1:])
+
+    parser = argparse.ArgumentParser(
+        prog="biovideoagent",
+        description="Produce an evidence-grounded biology video lesson.",
+        epilog="For offline scientific checks, run biovideoagent contract --help.",
+    )
     parser.add_argument("--request", "--topic", dest="request")
     parser.add_argument("--duration", type=int)
     parser.add_argument("--audience")
@@ -36,10 +46,10 @@ def main():
     parser.add_argument("--freeze-only", action="store_true", help="Freeze verified facts and stop before planning")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--include-staging", action="store_true", help="Enable staged primitives for this run")
-    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--dry-run", action="store_true", help="Preview the task as JSON without calling models")
     from biovideoagent.models.gateway import add_limit_arguments, limit_overrides
     add_limit_arguments(parser)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.include_staging:
         os.environ["BIOVIDEO_INCLUDE_STAGING"] = "1"
     root = args.output.resolve()
@@ -136,7 +146,3 @@ def main():
                                                  "thinking_budget": 1024})
             result = BiologyExpertAgent(root, gateway).generate_video(task)
         print(json.dumps(result, ensure_ascii=False))
-
-
-if __name__ == "__main__":
-    main()

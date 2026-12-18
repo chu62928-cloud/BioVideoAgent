@@ -43,9 +43,9 @@ PYTHONPATH=.:src python evals/references/challenge_event_frames.py seed-review s
 在 Code2Video 目录中，先冻结事实，按事实内容选择对应的已核验事件，再继续运行。AUDIT_DIR 是事件定位器的输出，SOURCE_VIDEO 是相应原片，CLAIM_ID 取自第一步的输出。
 
 ```bash
-python generate_biology_video.py --request "$REQUEST" --output "$TASK_DIR" --freeze-only
+biovideoagent --request "$REQUEST" --output "$TASK_DIR" --freeze-only
 PYTHONPATH=src python -m biovideoagent.retrieval.event_references "$TASK_DIR" "$AUDIT_DIR" "$SOURCE_VIDEO" "$CLAIM_ID"
-python generate_biology_video.py --output "$TASK_DIR" --resume
+biovideoagent --output "$TASK_DIR" --resume
 ```
 
 服务器 runs/event-integration-1207/request-replay 保存两部素材的请求级验证。使用测试事实与手选镜头，检查分镜请求的事件描述和原片时刻、生成上下文的事实绑定，以及视觉审核请求中的三张原图、图序和哈希。审核请求在模型调用边界截取。阶段验收尚未衡量新参考帧对完整成片的影响。

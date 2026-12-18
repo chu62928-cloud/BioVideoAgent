@@ -141,8 +141,12 @@ def make_plan(args):
 
 def command_for(plan, job, topic, lesson, *, dry_run=False):
     checkout = Path(plan["sources"][job["arm"]])
-    command = [sys.executable, str(checkout / "generate_biology_video.py"),
-               "--output", str(lesson), "--request", topic["request"]]
+    # The frozen baseline predates the Python package and has its own launcher.
+    if job["arm"] == "baseline":
+        entry = [str(checkout / "generate_biology_video.py")]
+    else:
+        entry = ["-m", "biovideoagent"]
+    command = [sys.executable, *entry, "--output", str(lesson), "--request", topic["request"]]
     for option, value in plan["quotas"].items():
         command.extend((option, value))
     if dry_run:
@@ -168,6 +172,11 @@ def run_job(args):
     command = command_for(plan, job, topic, run / "lesson", dry_run=not args.execute)
     checkout = Path(plan["sources"][job["arm"]])
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+    if job["arm"] == "intervention":
+        src = checkout / "src"
+        if not (src / "biovideoagent" / "__main__.py").is_file():
+            raise ValueError("Missing BioVideoAgent entry point in the intervention checkout")
+        env["PYTHONPATH"] = os.pathsep.join(filter(None, (str(src), env.get("PYTHONPATH"))))
     env.pop("BIOVIDEO_INCLUDE_STAGING", None)
     env.update(BIOVIDEO_SANDBOX=str(checkout / "scripts/sandbox_exec.py"))
     if not args.execute:

@@ -2,7 +2,7 @@
 
 **从教材证据到生物教学短片。** 输入一个教学问题，BioVideoAgent 检索教材、核对事实、规划分镜，再按镜头选择程序绘图或生成式视频。系统会检查实际画面，记录退修原因，并在通过逐镜审核、转场检查和整片复核后发布视频。
 
-[浏览器演示](#浏览器演示) · [离线渲染](#离线示例) · [生成短课](#生成一节短课) · [批量制片](#批量制片与任务恢复) · [评测结果](#评测概览) · [复现评测](evals/README.md) · [系统架构](docs/ARCHITECTURE_HARNESS.md) · [运行指南](docs/usage.md)
+[浏览器演示](#浏览器演示) · [安装与离线示例](#安装与离线示例) · [生成短课](#生成一节短课) · [批量制片](#批量制片与任务恢复) · [评测结果](#评测概览) · [复现评测](evals/README.md) · [系统架构](docs/ARCHITECTURE_HARNESS.md) · [运行指南](docs/usage.md)
 
 ## 一部短片怎样解释植物萎蔫
 
@@ -43,7 +43,7 @@ python3.11 -m web
 
 [课程工作流](src/biovideoagent/workflows/lesson.py)组织查证、规划和整片交付。[镜头工作流](src/biovideoagent/workflows/scenes.py)按顺序推进分镜，校验制作智能体从 [7 个工具](src/biovideoagent/harness/tool_registry.py)中选出的操作，记录审核意见并安排局部返修。全部镜头通过后，系统检查跨镜衔接，再对[整片](src/biovideoagent/review/blind_fidelity.py)进行遮挡字幕和恢复字幕两轮复核。教师可通过 [LangGraph 复核入口](scripts/review_lesson.py)接受指定版本或提出退修。
 
-从代码入手可先看[源码包导航](src/README.md)、[提示词分层实验](evals/research/PROMPTS.md)和[目录与调用关系](docs/ARCHITECTURE_HARNESS.md#从哪里开始读代码)。网页演示、制片接口和队列工作进程都在 [web/](web/)，[evals/](evals/) 集中存放评测方法、题单和可公开的结果。
+[系统架构](docs/ARCHITECTURE_HARNESS.md#从哪里开始读代码)按一次制片的执行顺序串起这四个智能体，说明它们怎样传递证据、分镜和审核结果。
 
 ### 智能体如何保留上下文与复用能力
 
@@ -83,9 +83,9 @@ python3.11 -m web
 
 [评测入口与复现方法](evals/README.md) · [逐题结果](docs/evaluation.md) · [评测题单](evals/datasets/bio_10_suite.json) · [运行评测](scripts/run_benchmark.py) · [学科准确性盲评方案](evals/video_quality/paired_review/)
 
-## 离线示例
+## 安装与离线示例
 
-在 Linux 上用 Python 3.11、带 libx264 的 FFmpeg、ffprobe 和 DejaVu Sans 字体即可运行。示例使用 CPU，无需模型密钥。
+在 Linux 上准备 Python 3.11、带 libx264 的 FFmpeg、ffprobe 和 DejaVu Sans 字体。从仓库根目录安装 `biovideoagent`，再用 CPU 渲染一段扩散动画。这个示例无需模型密钥。
 
 ```bash
 # 在仓库根目录执行
@@ -102,22 +102,21 @@ python examples/diffusion.py
 ```bash
 python examples/context_handoff.py     # 看下一镜继承了哪些视觉状态
 python examples/tool_replay.py         # 重开账本，验证相同请求只执行一次
-biovideo --request "Show a leaf moving." --duration 15 --output outputs/preview --dry-run
 ```
 
 [示例源码](examples/diffusion.py)直接使用内置绘图模块，便于单独验证渲染和程序检查。完整短课还需要检索、规划和模型审核。
 
 ## 生成一节短课
 
-在刚才的环境中先预览请求。以下命令只检查任务参数，不会提交模型请求。
+在刚才的环境中运行 `biovideoagent --help` 查看选项。先用 `--dry-run` 预览一次食物链教学任务。终端会输出任务参数和 `"external_video_submission": false`，此时不会调用模型或生成视频。
 
 ```bash
-python generate_biology_video.py \
+biovideoagent \
   --request "Show how energy transfers from grass to a rabbit and then to a hawk in a food chain." \
   --duration 15 --budget 75 --output outputs/food-chain --dry-run
 ```
 
-按[运行指南](docs/usage.md)配置 Linux 渲染沙箱、DeepSeek、千问和万相后，去掉 `--dry-run` 开始制片。支持 15–40 秒，默认使用英文标题、标签和字幕。正式运行会调用计费服务。
+按[完整制片指南](docs/usage.md#完整制片)配置 Linux 渲染沙箱、DeepSeek、千问和万相后，去掉 `--dry-run` 开始制片。支持 15–40 秒，默认使用英文标题、标签和字幕。正式运行会调用计费服务。
 
 任务结束后查看 `result.json` 中的 `release_status` 和 `release_approved`。获批成片保存在任务目录的 `final_video.mp4`。中断恢复、教师复核、批量评测和测试命令都在[运行指南](docs/usage.md)中。
 
@@ -130,7 +129,7 @@ python generate_biology_video.py \
 **先在本机体验只读接口**，无需启动 Redis 或配置模型密钥。
 
 ```bash
-python -m pip install -r requirements-web.txt
+python -m pip install -e ".[web]"
 python -m web.api --port 8765
 ```
 
@@ -144,7 +143,7 @@ python -m web.api --port 8765
 
 - [分镜参考图的选择与核验](docs/参考图选用.md) · [视频审核设计依据](docs/视频审核设计依据.md)
 - [段落检索实验](evals/retrieval/) · [时序证据实验](evals/references/) · [自然动作实验](evals/video_quality/teaching_motion/)
-- [核心实现](src/biovideoagent/) · [测试用例](tests/)
+- [核心实现](src/biovideoagent/) · [网页与任务队列](web/) · [提示词分层实验](evals/research/PROMPTS.md) · [测试用例](tests/)
 
 ## 上游项目与许可
 

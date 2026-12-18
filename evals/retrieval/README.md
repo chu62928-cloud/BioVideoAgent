@@ -1,8 +1,8 @@
 # 多源检索与分镜选图评测
 
-生成入口沿用 `generate_biology_video.py`。BM25 使用标准库。启用神经检索时安装 numpy、onnxruntime、tokenizers，并用环境变量 `BIOVIDEO_RAG_MODELS` 指向本地模型目录。该目录下的 `all-MiniLM-L6-v2` 和 `ms-marco-MiniLM-L-6-v2` 两个子目录各需 `tokenizer.json` 和 `model_quantized.onnx`，后者对应原模型的 `onnx/model_quantized.onnx`。运行时直接加载本地权重。此次使用 CPU 版 ONNX Runtime 1.32.0。[段落编码器固定版本](https://huggingface.co/Xenova/all-MiniLM-L6-v2/tree/751bff37182d3f1213fa05d7196b954e230abad9) · [交叉编码器固定版本](https://huggingface.co/Xenova/ms-marco-MiniLM-L-6-v2/tree/a09144355adeed5f58c8ed011d209bf8ee5a1fec)
+BM25 使用标准库。启用神经检索时安装 numpy、onnxruntime、tokenizers，并用环境变量 `BIOVIDEO_RAG_MODELS` 指向本地模型目录。该目录下的 `all-MiniLM-L6-v2` 和 `ms-marco-MiniLM-L-6-v2` 两个子目录各需 `tokenizer.json` 和 `model_quantized.onnx`，后者对应原模型的 `onnx/model_quantized.onnx`。运行时直接加载本地权重。此次使用 CPU 版 ONNX Runtime 1.32.0。[段落编码器固定版本](https://huggingface.co/Xenova/all-MiniLM-L6-v2/tree/751bff37182d3f1213fa05d7196b954e230abad9) · [交叉编码器固定版本](https://huggingface.co/Xenova/ms-marco-MiniLM-L-6-v2/tree/a09144355adeed5f58c8ed011d209bf8ee5a1fec)
 
-运行 `python evaluate.py` 可得到每个问题在五种排序下的名次。12 道英文开发题各指定一条目标段落，候选池固定为 8 条。词重合基线复用旧版关键词评分原则。稠密编码器和重排器训练语言主要是英文，中文用户输入可借助原流程英文查询改写。前 3 命中表示目标段能到达事实审核环节，最终引用仍由独立审核器核验。本实验尚未测量陌生主题的开放检索、中文问法泛化或整片质量。
+运行 `python -m evals.retrieval.evaluate` 可得到每个问题在五种排序下的名次。12 道英文开发题各指定一条目标段落，候选池固定为 8 条。词重合基线复用旧版关键词评分原则。稠密编码器和重排器训练语言主要是英文，中文用户输入可借助原流程英文查询改写。前 3 命中表示目标段能到达事实审核环节，最终引用仍由独立审核器核验。本实验尚未测量陌生主题的开放检索、中文问法泛化或整片质量。
 
 检索层对每次排序提供 OpenTelemetry 的 `rag.rank` span。启用采集方可导出，属性包括模式、候选数和截断数量。事实生成主流程同时向原有任务轨迹写入所选来源、段落位置、文本指纹和选段耗时。
 

@@ -2,7 +2,7 @@
 
 ## 从哪里开始读代码
 
-从 [制片入口](../generate_biology_video.py) 开始，跟随一节课的状态变化读代码。下表中的路径均相对于 [src/biovideoagent/](../src/biovideoagent/)。
+从 [制片入口](../src/biovideoagent/cli.py) 开始，跟随一节课的状态变化读代码。下表中的路径均相对于 [src/biovideoagent/](../src/biovideoagent/)。
 
 | 顺序 | 入口 | 它负责什么 |
 | --- | --- | --- |
@@ -15,18 +15,20 @@
 
 一次送审会从制作智能体进入 [工具执行层](../src/biovideoagent/harness/tool_executor.py)，经 [制片服务](../src/biovideoagent/workflows/production.py) 调用审核器。镜头工作流将结果写入 [镜头账本](../src/biovideoagent/harness/ledger.py)。跨镜检查和[整片复核](../src/biovideoagent/review/blind_fidelity.py)在逐镜审核之后执行。
 
-### 按修改目标找目录
+### 模块职责
 
-| 修改目标 | 目录 |
+| 职责 | 源码位置 |
 | --- | --- |
 | 网页、接口和后台任务 | [web/](../web/) 下的 `demo.py`、`api.py`、`worker.py`。两个入口共用 [catalog.py](../web/catalog.py) 中的任务查询和视频读取逻辑。 |
 | 教材检索、科学约束、分镜策略 | [retrieval/](../src/biovideoagent/retrieval/)、[science/](../src/biovideoagent/science/)、[planning/](../src/biovideoagent/planning/) |
 | 模型接入、工具执行、插件注册和账本 | [models/](../src/biovideoagent/models/)、[harness/](../src/biovideoagent/harness/) |
-| 更换渲染方式、修改绘图或合成逻辑 | [rendering/plugins/](../src/biovideoagent/rendering/plugins/) 提供具体渲染方式，[rendering/](../src/biovideoagent/rendering/) 提供共用绘图、编译和合成能力。 |
+| 镜头渲染与合成 | [rendering/plugins/](../src/biovideoagent/rendering/plugins/) 提供具体渲染方式，[rendering/](../src/biovideoagent/rendering/) 提供共用绘图、编译和合成能力。 |
 | 审核、测量和局部修复 | [review/](../src/biovideoagent/review/) |
 | 评测、人工复核和回归 | [scripts/](../scripts/) 存放命令入口，[evals/](../evals/) 按评测目标组织，[tests/](../tests/) 按功能组织。 |
 
-已登记的[绘图插件](../src/biovideoagent/evolution/primitives/)按源码摘要验证身份。它们使用的 `canvas_geometry`、`ir_fields` 和 `parametric_scene` 在沙箱内兼容旧导入路径。旧版工作流位于 [legacy/](../src/biovideoagent/legacy/)，上游脚本和资源随适配器放在 [legacy/code2video/](../src/biovideoagent/legacy/code2video/)。
+[提示词](../src/biovideoagent/prompts/)定义各阶段的模型任务。[模型网关](../src/biovideoagent/models/gateway.py)管理调用预算、缓存和重试，[客户端](../src/biovideoagent/models/clients/)负责与模型服务通信。运行时读取的[教材资料](../src/biovideoagent/retrieval/resources/)、[科学约束规范](../src/biovideoagent/science/schemas/)和[模型参考图](../src/biovideoagent/models/clients/data/)随对应模块打包。
+
+[研究员](../src/biovideoagent/agents/researcher.py)根据证据缺口选择查阅已有资料、补充检索或核验事实。任务轨迹中的 `research_configuration` 记录实际配置。默认 `prompt_layout` 为 `action_task`，`protocol` 为 `system`，`conditional_action` 和 `guard` 均为 `true`。具体实验见[研究员评测](../evals/research/ROUTING.md)。
 
 ## 如何修改一项能力
 
@@ -37,8 +39,6 @@
 | 修改分镜决策 | [规划器](../src/biovideoagent/agents/planner.py) 负责决策和重试。[规划规则](../src/biovideoagent/planning/) 分别处理提示词、视觉风格、结构校验、教学路线审核与能力边界。 |
 | 修改渲染或返修 | [路由](../src/biovideoagent/workflows/routing.py) 选择替代方案。[程序绘图](../src/biovideoagent/workflows/diagrams.py) 与 [自然画面](../src/biovideoagent/workflows/visuals.py) 生成候选，[单镜审核](../src/biovideoagent/workflows/scene_review.py) 评估候选，[整片合成](../src/biovideoagent/workflows/assembly.py) 处理切点和拼接。 |
 | 扩展绘图插件 | [evolution/](../src/biovideoagent/evolution/) 包含候选生成、静态分析、沙箱和行为验证。[evolution/primitives/](../src/biovideoagent/evolution/primitives/) 保留已登记的源码与清单。 |
-
-主制片命令从 [cli.py](../src/biovideoagent/cli.py) 直接进入课程工作流。新旧路径共用 [视频检测](../src/biovideoagent/rendering/media.py)，旧智能体在显式选择历史接口时加载。切换版本时，正在运行的任务应沿用原来的代码与数据目录，避免混用不同版本的候选指纹。
 
 ## 审核与恢复
 

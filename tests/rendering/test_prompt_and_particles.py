@@ -117,7 +117,7 @@ def test_prompts_include_non_vacuum_flux_and_zero_topic_hardcoding():
     assert "retain a visible baseline of particles" in prompt
     assert "region title and label" in prompt and "must" in prompt
     root = Path(__file__).resolve().parents[2]
-    sources = [root / "generate_biology_video.py", *(root / "src/biovideoagent").rglob("*.py")]
+    sources = list((root / "src/biovideoagent").rglob("*.py"))
     banned = re.compile(
         r"\b(?:plant cells?|vacuoles?|cell walls?|turgor|plasmolysis|wilting|flowerpots?|potted plants?)\b"
         r"|植物细胞|液泡|细胞壁|质壁分离|膨压|萎蔫|盆栽|花盆", re.I)

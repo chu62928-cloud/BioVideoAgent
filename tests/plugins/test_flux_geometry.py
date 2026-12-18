@@ -63,7 +63,7 @@ def test_diagram_prompts_enforce_internal_arrows_stroke_clearance_and_ast_hygien
 
 def test_no_topic_hardcoding_in_prompts_and_code():
     root = Path(__file__).resolve().parents[2]
-    sources = [root / "generate_biology_video.py", *(root / "src/biovideoagent").rglob("*.py")]
+    sources = list((root / "src/biovideoagent").rglob("*.py"))
     banned = re.compile(r"\b(?:plant cells?|vacuoles?|cell walls?|turgor|plasmolysis|wilting|"
                         r"cell nucleus|contractile vesicles?)\b"
                         r"|植物细胞|质壁分离|萎蔫|液泡|细胞壁|膨压|细胞核", re.I)

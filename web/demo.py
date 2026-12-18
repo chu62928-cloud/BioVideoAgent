@@ -1,4 +1,4 @@
-"""Run the local BioVideo interface or replay approved historical runs."""
+"""Run the local BioVideoAgent interface or replay approved historical runs."""
 import argparse
 import json
 import re
@@ -145,7 +145,7 @@ def main():
         raise KeyboardInterrupt
 
     signal.signal(signal.SIGTERM, stop)
-    print(f"BioVideo http://127.0.0.1:{server.server_port}", flush=True)
+    print(f"BioVideoAgent http://127.0.0.1:{server.server_port}", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
