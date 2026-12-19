@@ -8,11 +8,14 @@ import re
 import cv2
 import numpy as np
 
+from .capability import BARRIERS, FIELD_RULES, SPECIES_LIMIT, GradientIntent
+
 from ...ir_fields import ValidationCollector
 from ...parametric_scene import Samples, check, compile_scene, identities, mask, particle, windows
 
 NAME = "spatial_gradient"
-MODES = ("open_medium","selective_membrane","equilibrium_exchange")
+MODES = tuple(FIELD_RULES)
+INTENT = GradientIntent
 FIELD_MODE_RULES = (
     'The archetype is always "spatial_gradient". open_medium, selective_membrane and equilibrium_exchange are '
     'field_mode values. For a continuous medium without a membrane use barrier.style="none" and permeant=true '
@@ -60,11 +63,10 @@ def validate(ir):
     c.check_fields(barrier,"barrier","id label style")
     if isinstance(barrier,dict):
         c.structure(barrier,"barrier",ids)
-        c.check_choice(barrier,f"barrier (field_mode={mode!r})","style",("none",) if mode=="open_medium" else ("none","permeable","semi_permeable"))
-    c.add(1<=len(species)<=2,"species: expected 1 or 2 entries")
+        c.check_choice(barrier,f"barrier (field_mode={mode!r})","style",("none",) if mode=="open_medium" else BARRIERS)
+    c.add(1<=len(species)<=SPECIES_LIMIT,"species: expected 1 or 2 entries")
     species_ids=[r.get("id") for _,r in species if isinstance(r.get("id"),str)]
-    allowed={"open_medium":(("diffuse",),("outward",)), "selective_membrane":(("diffuse","osmosis_net_flow"),("left_to_right","right_to_left")),
-             "equilibrium_exchange":(("dynamic_equilibrium",),("balanced_zero",))}
+    allowed=FIELD_RULES
     c.add(0<len(phases)<=12,"phases: expected 1-12 entries")
     previous=0
     for path,row in phases:

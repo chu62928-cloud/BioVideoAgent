@@ -19,7 +19,7 @@ from .artifacts import load, save
 from .task import validate_board_routes
 from ..harness.archetypes import ArchetypeRegistry
 from .scenes import LessonHarnessRunner
-from ..review.evidence_review import require_checklists, verify
+from ..planning.evidence_loop import review_storyboard
 from ..review.blind_fidelity import REPORT_NAME, bound_pass, fidelity_status, read_report, run_blind_fidelity_review
 from ..harness.context import HANDOFF_RULES, previous_scene_handoff, scene_timing_context
 
@@ -148,9 +148,8 @@ class LessonServices:
         self.check_science(board)
 
     def check_science(self, board):
-        require_checklists(board, self.facts)
-        return verify(self.root, self.lesson.task["request"], self.facts, board, self.lesson.ask,
-                      self.lesson.state.event, phase="storyboard")
+        return review_storyboard(self.root, self.lesson.task, self.facts, board,
+                                 self.lesson.ask, self.lesson.state.event)
 
     def continuity(self,candidates):
         replacements = {}

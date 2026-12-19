@@ -5,11 +5,14 @@ import re
 import cv2
 import numpy as np
 
+from .capability import APERTURES, HOLDS, ROLES, SIDES, ApertureIntent
+
 from ...ir_fields import ValidationCollector
 from ...parametric_scene import Samples, check, compile_scene, fraction, identities, mask, windows
 
 NAME = "hinge_valve_aperture"
-MODES = ("curtain_cover","radial_aperture","paired_pore","hinged_valve")
+MODES = APERTURES
+INTENT = ApertureIntent
 DEFAULT_TRACER_COLOR = "#FF39E2"
 TRACER_TRAIL_COLOR = "#B797BA"
 TRACER_LANES = ((588, .08), (640, 0), (692, -.08))
@@ -60,8 +63,8 @@ def validate(ir,*,labels_required=False):
         c.structure(row,path,ids)
         if isinstance(row.get("id"),str):
             aux_ids.add(row["id"])
-        c.check_choice(row,path,"role",("actuator","nerve","stimulus","context"))
-        if c.check_choice(row,path,"side",("left","right","top")):
+        c.check_choice(row,path,"role",ROLES)
+        if c.check_choice(row,path,"side",SIDES):
             side=row["side"]
             c.add(side not in sides,f"{path}.side={side!r} already occupied; available {sorted({'left','right','top'}-sides)}")
             sides.add(side)
@@ -106,8 +109,8 @@ def validate(ir,*,labels_required=False):
     if cue is not None:
         c.check_fields(cue,"flow_cue","start_frac end_frac direction","color")
         if isinstance(cue,dict):
-            c.add(ir.get("mechanism_mode")=="hinged_valve","flow_cue requires hinged_valve")
-            c.check_choice(cue,"flow_cue","direction",("forward","reverse_blocked"))
+            c.add(ir.get("mechanism_mode")==INTENT.rules["flow_mode"],"flow_cue requires hinged_valve")
+            c.check_choice(cue,"flow_cue","direction",tuple(HOLDS))
             tracer_color = cue.get("color", DEFAULT_TRACER_COLOR)
             moving = ir.get("moving_structure")
             moving_color = moving.get("color") if isinstance(moving, dict) else None

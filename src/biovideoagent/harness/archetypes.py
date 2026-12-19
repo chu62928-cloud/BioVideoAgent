@@ -39,6 +39,8 @@ class ArchetypePlugin:
     capabilities: frozenset[str] = field(default_factory=frozenset)
     visual_limits: dict = field(default_factory=legacy_visual_limits)
 
+    planning_intent: type | None = None
+
     def draft_schema(self):
         if self.source_sha256 is None:
             return None
@@ -142,7 +144,8 @@ class ArchetypeRegistry:
             (spatial_gradient, spatial_gradient.MODE_GUIDE),
         ):
             self.register(ArchetypePlugin(module.NAME, summary, module.PROMPT, module.validate, module.compile_ir, module.audit, conventions[module.NAME],examples[module.NAME], module.ALLOWED_FIELDS, fixed_layout=True,
-                                          capabilities=frozenset(abilities[module.NAME]), visual_limits=limits[module.NAME]))
+                                          capabilities=frozenset(abilities[module.NAME]), visual_limits=limits[module.NAME],
+                                          planning_intent=module.INTENT))
 
         self._load_evolved(Path(primitive_dir) if primitive_dir is not None else DEFAULT_PRIMITIVES,
                            os.getenv("BIOVIDEO_INCLUDE_STAGING") == "1" if include_staging is None else include_staging)
@@ -222,5 +225,6 @@ class ArchetypeRegistry:
 
     def capability_manifest(self):
         return {p.name: {"summary": p.capability_summary, "ir_prompt": p.ir_prompt, "visual_conventions":p.visual_conventions,"example_specs":p.example_specs,
-                         "capabilities":sorted(p.capabilities),"visual_limits":p.visual_limits}
+                         "capabilities":sorted(p.capabilities),"visual_limits":p.visual_limits,
+                         **({"planning_intent": p.planning_intent.view()} if p.planning_intent else {})}
                 for p in self.plugins.values()}

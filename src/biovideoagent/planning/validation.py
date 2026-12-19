@@ -15,6 +15,7 @@ from ..state import digest
 from ..workflows.video_continuity import transition_problem
 from .constraints import PlanStructureError, _count, _length, _number, _reporter, _text
 from .guidance import DIAGRAM, GENERATIVE, MIN_SCENE_DURATION, ROUTES, SCENE_COUNTS
+from .output import draft_errors
 from .style import (
     MACRO,
     MICRO,
@@ -23,6 +24,15 @@ from .style import (
     infer_visual_scale,
     scope_entity_style_guide,
 )
+
+
+MIN_DESIGN_LENGTH = 15
+
+
+def needs_design_fallback(design):
+    return design is None or (isinstance(design, str) and (
+        len(design.strip()) < MIN_DESIGN_LENGTH or design.strip() in ROUTES
+    ))
 
 
 def _normalize_scene(scene, scene_id, *, compiled_names=None):
@@ -60,7 +70,7 @@ def _normalize_scene(scene, scene_id, *, compiled_names=None):
                 scene["states"] = [states[0] | {"visual_state": opening.strip()}, *states[1:]]
                 record("states[0].visual_state", "backfilled_from_initial_state")
         design = scene.get("design")
-        if design is None or (isinstance(design, str) and (len(design.strip()) < 15 or design.strip() in ROUTES)):
+        if needs_design_fallback(design):
             if _text(opening) and _text(action):
                 scene["design"] = f"Opening: {opening.strip()}\nVisible action: {action.strip()}"
                 record("design", "filled_from_observable_contract")
@@ -565,6 +575,11 @@ def _validate_normalized_plan(value, normalizations, facts, total_duration, back
                          f"at least {min_possible} and at most {max_possible} seconds with these scenes, "
                          f"which must intersect the requested [{minimum}, {maximum}] seconds")
     compiled_names = registry.compiled_plugins()
+    # Report static failures together with duration, evidence and plugin issues.
+    # Keep precise domain diagnostics when both checks address the same field.
+    static = {}
+    for issue in draft_errors(value):
+        static.setdefault(issue["scene_id"], []).append(issue)
     registered = registry.plugin_names()
     known = {claim["id"] for claim in facts["claims"]}
     covered, routes, timeline = set(), set(), []
@@ -619,18 +634,9 @@ def _validate_normalized_plan(value, normalizations, facts, total_duration, back
             covered.update(set(string_ids) & known)
             if not isinstance(ids, list) or not ids or len(ids) != len(set(string_ids)) or set(string_ids) - known:
                 report("observable_contract.claim_ids", ids, f"nonempty distinct IDs from {sorted(known)} (no unknown claims)")
-            for field in ("visible_action", "end_state"):
-                if not _text(contract.get(field)):
-                    report(f"observable_contract.{field}", contract.get(field), "nonempty text")
-            forbidden = contract.get("forbidden_errors")
-            if not isinstance(forbidden, list) or not forbidden or any(not _text(item) for item in forbidden):
-                report("observable_contract.forbidden_errors", forbidden, "a nonempty list of specific visual errors")
             simplifications = contract.get("allowed_simplifications", [])
             if not isinstance(simplifications, list) or any(not _text(item) for item in simplifications):
                 report("observable_contract.allowed_simplifications", simplifications, "a list of nonempty strings")
-        for field in ("title", "design"):
-            if not _text(scene.get(field)):
-                report(field, scene.get(field), "nonempty text")
 
         span = duration if _number(duration) and duration > 0 else None
         ranges = _check_states(scene, span, report)
@@ -656,6 +662,9 @@ def _validate_normalized_plan(value, normalizations, facts, total_duration, back
             if (not isinstance(subjects, list) or not all(isinstance(key, str) and key in known_subjects
                     for key in subjects) or len(set(subjects)) != len(subjects)):
                 report("observable_contract.subject_ids", subjects, "unique exact entity names from the style guide")
+        for issue in static.get(sid, ()):
+            if not any(e["field"] == issue["field"] for e in errors[previous_errors:]):
+                errors.append(issue)
         scoped_guide = (scope_entity_style_guide(scene, styles)
                         if style_valid and len(errors) == previous_errors else [])
         if isinstance(contract, dict) and "relative_width" in contract:
@@ -737,6 +746,9 @@ def _validate_normalized_plan(value, normalizations, facts, total_duration, back
         report_board("scenes[*].modality_route", sorted(routes), f"at least one {DIAGRAM}")
     if require_mixed and GENERATIVE not in routes:
         report_board("scenes[*].modality_route", sorted(routes), f"at least one {GENERATIVE} for mixed evaluation")
+    for issue in static.get("storyboard", ()):
+        if not any(e["scene_id"] == "storyboard" and e["field"] == issue["field"] for e in errors):
+            errors.append(issue)
     if not errors:
         errors.extend(validate_scene_relations(timeline, known))
     if errors:

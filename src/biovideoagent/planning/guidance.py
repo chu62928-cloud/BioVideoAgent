@@ -1,5 +1,7 @@
 """Planning instructions and shot constraints."""
 
+from .output import field_outline
+
 
 
 GENERATIVE = "GENERATIVE_VISUAL"
@@ -251,12 +253,8 @@ SCIENCE_RULES = (" Check scope, timing and direction against quoted evidence. Do
                      "Condition labels stay visible for their full state. Use 'Initially' for onset-only facts. ")
 
 
-PLUGIN_PLAN_PROMPT = """Plan a lesson from the frozen facts and requested scope. Return one JSON object:
-{entity_style_guide:[{entity,geometry,color}],scenes:[{title,design,duration,archetype,modality_route,route_reason,
-view_mode,visual_scale,diagram_labels,states:[{state_id,start,end,condition_label,visual_state}],
-captions:[{state_id,text}],events?,observable_contract:{claim_ids,subject_ids,initial_state,visible_action,end_state,forbidden_errors,transition?}}]}.
-
-Choose only the selected route and registered primitives in capability_manifest. For a combination of compiled
+PLAN_OUTPUT = "Return one JSON object:\n" + field_outline() + ".\n\n"
+PLAN_RULES = """Choose only the selected route and registered primitives in capability_manifest. For a combination of compiled
 plugins, select each shot's archetype from the supplied registered capability manifest.
 natural_motion is reserved for authorized external footage. Never invent another archetype.
 For every visible element and action
@@ -286,7 +284,8 @@ physical subjects without diagram labels. Only continuous generated footage take
 input frame. Explain each route in terms of the requested teaching goal."""
 
 
-PLUGIN_PLAN_PROMPT += SCIENCE_RULES + "\n" + DIAGRAM_LABEL_POLICY
+PLAN_RULES += SCIENCE_RULES + "\n" + DIAGRAM_LABEL_POLICY
+PLUGIN_PLAN_PROMPT = "Plan a lesson from the frozen facts and requested scope. " + PLAN_OUTPUT + PLAN_RULES
 
 
 PLUGIN_AUDIT_PROMPT = """Review the current proposal against the frozen claims, request and selected capability manifest.

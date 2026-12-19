@@ -17,6 +17,7 @@ from ..planning.guidance import (
     MODALITY_BUDGET_GUIDANCE,
     PLUGIN_AUDIT_PROMPT,
     PLUGIN_PLAN_PROMPT,
+    PLAN_RULES,
     ROUTING_TAXONOMY,
     SCALE_SEPARATION,
     SCENE_COUNTS,
@@ -76,6 +77,7 @@ class Planner:
         storyboard = load(storyboard_path)
         if storyboard is None or storyboard.get("visual_intent") != intent:
             storyboard = plan(task, facts, self.ask, self.event, visual_intent=intent, registry=self.registry,
+                              review_root=root,
                               morphology_reference=blueprint,
                               **({"event_references": evidence} if evidence else {}))
             if task.get("require_mixed") and not any(
@@ -225,7 +227,12 @@ def _select_plugins(task, registry, intent, timing, ask):
 
 
 def plan(task, facts, ask, event=None, *, morphology_reference=(), event_references=(),
-         visual_intent=None, preflight_only=False, registry=None):
+         visual_intent=None, preflight_only=False, registry=None, review_root=None):
+    """Build a draft or, when given a run directory, a verified production plan.
+
+    Planner.run always supplies the directory for the evidence audit and its cache.
+    Capability preflight returns before drafting or reviewing a storyboard.
+    """
     from ..harness.archetypes import ArchetypeRegistry
     from ..workflows.task import validate_route
     validate_route(task)
@@ -255,10 +262,10 @@ def plan(task, facts, ask, event=None, *, morphology_reference=(), event_referen
     plugin_limits = {name: row["visual_limits"] for name, row in chosen.items()}
     ceiling = timing["max_scene_duration"]
     auto_route = task.get("render_strategy", "auto") == "auto"
-    prompt = PLUGIN_PLAN_PROMPT
+    extra_rules = ""
     audit_prompt = PLUGIN_AUDIT_PROMPT
     if primary and "selective_transport" in chosen[primary]["capabilities"]:
-        prompt += "\n" + TRANSPORT_GUIDANCE
+        extra_rules += "\n" + TRANSPORT_GUIDANCE
         audit_prompt += """
 For transport, check source and destination compartments, gradient and net flow when specified.
 For PROGRAMMATIC_DIAGRAM keep continuity_from_scene_id null and preserve shared geometry, ordered layers and topology.
@@ -268,7 +275,7 @@ Missing required anatomy is a blocker. Require clear observable phase order."""
                     "modality cut with allowed_change and a visible cue.\n" +
                     "\n".join((ROUTING_TAXONOMY, SCALE_SEPARATION, MODALITY_BUDGET_GUIDANCE,
                                PRESERVE_GENERATIVE, SLOT_ALLOCATION, CAUSAL_SEQUENCE)))
-        prompt += guidance
+        extra_rules += guidance
         audit_prompt += guidance + """
 Separate microscopic mechanisms from external movement as a mandatory rejection criterion. If a required
 action has no dedicated shot or mixes both scales, return
@@ -279,8 +286,15 @@ Keep precise relationships measurable. Never require their reassignment to gener
         return {"status": "VISUAL_INTENT_FEASIBLE", **deepcopy(intent),
                 "eligible_plugins": sorted(chosen)}
     if intent:
-        prompt += (" Show each non_negotiable_visual_events item as a visible object or event. "
+        extra_rules += (" Show each non_negotiable_visual_events item as a visible object or event. "
                    "Only omit genuinely auxiliary details. Do not move a required visual into captions or labels.")
+    contracts = {}
+    if review_root is not None:
+        from ..planning.sequence import sequence_requests
+        contracts = {name: registry.plugins[name].planning_intent for name in chosen
+                     if getattr(registry.plugins.get(name), "planning_intent", None)}
+        ask = sequence_requests(ask, extra_rules, contracts)
+    prompt = PLUGIN_PLAN_PROMPT + extra_rules
     feedback, last_valid_proposal, last_invalid_proposal, previous_hash = None, None, None, None
     reviewed_plan = None
     scoped = []
@@ -289,7 +303,10 @@ Keep precise relationships measurable. Never require their reassignment to gener
     max_structure_retries, max_semantic_reviews, max_calls = 3, 3, 7
     if task.get("budget", 45) > 45:
         max_calls, max_structure_retries, max_semantic_reviews = 18, 8, 5
-    while attempt + semantic_reviews + 2 <= max_calls:
+    # The sole evidence patch stays in the current selection and context. It gets
+    # one validation pass, never another draft or another plugin-selection call.
+    evidence_patch = None
+    while evidence_patch is not None or attempt + semantic_reviews + 2 <= max_calls:
         attempt += 1
         context = {"task": task, "facts": facts, "timing": timing, "feedback": feedback,
                    "visual_limits": plugin_limits, **plugin_context, **deepcopy(intent)}
@@ -312,7 +329,9 @@ Keep precise relationships measurable. Never require their reassignment to gener
                                                 "observable_contract.transition", "observable_contract.initial_state",
                                                 "observable_contract.end_state", "observable_contract.visible_action",
                                                 "design", "states", "captions")})
-        if joint_scope and last_invalid_proposal:
+        if evidence_patch is not None:
+            proposal = evidence_patch
+        elif joint_scope and last_invalid_proposal:
             source = last_invalid_proposal
             timelines = {}
             for i, shot in enumerate(source["scenes"], 1):
@@ -407,7 +426,7 @@ Keep precise relationships measurable. Never require their reassignment to gener
         elif feedback and (fields := structure_scope(feedback.get("errors", []), last_invalid_proposal)):
             source = last_invalid_proposal
             mapping = {"scenes": [{"scene_id": f"scene_{i:02}"} for i in range(1, len(source["scenes"]) + 1)]}
-            reply = ask("scene_plan_structure_repair", prompt + """
+            reply = ask("scene_plan_structure_repair", PLAN_RULES + extra_rules + """
 For this revision return {edits:[{scene_id,field,value}]} or {replan_reason:string}.
 Resolve all supplied findings together on previous_proposal. Each edit replaces one complete allowed
 field. Preserve correct content. If another field or the shot sequence must change to keep the lesson
@@ -452,6 +471,8 @@ coherent, explain the dependency in replan_reason.""",
                 storyboard["max_generative_scenes"], timing["max_generative_scenes"].get(len(storyboard["scenes"]), 0)
             )
         except PlanStructureError as error:
+            if evidence_patch is not None:
+                raise
             if causal_state_scope(error.errors):
                 max_structure_retries = max(max_structure_retries, 5)
                 max_calls = max(max_calls, 10)
@@ -516,11 +537,22 @@ coherent, explain the dependency in replan_reason.""",
             audit_context["primary_archetype"] = primary
         if morphology_reference:
             audit_context["visual_morphology_reference"] = morphology_reference
+        if event_references:
+            audit_context["verified_source_events"] = context["verified_source_events"]
         audit_context.update(deepcopy(intent))
         audit_context.update(plugin_context)
         fidelity = ("\nIndependently require visible coverage of each non_negotiable_visual_events item. "
                     "Treat title, labels and captions without a corresponding object or action as a blocking omission."
                     if intent else "")
+        if contracts:
+            from ..planning.feasibility import inspect_board, REVIEW
+            checks = inspect_board(storyboard, contracts)
+            if event:
+                event("render_intent", "CHECKED", {"checks": checks})
+            if checks:
+                audit_context["plugin_contracts"] = {name: contract.view() for name, contract in contracts.items()}
+                audit_context["planning_checks"] = checks
+                fidelity += REVIEW
         raw_audit = ask("scene_plan_review", audit_prompt + fidelity, audit_context)
         audit = _grade_plan_audit(raw_audit)
         conflicts = renderer_measurement_conflicts(storyboard, compiled_names=registry.compiled_plugins())
@@ -537,7 +569,19 @@ coherent, explain the dependency in replan_reason.""",
         if audit["decision"] == "PASS":
             if any(c.get("support") for c in facts["claims"]):
                 attach_evidence_questions(storyboard, facts, ask, event)
-            return storyboard | {"review": audit} | ({"visual_intent": deepcopy(intent)} if intent else {})
+            if review_root is not None:
+                from ..planning.evidence_loop import review_or_repair
+                patch = review_or_repair(review_root, task, facts, storyboard, ask, event,
+                                         allow_repair=evidence_patch is None)
+                if patch is not None:
+                    evidence_patch = patch
+                    feedback = None
+                    continue
+            if intent or review_root is not None:
+                storyboard["visual_intent"] = deepcopy(intent)
+            return storyboard | {"review": audit}
+        if evidence_patch is not None:
+            raise ValueError(f"Independent storyboard audit after evidence repair: {audit['blocker_issues']}")
         reviewed_plan = storyboard
         scoped = [] if limit_blockers else repair_scope(raw_audit, storyboard)
         if conflicts and not limit_blockers and (scoped or not raw_audit.get("blocker_issues")):
