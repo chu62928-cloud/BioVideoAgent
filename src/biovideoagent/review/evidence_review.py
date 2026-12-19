@@ -136,9 +136,14 @@ def verify(root, request, facts, content, ask, record, *, phase):
     sources = sources_for(facts)
     units = _units(content, sources, phase)
     payload = {"request": request, "units": units, "sources": sources}
+    instruction = PROMPT
+    if phase == "storyboard":
+        from .temporal import GUIDANCE, review_context
+        payload.update(review_context(content, units))
+        instruction += GUIDANCE
     from ..prompts.composition import messages, role_for
     purpose = "science_" + phase
-    identity = digest({"phase": phase, "messages": messages(role_for(purpose), PROMPT, payload)})
+    identity = digest({"phase": phase, "messages": messages(role_for(purpose), instruction, payload)})
     folder = Path(root) / "science_review"
     path = folder / (identity + ".json")
     try:
@@ -174,7 +179,7 @@ def verify(root, request, facts, content, ask, record, *, phase):
 
         try:
             report["checks"], report["issues"] = ask_checked(
-                ask, purpose, PROMPT, payload, check)
+                ask, purpose, instruction, payload, check)
         except (APIError, BudgetExhausted, ConnectionError, TimeoutError) as error:
             report.update(status="EVIDENCE_UNMEASURED", issues=[{"reason": type(error).__name__,
                           "status_code": getattr(error, "status_code", None)}])

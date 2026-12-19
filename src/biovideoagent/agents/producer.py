@@ -50,6 +50,10 @@ class SceneProducerAgent:
                        "visual_conventions":plugin.get("visual_conventions"),"observations":list(observations)}
             context.update(scene_timing_context(json.loads(runner.ledger.scene(sid)["contract"])))
             registered = runner.registry.plugins.get(state["contract"].get("archetype"))
+            intent = state["contract"].get("observable_contract", {}).get("render_intent")
+            if intent and plugin.get("planning_intent"):
+                context["render_intent"] = intent
+                context["render_constraints"] = plugin["planning_intent"]["rules"]
             anchor = registered.draft_schema() if registered else None
             if anchor is not None:
                 context["spec_schema"] = anchor
